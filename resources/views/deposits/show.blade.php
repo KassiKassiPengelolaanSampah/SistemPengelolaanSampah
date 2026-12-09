@@ -1,0 +1,65 @@
+@extends('layouts.app')
+@section('title', 'Detail setoran')
+@section('content')
+    <div class="page-heading">
+        <div><span class="eyebrow">BUKTI PENCATATAN</span>
+            <h1>Setoran #{{ str_pad($deposit->id, 6, '0', STR_PAD_LEFT) }}</h1>
+            <p class="muted">{{ $deposit->deposited_at->format('d/m/Y') }} · Dicatat oleh
+                {{ $deposit->recorder->name }}</p>
+        </div><a class="button button-secondary" href="{{ route('deposits.index') }}">Kembali ke riwayat</a>
+    </div>
+    <div class="stat-grid stat-grid-three">
+        <div class="stat-card"><span>Bank penerima</span>
+            <h2>{{ $deposit->bank->name }}</h2><small>{{ $deposit->bank->code }}</small>
+        </div>
+        <div class="stat-card"><span>Nasabah</span>
+            <h2>{{ $deposit->customer->name }}</h2>
+            <small>NSB-{{ str_pad($deposit->customer->id, 5, '0', STR_PAD_LEFT) }}</small>
+        </div>
+        <div class="stat-card"><span>Berat
+                diterima</span><strong>{{ number_format((float) $deposit->total_weight, 3, ',', '.') }}
+                <em>kg</em></strong></div>
+    </div>
+    <section class="panel">
+        <div class="section-heading">
+            <h2>Rincian timbangan</h2><span class="badge">{{ $deposit->items->count() }} item</span>
+        </div>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th>Kategori</th>
+                        <th class="number">Berat (kg)</th>
+                        <th class="number">Harga saat setoran / kg</th>
+                        <th class="number">Subtotal</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach ($deposit->items as $item)
+                        <tr>
+                            <td>{{ $item->item_name }}</td>
+                            <td>{{ ucfirst($item->category) }}</td>
+                            <td class="number">{{ number_format((float) $item->weight_kg, 3, ',', '.') }}</td>
+                            <td class="number">Rp {{ number_format((float) $item->price_per_kg, 2, ',', '.') }}
+                            </td>
+                            <td class="number">Rp {{ number_format((float) $item->subtotal, 2, ',', '.') }}</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <th colspan="4">Total nilai sampah</th>
+                        <th class="number">Rp {{ number_format((float) $deposit->total_amount, 2, ',', '.') }}
+                        </th>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        @if ($deposit->notes)
+            <p class="detail-notes"><strong>Catatan:</strong> {{ $deposit->notes }}</p>
+        @endif
+    </section>
+    <div class="notice">Ini adalah bukti pencatatan setoran. Mekanisme pembayaran tunai atau saldo masih menunggu
+        validasi.</div>
+@endsection

@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\BankRequest;
+use App\Models\Bank;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\View\View;
+
+class BankController extends Controller
+{
+    public function index(Request $request): View
+    {
+        return view('banks.index', ['banks' => Bank::query()->accessibleTo($request->user())->with('managers')->withCount('customers')->orderBy('code')->get()]);
+    }
+
+    public function create(): View
+    {
+        Gate::authorize('create', Bank::class);
+
+        return view('banks.form', ['bank' => new Bank]);
+    }
+
+    public function store(BankRequest $request): RedirectResponse
+    {
+        Bank::create($request->validated());
+
+        return to_route('banks.index')->with('status', 'Bank sampah berhasil ditambahkan.');
+    }
+
+    public function edit(Bank $bank): View
+    {
+        Gate::authorize('update', $bank);
+
+        return view('banks.form', compact('bank'));
+    }
+
+    public function update(BankRequest $request, Bank $bank): RedirectResponse
+    {
+        Gate::authorize('update', $bank);
+        $bank->update($request->validated());
+
+        return to_route('banks.index')->with('status', 'Data bank sampah diperbarui.');
+    }
+}

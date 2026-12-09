@@ -1,0 +1,260 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Bank;
+use App\Models\Customer;
+use App\Models\Deposit;
+use App\Models\User;
+use App\Models\WasteType;
+use App\Services\RecordDeposit;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class WasteBankTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Bank $bankA;
+
+    private Bank $bankB;
+
+    private User $manager;
+
+    private User $kelurahan;
+
+    private Customer $customerA;
+
+    private Customer $customerB;
+
+    private WasteType $plastic;
+
+    private WasteType $organic;
+
+    private WasteType $residue;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo(now()->setDate(2026, 12, 9));
+        $this->bankA = Bank::factory()->create(['name' => 'Bank A']);
+        $this->bankB = Bank::factory()->create(['name' => 'Bank B Rahasia']);
+        $this->manager = User::factory()->create(['role' => 'pengelola']);
+        $this->manager->banks()->attach($this->bankA);
+        $this->kelurahan = User::factory()->create(['role' => 'kelurahan']);
+        $this->customerA = Customer::factory()->for($this->bankA)->create(['name' => 'Nasabah A']);
+        $this->customerB = Customer::factory()->for($this->bankB)->create(['name' => 'Nasabah B Rahasia']);
+        $this->plastic = WasteType::factory()->create(['name' => 'Botol PET', 'price_per_kg' => '3000.00']);
+        $this->organic = WasteType::factory()->create(['category' => 'organik', 'price_per_kg' => 0]);
+        $this->residue = WasteType::factory()->create(['category' => 'residu', 'price_per_kg' => 0]);
+    }
+
+    private function payload(): array
+    {
+        return [
+            'bank_id' => $this->bankA->id,
+            'customer_id' => $this->customerA->id,
+            'deposited_at' => '2026-12-01',
+            'items' => [
+                ['waste_type_id' => $this->plastic->id, 'weight_kg' => '1.250'],
+                ['waste_type_id' => $this->organic->id, 'weight_kg' => '2.000'],
+                ['waste_type_id' => $this->residue->id, 'weight_kg' => '0.500'],
+            ],
+        ];
+    }
+
+    private function depositForBankB(): Deposit
+    {
+        $managerB = User::factory()->create(['role' => 'pengelola']);
+        $managerB->banks()->attach($this->bankB);
+
+        return app(RecordDeposit::class)->handle($managerB, array_replace($this->payload(), ['bank_id' => $this->bankB->id, 'customer_id' => $this->customerB->id]));
+    }
+
+    public function test_manager_records_multiple_categories_with_server_calculated_prices(): void
+    {
+        $data = $this->payload();
+        $data['total_amount'] = '1.00';
+        $data['recorded_by'] = $this->kelurahan->id;
+        $this->actingAs($this->manager)->post(route('deposits.store'), $data)->assertRedirect();
+        $deposit = Deposit::sole();
+        $this->assertSame('3.750', $deposit->total_weight);
+        $this->assertSame('3750.00', $deposit->total_amount);
+        $this->assertSame($this->manager->id, $deposit->recorded_by);
+        $this->assertCount(3, $deposit->items);
+        $this->assertSame('3000.00', $deposit->items[0]->price_per_kg);
+        $this->assertSame('0.00', $deposit->items[1]->subtotal);
+        $this->get(route('deposits.show', $deposit))->assertOk()->assertSee('Bank A')->assertSee('3.750,00');
+    }
+
+    public function test_manager_lists_and_dashboard_do_not_disclose_other_banks(): void
+    {
+        $this->depositForBankB();
+        app(RecordDeposit::class)->handle($this->manager, $this->payload());
+        $this->actingAs($this->manager);
+        foreach (['dashboard', 'banks.index', 'customers.index', 'deposits.index', 'reports.index'] as $route) {
+            $this->get(route($route))->assertOk()->assertDontSee('Bank B Rahasia')->assertDontSee('Nasabah B Rahasia');
+        }
+        $this->get(route('deposits.create'))->assertOk()->assertSee('Nasabah A')->assertDontSee('Nasabah B Rahasia');
+    }
+
+    public function test_direct_foreign_record_reads_and_writes_are_forbidden(): void
+    {
+        $depositB = $this->depositForBankB();
+        $this->actingAs($this->manager);
+        $this->get(route('deposits.show', $depositB))->assertForbidden();
+        $this->get(route('customers.edit', $this->customerB))->assertForbidden();
+        $this->put(route('customers.update', $this->customerB), ['name' => 'Serangan', 'address' => 'Alamat'])->assertForbidden();
+        $this->get(route('banks.edit', $this->bankB))->assertForbidden();
+        foreach (['reports.index', 'reports.export', 'deposits.index'] as $route) {
+            $this->get(route($route, ['bank_id' => $this->bankB->id]))->assertForbidden();
+        }
+        $this->assertSame('Nasabah B Rahasia', $this->customerB->fresh()->name);
+    }
+
+    public function test_forged_bank_ids_are_rejected_on_deposit_and_customer_creation(): void
+    {
+        $this->actingAs($this->manager)->postJson(route('deposits.store'), array_replace($this->payload(), ['bank_id' => $this->bankB->id, 'customer_id' => $this->customerB->id]))->assertForbidden();
+        $this->postJson(route('customers.store'), ['bank_id' => $this->bankB->id, 'name' => 'Serangan', 'address' => 'Alamat'])->assertForbidden();
+        $this->assertDatabaseCount('deposits', 0);
+        $this->assertDatabaseCount('customers', 2);
+    }
+
+    public function test_cross_bank_customers_are_rejected_even_when_manager_has_both_assignments(): void
+    {
+        $this->manager->banks()->attach($this->bankB);
+        $this->actingAs($this->manager)->postJson(route('deposits.store'), array_replace($this->payload(), ['customer_id' => $this->customerB->id]))->assertUnprocessable()->assertJsonValidationErrors('customer_id');
+        $this->assertDatabaseCount('deposits', 0);
+    }
+
+    public function test_manager_can_register_and_edit_own_customer_without_moving_bank(): void
+    {
+        $this->actingAs($this->manager)->post(route('customers.store'), ['bank_id' => $this->bankA->id, 'name' => 'Nasabah Baru', 'address' => 'Jalan Contoh', 'phone' => '08123456789'])->assertRedirect(route('customers.index'));
+        $customer = Customer::where('name', 'Nasabah Baru')->sole();
+        $this->put(route('customers.update', $customer), ['name' => 'Nama Diperbarui', 'address' => 'Alamat Baru'])->assertRedirect();
+        $this->assertSame('Nama Diperbarui', $customer->fresh()->name);
+        $this->putJson(route('customers.update', $customer), ['bank_id' => $this->bankB->id, 'name' => 'Pindah', 'address' => 'Alamat'])->assertForbidden();
+        $this->assertSame($this->bankA->id, $customer->fresh()->bank_id);
+    }
+
+    public function test_kelurahan_reports_both_banks_and_zero_activity_banks_with_correct_month_totals(): void
+    {
+        $this->depositForBankB();
+        app(RecordDeposit::class)->handle($this->manager, $this->payload());
+        app(RecordDeposit::class)->handle($this->manager, array_replace($this->payload(), ['deposited_at' => '2026-11-30']));
+        Bank::factory()->create(['name' => 'Bank Tanpa Aktivitas']);
+        $response = $this->actingAs($this->kelurahan)->get(route('reports.index', ['month' => '2026-12']));
+        $response->assertOk()->assertSee('Bank A')->assertSee('Bank B Rahasia')->assertSee('Bank Tanpa Aktivitas');
+        $rows = $response->viewData('rows');
+        $this->assertSame(2, $rows->sum('count'));
+        $this->assertEquals(7.5, $rows->sum('weight'));
+        $this->assertEquals(7500, $rows->sum('amount'));
+        $this->assertEquals(4, $rows->sum('organik'));
+        $this->assertEquals(2.5, $rows->sum('anorganik'));
+        $this->assertEquals(1, $rows->sum('residu'));
+        $this->get(route('deposits.show', Deposit::first()))->assertOk();
+    }
+
+    public function test_csv_export_obeys_bank_scope_and_contains_category_totals(): void
+    {
+        app(RecordDeposit::class)->handle($this->manager, $this->payload());
+        $this->depositForBankB();
+        $response = $this->actingAs($this->manager)->get(route('reports.export', ['month' => '2026-12']));
+        $response->assertOk()->assertDownload('rekap-kassi-kassi-2026-12.csv');
+        $csv = $response->streamedContent();
+        $this->assertStringContainsString('Bank A', $csv);
+        $this->assertStringNotContainsString('Bank B Rahasia', $csv);
+        $this->assertStringContainsString('3750', $csv);
+    }
+
+    public function test_price_name_and_category_snapshots_survive_catalog_changes(): void
+    {
+        $deposit = app(RecordDeposit::class)->handle($this->manager, $this->payload());
+        $this->actingAs($this->kelurahan)->put(route('waste-types.update', $this->plastic), ['name' => 'Nama Baru', 'category' => 'anorganik', 'price_per_kg' => '9000.00', 'is_active' => 1])->assertRedirect();
+        $item = $deposit->items()->where('waste_type_id', $this->plastic->id)->sole();
+        $this->assertSame('Botol PET', $item->item_name);
+        $this->assertSame('anorganik', $item->category);
+        $this->assertSame('3000.00', $item->price_per_kg);
+        $this->assertSame('3750.00', $deposit->fresh()->total_amount);
+        $next = app(RecordDeposit::class)->handle($this->manager, $this->payload());
+        $this->assertSame('11250.00', $next->total_amount);
+    }
+
+    public function test_invalid_or_inactive_items_never_create_partial_deposits(): void
+    {
+        $this->actingAs($this->manager);
+        foreach (['0', '-1', '0.0001', '100001'] as $weight) {
+            $data = $this->payload();
+            $data['items'][1]['weight_kg'] = $weight;
+            $this->postJson(route('deposits.store'), $data)->assertUnprocessable();
+        }
+        $this->organic->update(['is_active' => false]);
+        $this->postJson(route('deposits.store'), $this->payload())->assertUnprocessable();
+        $this->assertDatabaseCount('deposits', 0);
+        $this->assertDatabaseCount('deposit_items', 0);
+    }
+
+    public function test_client_cannot_inject_item_prices_or_invalid_dates(): void
+    {
+        $data = $this->payload();
+        $data['items'][0]['price_per_kg'] = '1.00';
+        $this->actingAs($this->manager)->postJson(route('deposits.store'), $data)->assertUnprocessable();
+        $this->postJson(route('deposits.store'), array_replace($this->payload(), ['deposited_at' => '2026-12-10']))->assertUnprocessable();
+        $this->getJson(route('reports.index', ['month' => '2026-13']))->assertUnprocessable();
+        $this->assertDatabaseCount('deposits', 0);
+    }
+
+    public function test_rounding_preserves_three_decimal_weights_and_two_decimal_money(): void
+    {
+        $this->plastic->update(['price_per_kg' => '1.50']);
+        $data = $this->payload();
+        $data['items'] = [['waste_type_id' => $this->plastic->id, 'weight_kg' => '0.333']];
+        $this->actingAs($this->manager)->post(route('deposits.store'), $data)->assertRedirect();
+        $this->assertSame('0.333', Deposit::sole()->total_weight);
+        $this->assertSame('0.50', Deposit::sole()->total_amount);
+    }
+
+    public function test_kelurahan_can_manage_assignments_and_revoked_manager_access_is_immediate(): void
+    {
+        $this->actingAs($this->kelurahan)->put(route('managers.update', $this->manager), ['name' => $this->manager->name, 'email' => $this->manager->email, 'bank_ids' => [$this->bankB->id], 'role' => 'kelurahan'])->assertRedirect();
+        $this->assertSame('pengelola', $this->manager->fresh()->role);
+        $this->actingAs($this->manager)->get(route('banks.index'))->assertOk()->assertSee('Bank B Rahasia')->assertDontSee('Bank A');
+        $this->postJson(route('deposits.store'), $this->payload())->assertForbidden();
+    }
+
+    public function test_roles_cannot_write_outside_their_responsibilities(): void
+    {
+        $this->actingAs($this->manager);
+        foreach (['banks.create', 'managers.index', 'managers.create', 'waste-types.index', 'waste-types.create'] as $route) {
+            $this->get(route($route))->assertForbidden();
+        }
+        $this->postJson(route('managers.store'), [])->assertForbidden();
+        $this->postJson(route('waste-types.store'), [])->assertForbidden();
+        $this->actingAs($this->kelurahan)->postJson(route('deposits.store'), $this->payload())->assertForbidden();
+        $this->postJson(route('customers.store'), [])->assertForbidden();
+    }
+
+    public function test_master_management_and_all_forms_render_correctly(): void
+    {
+        $this->actingAs($this->kelurahan);
+        foreach (['banks.create', 'managers.index', 'managers.create', 'waste-types.index', 'waste-types.create'] as $route) {
+            $this->get(route($route))->assertOk();
+        }
+        $this->get(route('banks.edit', $this->bankA))->assertOk();
+        $this->get(route('managers.edit', $this->manager))->assertOk();
+        $this->get(route('waste-types.edit', $this->plastic))->assertOk();
+        $this->post(route('banks.store'), ['code' => 'KK-NEW', 'name' => 'Bank Baru', 'address' => 'Alamat baru'])->assertRedirect();
+        $this->postJson(route('waste-types.store'), ['name' => 'Organik mahal', 'category' => 'organik', 'price_per_kg' => 1000, 'is_active' => 1])->assertUnprocessable();
+        $this->actingAs($this->manager)->get(route('customers.create'))->assertOk();
+        $this->get(route('customers.edit', $this->customerA))->assertOk();
+    }
+
+    public function test_manager_without_assignment_has_no_bank_data(): void
+    {
+        $unassigned = User::factory()->create(['role' => 'pengelola']);
+        $this->depositForBankB();
+        $this->actingAs($unassigned)->get(route('dashboard'))->assertOk()->assertDontSee('Nasabah B Rahasia');
+        $this->get(route('reports.index'))->assertViewHas('rows', fn ($rows) => $rows->isEmpty());
+        $this->postJson(route('deposits.store'), $this->payload())->assertForbidden();
+    }
+}

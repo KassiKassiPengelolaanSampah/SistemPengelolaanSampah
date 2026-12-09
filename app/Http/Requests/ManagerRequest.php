@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Http\Requests;
+
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
+
+class ManagerRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return $this->user()->isKelurahan();
+    }
+
+    public function rules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users')->ignore($this->route('manager'))],
+            'password' => [$this->route('manager') ? 'nullable' : 'required', 'confirmed', Password::min(12)],
+            'bank_ids' => ['required', 'array', 'min:1'],
+            'bank_ids.*' => ['required', 'integer', 'distinct', Rule::exists('banks', 'id')],
+        ];
+    }
+}
