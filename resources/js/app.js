@@ -1,3 +1,5 @@
+import './landing.js';
+
 document.querySelector('[data-print-receipt]')?.addEventListener('click', () => window.print());
 
 const currency = new Intl.NumberFormat('id-ID', {
