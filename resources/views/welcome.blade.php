@@ -1,500 +1,240 @@
-
-@extends('layouts.app')
-
-@section('title', 'Informasi Bank Sampah - Kassi-Kassi')
-
-@section('content')
-
-@php
-    // Data sementara, sesuaikan dengan data mitra
-    $bankSampah = [
-        ['nama' => 'Bank Sampah 01', 'alamat' => 'Alamat Bank Sampah 01', 'jam' => 'Jam layanan'],
-        ['nama' => 'Bank Sampah 02', 'alamat' => 'Alamat Bank Sampah 02', 'jam' => 'Jam layanan'],
-        ['nama' => 'Bank Sampah 03', 'alamat' => 'Alamat Bank Sampah 03', 'jam' => 'Jam layanan'],
-        ['nama' => 'Bank Sampah 04', 'alamat' => 'Alamat Bank Sampah 04', 'jam' => 'Jam layanan'],
-        ['nama' => 'Bank Sampah 05', 'alamat' => 'Alamat Bank Sampah 05', 'jam' => 'Jam layanan'],
-        ['nama' => 'Bank Sampah 06', 'alamat' => 'Alamat Bank Sampah 06', 'jam' => 'Jam layanan'],
-        ['nama' => 'Bank Sampah 07', 'alamat' => 'Alamat Bank Sampah 07', 'jam' => 'Jam layanan'],
-        ['nama' => 'Bank Sampah 08', 'alamat' => 'Alamat Bank Sampah 08', 'jam' => 'Jam layanan'],
-    ];
-@endphp
-
-<style>
-    .landing {
-        max-width: 1100px;
-        margin: auto;
-        padding: 45px 35px;
-    }
-
-    .landing * {
-        box-sizing: border-box;
-    }
-
-    .eyebrow {
-        color: #668b62;
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: 2px;
-    }
-
-    /* HERO */
-
-    .landing h1 {
-        font-size: clamp(38px, 5vw, 60px);
-        line-height: 1.12;
-        color: #203b30;
-        margin: 22px 0 15px;
-    }
-
-    .landing h1 span {
-        color: #7c9c63;
-    }
-
-    .landing-intro {
-        color: #718078;
-        font-size: 15px;
-        line-height: 1.8;
-        max-width: 700px;
-        margin-bottom: 22px;
-    }
-
-    .landing .button {
-        display: inline-block;
-        background: #286044;
-        color: white;
-        padding: 14px 22px;
-        border-radius: 8px;
-        text-decoration: none;
-        font-size: 13px;
-        font-weight: 600;
-        transition: background .2s;
-    }
-
-    .landing .button:hover {
-        background: #1d4933;
-    }
-
-    .landing-facts {
-        display: flex;
-        gap: 55px;
-        margin: 35px 0 25px;
-        flex-wrap: wrap;
-    }
-
-    .landing-facts strong {
-        display: block;
-        font-size: 30px;
-        color: #668b62;
-    }
-
-    .landing-facts span {
-        font-size: 12px;
-        color: #718078;
-    }
-
-    /* SECTION */
-
-    .landing-section {
-        margin-top: 55px;
-        scroll-margin-top: 30px;
-    }
-
-    .landing-section h2 {
-        color: #203b30;
-        font-size: 25px;
-        margin: 10px 0;
-    }
-
-    .section-description {
-        color: #718078;
-        font-size: 13px;
-        line-height: 1.7;
-        margin-bottom: 20px;
-    }
-
-    /* LOKASI BANK SAMPAH - HORIZONTAL */
-
-    .location-grid {
-        display: flex;
-        gap: 15px;
-        overflow-x: auto;
-        padding: 5px 2px 15px;
-        scroll-snap-type: x mandatory;
-        scrollbar-width: thin;
-        scrollbar-color: #a6b99b #edf1e9;
-        -webkit-overflow-scrolling: touch;
-    }
-
-    .location-card {
-        flex: 0 0 255px;
-        scroll-snap-align: start;
-        border: 1px solid #dce6d7;
-        border-radius: 12px;
-        padding: 20px;
-        background: white;
-        transition: transform .2s, box-shadow .2s;
-    }
-
-    .location-card:hover {
-        transform: translateY(-3px);
-        box-shadow: 0 5px 15px rgba(32, 59, 48, .08);
-    }
-
-    .location-number {
-        display: inline-block;
-        background: #eef3e9;
-        color: #668b62;
-        padding: 5px 10px;
-        border-radius: 6px;
-        font-size: 11px;
-        font-weight: 700;
-        margin-bottom: 12px;
-    }
-
-    .location-card h3 {
-        color: #286044;
-        font-size: 16px;
-        margin: 0 0 12px;
-    }
-
-    .location-card p {
-        color: #718078;
-        font-size: 12px;
-        line-height: 1.7;
-        margin: 7px 0;
-    }
-
-    /* CARA MENJADI NASABAH */
-
-    .steps-grid {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 15px;
-    }
-
-    .info-card {
-        border: 1px solid #dce6d7;
-        border-radius: 12px;
-        padding: 18px;
-        background: white;
-    }
-
-    .step-number {
-        font-size: 25px;
-        font-weight: 700;
-        color: #7c9c63;
-    }
-
-    .info-card h3 {
-        color: #286044;
-        font-size: 14px;
-        margin: 8px 0;
-    }
-
-    .info-card p {
-        color: #718078;
-        font-size: 12px;
-        line-height: 1.7;
-        margin: 0;
-    }
-
-    /* PANDUAN PEMILAHAN */
-
-    .sorting-grid {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 15px;
-    }
-
-    .sorting-card {
-        background: #f0f4ee;
-        border: 1px solid #dce6d7;
-        padding: 20px;
-        border-radius: 12px;
-    }
-
-    .sorting-card h3 {
-        color: #286044;
-        font-size: 15px;
-        margin: 0 0 10px;
-    }
-
-    .sorting-card p {
-        color: #718078;
-        font-size: 12px;
-        line-height: 1.7;
-        margin: 5px 0;
-    }
-
-    /* FOOTER */
-
-    .landing-footer {
-        margin-top: 55px;
-        padding: 25px;
-        background: #203b30;
-        color: white;
-        border-radius: 12px;
-        text-align: center;
-    }
-
-    .landing-footer h2 {
-        font-size: 21px;
-        margin: 0 0 8px;
-        color: white;
-    }
-
-    .landing-footer p {
-        color: #d2ded4;
-        font-size: 13px;
-        margin-bottom: 18px;
-    }
-
-    .landing-footer .button {
-        background: #7c9c63;
-    }
-
-    /* RESPONSIVE */
-
-    @media (max-width: 650px) {
-        .landing {
-            padding: 35px 20px;
-        }
-
-        .landing-facts {
-            gap: 25px;
-        }
-
-        .steps-grid,
-        .sorting-grid {
-            grid-template-columns: 1fr;
-        }
-
-        .location-card {
-            flex-basis: 230px;
-        }
-
-        .landing-section {
-            margin-top: 40px;
-        }
-    }
-</style>
-
-
-<div class="landing">
-
-    {{-- HERO --}}
-
-    <span class="eyebrow">ABDIMAS · KASSI-KASSI</span>
-
-    <h1>
-        Langkah kecil.<br>
-        <span>Lingkungan lebih baik.</span>
-    </h1>
-
-    <p class="landing-intro">
-        Kenali Bank Sampah di Kelurahan Kassi-Kassi.
-        Temukan lokasi layanan, pelajari cara menjadi nasabah,
-        dan mulai pilah sampah dari rumah.
-    </p>
-
-    <a class="button"
-       href="{{ auth()->check() ? route('dashboard') : route('login') }}">
-        Masuk ke ruang kelola ↗
-    </a>
-
-    <div class="landing-facts">
-        <div>
-            <strong>08</strong>
-            <span>Titik Bank Sampah</span>
-        </div>
-
-        <div>
-            <strong>03</strong>
-            <span>Kategori Pemilahan</span>
-        </div>
-
-        <div>
-            <strong>01</strong>
-            <span>Kelurahan</span>
-        </div>
-    </div>
-
-
-    {{-- LOKASI BANK SAMPAH --}}
-
-    <section class="landing-section" id="lokasi">
-
-        <span class="eyebrow">INFORMASI LAYANAN</span>
-
-        <h2>Lokasi Bank Sampah</h2>
-
-        <p class="section-description">
-            Temukan alamat dan jam layanan delapan titik Bank Sampah
-            di Kelurahan Kassi-Kassi.
-        </p>
-
-        <div class="location-grid">
-
-            @foreach ($bankSampah as $index => $bank)
-
-                <div class="location-card">
-
-                    <span class="location-number">
-                        TITIK {{ str_pad($index + 1, 2, '0', STR_PAD_LEFT) }}
-                    </span>
-
-                    <h3>{{ $bank['nama'] }}</h3>
-
-                    <p>
-                        <strong>⌖ Alamat</strong><br>
-                        {{ $bank['alamat'] }}
-                    </p>
-
-                    <p>
-                        <strong>◷ Jam layanan</strong><br>
-                        {{ $bank['jam'] }}
-                    </p>
-
+<!doctype html>
+<html lang="id">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Bank Sampah Kassi-Kassi</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
+
+<body class="kk-landing" data-kk-landing>
+    @php
+        $bankSampah = [
+            ['nama' => 'Bank Sampah 01', 'alamat' => 'Alamat Bank Sampah 01', 'jam' => 'Jam layanan'],
+            ['nama' => 'Bank Sampah 02', 'alamat' => 'Alamat Bank Sampah 02', 'jam' => 'Jam layanan'],
+            ['nama' => 'Bank Sampah 03', 'alamat' => 'Alamat Bank Sampah 03', 'jam' => 'Jam layanan'],
+            ['nama' => 'Bank Sampah 04', 'alamat' => 'Alamat Bank Sampah 04', 'jam' => 'Jam layanan'],
+            ['nama' => 'Bank Sampah 05', 'alamat' => 'Alamat Bank Sampah 05', 'jam' => 'Jam layanan'],
+            ['nama' => 'Bank Sampah 06', 'alamat' => 'Alamat Bank Sampah 06', 'jam' => 'Jam layanan'],
+            ['nama' => 'Bank Sampah 07', 'alamat' => 'Alamat Bank Sampah 07', 'jam' => 'Jam layanan'],
+            ['nama' => 'Bank Sampah 08', 'alamat' => 'Alamat Bank Sampah 08', 'jam' => 'Jam layanan'],
+        ];
+        $kategori = [
+            'plastik' => [
+                'Plastik',
+                'Pisahkan botol, gelas, dan wadah plastik yang dapat didaur ulang.',
+                'Botol PET, tutup botol, dan gelas plastik bersih.',
+                'Kosongkan isinya, bilas seperlunya, lalu keringkan.',
+            ],
+            'nonplastik' => [
+                'Nonplastik',
+                'Kumpulkan bahan anorganik selain plastik yang dapat dimanfaatkan kembali.',
+                'Kertas, kardus, dan kaleng.',
+                'Jaga kertas dan kardus tetap kering. Pisahkan kaleng dari kertas.',
+            ],
+            'organik' => [
+                'Organik',
+                'Sampah yang mudah terurai dan dapat dipisahkan untuk diolah.',
+                'Sisa makanan, kulit buah, daun, dan sayuran.',
+                'Gunakan wadah tersendiri agar sampah kering tetap bersih.',
+            ],
+            'residu' => [
+                'Residu',
+                'Sampah sisa yang tidak dapat didaur ulang atau dikomposkan melalui pengolahan biasa.',
+                'Popok sekali pakai dan kemasan multilapis tertentu.',
+                'Bungkus dengan rapi dan pisahkan dari bahan yang bisa dimanfaatkan.',
+            ],
+        ];
+        $langkah = [
+            ['Pilih bank sampah', 'Temukan titik layanan terdekat dari tempat tinggalmu.'],
+            ['Hubungi pengelola', 'Tanyakan jadwal layanan dan ketentuan pendaftaran.'],
+            ['Daftar sebagai nasabah', 'Datang ke bank yang dipilih dan lengkapi data pendaftaran.'],
+        ];
+        $ruangKelola = route(auth()->check() ? 'dashboard' : 'login');
+        $heroPhoto = asset('images/kassi-volunteer.webp');
+        $sortingPhoto = asset('images/kassi-sorting.webp');
+        $guidePhoto = asset('images/kassi-materials.webp');
+    @endphp
+
+    <a class="kk-skip" href="#konten">Lewati ke isi halaman</a>
+    <main class="kk-site" id="konten">
+        <section class="kk-hero" id="beranda" aria-labelledby="judul-utama">
+            <header class="kk-header">
+                <a class="kk-brand" href="#beranda" aria-label="Bank Sampah Kassi-Kassi, beranda">
+                    <span class="kk-brand-mark" aria-hidden="true">♻</span>
+                    <span>KASSI-KASSI<small>BANK SAMPAH</small></span>
+                </a>
+                <nav class="kk-nav" aria-label="Navigasi halaman">
+                    <a href="#lokasi">Lokasi</a>
+                    <a href="#panduan">Panduan pilah</a>
+                    <a href="#nasabah">Cara daftar</a>
+                </nav>
+                <a class="kk-pill kk-pill-dark kk-header-entry"
+                    href="{{ $ruangKelola }}">{{ auth()->check() ? 'Dashboard' : 'Masuk' }} <span
+                        aria-hidden="true">↗</span></a>
+            </header>
+
+            <div class="kk-hero-copy">
+                <span class="kk-kicker"><i></i> BANK SAMPAH KELURAHAN KASSI-KASSI</span>
+                <h1 id="judul-utama">PILAH DARI RUMAH.<br><span>UBAH KASSI-KASSI.</span></h1>
+                <div class="kk-hero-actions">
+                    <a class="kk-pill kk-pill-dark" href="#lokasi">Temukan bank <span
+                            aria-hidden="true">↗</span></a>
+                    <a class="kk-pill kk-pill-light" href="#panduan">Panduan pilah <span
+                            aria-hidden="true">↓</span></a>
                 </div>
-
-            @endforeach
-
-        </div>
-
-    </section>
-
-
-    {{-- CARA MENJADI NASABAH --}}
-
-    <section class="landing-section" id="nasabah">
-
-        <span class="eyebrow">PENDAFTARAN</span>
-
-        <h2>Cara Menjadi Nasabah</h2>
-
-        <p class="section-description">
-            Ikuti langkah sederhana untuk bergabung dengan Bank Sampah.
-        </p>
-
-        <div class="steps-grid">
-
-            <div class="info-card">
-                <span class="step-number">01</span>
-
-                <h3>Pilih Bank Sampah</h3>
-
-                <p>
-                    Temukan Bank Sampah terdekat dari tempat tinggal Anda.
-                </p>
             </div>
 
-            <div class="info-card">
-                <span class="step-number">02</span>
-
-                <h3>Hubungi Pengelola</h3>
-
-                <p>
-                    Datangi atau hubungi pengelola untuk informasi pendaftaran.
-                </p>
+            <div class="kk-orbit" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="kk-hero-visual">
+                <img class="kk-hero-photo" src="{{ $heroPhoto }}"
+                    alt="Relawan bank sampah membawa peti berisi botol dan kardus" width="950"
+                    height="950" fetchpriority="high">
             </div>
 
-            <div class="info-card">
-                <span class="step-number">03</span>
-
-                <h3>Daftar sebagai Nasabah</h3>
-
-                <p>
-                    Lengkapi data pendaftaran sesuai ketentuan Bank Sampah.
-                </p>
+            <div class="kk-hero-note">
+                <div class="kk-hero-figures">
+                    <div><strong>08</strong><span>Titik layanan</span></div>
+                    <div><strong>04</strong><span>Kategori pilah</span></div>
+                </div>
+                <p>Pisahkan sampah dari rumah, temukan titik layanan, dan mulai menyetor di lingkunganmu.</p>
             </div>
 
-        </div>
+            <a class="kk-quick" href="#nasabah" data-kk-open-steps>
+                <img src="{{ $sortingPhoto }}" alt="" width="360" height="225">
+                <span class="kk-quick-icon" aria-hidden="true">↗</span>
+                <span class="kk-quick-title">Cara jadi nasabah</span>
+            </a>
+            <a class="kk-scroll" href="#lokasi" aria-label="Gulir ke lokasi bank sampah">↓</a>
+        </section>
 
-    </section>
-
-
-    {{-- PANDUAN PEMILAHAN SAMPAH --}}
-
-    <section class="landing-section" id="panduan">
-
-        <span class="eyebrow">EDUKASI LINGKUNGAN</span>
-
-        <h2>Panduan Pemilahan Sampah</h2>
-
-        <p class="section-description">
-            Kenali tiga kategori sampah agar lebih mudah dipilah dari rumah.
-        </p>
-
-        <div class="sorting-grid">
-
-            <div class="sorting-card">
-
-                <h3>01. Organik</h3>
-
-                <p>
-                    Sampah yang mudah terurai secara alami.
-                </p>
-
-                <p>
-                    <strong>Contoh:</strong>
-                    Sisa makanan, kulit buah, daun, dan sayuran.
-                </p>
-
+        <section class="kk-locations kk-panel" id="lokasi" aria-labelledby="judul-lokasi">
+            <div class="kk-section-heading">
+                <div>
+                    <span class="kk-kicker"><i></i> INFORMASI LAYANAN</span>
+                    <h2 id="judul-lokasi">Temukan bank<br>sampah terdekat.</h2>
+                </div>
+                <p>Lihat alamat dan jam layanan delapan titik Bank Sampah di Kelurahan Kassi-Kassi.</p>
             </div>
-
-            <div class="sorting-card">
-
-                <h3>02. Anorganik</h3>
-
-                <p>
-                    Sampah yang dapat dimanfaatkan kembali atau didaur ulang.
-                </p>
-
-                <p>
-                    <strong>Contoh:</strong>
-                    Botol plastik, kertas, kardus, dan kaleng.
-                </p>
-
+            <div class="kk-locations-layout">
+                <figure class="kk-location-photo">
+                    <img src="{{ $sortingPhoto }}"
+                        alt="Relawan memilah botol, kardus, dan kaleng di meja pengumpulan" loading="lazy"
+                        width="900" height="600">
+                    <figcaption>KASSI-KASSI, MAKASSAR</figcaption>
+                </figure>
+                <div class="kk-carousel" data-kk-carousel>
+                    <div class="kk-carousel-head">
+                        <div>
+                            <h3>Daftar lokasi</h3>
+                            <p>Alamat dan jam layanan masih berupa data contoh.</p>
+                        </div>
+                        <div class="kk-carousel-controls">
+                            <button type="button" data-kk-prev aria-label="Lokasi sebelumnya"
+                                aria-controls="daftar-lokasi">←</button>
+                            <button type="button" data-kk-next aria-label="Lokasi berikutnya"
+                                aria-controls="daftar-lokasi">→</button>
+                        </div>
+                    </div>
+                    <div class="kk-location-track" id="daftar-lokasi" tabindex="0"
+                        aria-label="Daftar titik bank sampah">
+                        @foreach ($bankSampah as $index => $bank)
+                            <article class="kk-location-card">
+                                <span>TITIK {{ str_pad($index + 1, 2, '0', STR_PAD_LEFT) }}</span>
+                                <h4>{{ $bank['nama'] }}</h4>
+                                <dl>
+                                    <div>
+                                        <dt>Alamat</dt>
+                                        <dd>{{ $bank['alamat'] }}</dd>
+                                    </div>
+                                    <div>
+                                        <dt>Jam layanan</dt>
+                                        <dd>{{ $bank['jam'] }}</dd>
+                                    </div>
+                                </dl>
+                            </article>
+                        @endforeach
+                    </div>
+                    <div class="kk-carousel-footer">
+                        <div class="kk-progress" aria-hidden="true"><span data-kk-progress></span></div>
+                        <span data-kk-count>01 /
+                            {{ str_pad(count($bankSampah), 2, '0', STR_PAD_LEFT) }}</span>
+                    </div>
+                </div>
             </div>
+        </section>
 
-            <div class="sorting-card">
-
-                <h3>03. Residu</h3>
-
-                <p>
-                    Sampah yang tidak dapat didaur ulang atau dikomposkan
-                    melalui proses pengolahan biasa.
-                </p>
-
-                <p>
-                    <strong>Contoh:</strong>
-                    Popok sekali pakai dan kemasan multilapis tertentu.
-                </p>
-
+        <section class="kk-guide kk-panel" id="panduan" aria-labelledby="judul-panduan">
+            <div class="kk-guide-type" aria-hidden="true">PILAH&nbsp; PILAH&nbsp; PILAH</div>
+            <div class="kk-guide-copy">
+                <span class="kk-kicker"><i></i> PANDUAN PEMILAHAN</span>
+                <h2 id="judul-panduan">Kenali jenis<br>sampahmu.</h2>
+                <div class="kk-tabs" data-kk-tabs aria-label="Kategori sampah">
+                    @foreach ($kategori as $slug => [$label])
+                        <button type="button" id="tab-{{ $slug }}"
+                            data-kk-tab="{{ $slug }}">{{ $label }}</button>
+                    @endforeach
+                </div>
+                @foreach ($kategori as $slug => [$label, $description, $examples, $tip])
+                    <div class="kk-guide-detail" id="panduan-{{ $slug }}"
+                        data-kk-tab-panel="{{ $slug }}">
+                        <h3>{{ $label }}</h3>
+                        <p>{{ $description }}</p>
+                        <p><strong>Contoh:</strong> {{ $examples }}</p>
+                        <p><strong>Sebelum menyetor:</strong> {{ $tip }}</p>
+                    </div>
+                @endforeach
             </div>
+            <figure class="kk-guide-photo" aria-hidden="true">
+                <div class="kk-guide-art" data-kk-guide-art="plastik">
+                    <img src="{{ $guidePhoto }}" alt="" loading="lazy" width="1200"
+                        height="1200">
+                </div>
+                <figcaption data-kk-guide-caption>Contoh plastik</figcaption>
+            </figure>
+        </section>
 
-        </div>
+        <section class="kk-join kk-panel" id="nasabah" aria-labelledby="judul-nasabah">
+            <div class="kk-section-heading">
+                <div><span class="kk-kicker"><i></i> PENDAFTARAN</span>
+                    <h2 id="judul-nasabah">Cara jadi nasabah.</h2>
+                </div>
+                <a class="kk-pill kk-pill-dark" href="#lokasi">Pilih lokasi <span
+                        aria-hidden="true">↗</span></a>
+            </div>
+            <ol class="kk-steps">
+                @foreach ($langkah as $i => [$title, $copy])
+                    <li><span aria-hidden="true">{{ sprintf('%02d', $i + 1) }}</span>
+                        <h3>{{ $title }}</h3>
+                        <p>{{ $copy }}</p>
+                    </li>
+                @endforeach
+            </ol>
+        </section>
 
-    </section>
+        <footer class="kk-footer">
+            <a class="kk-brand" href="#beranda"><span class="kk-brand-mark"
+                    aria-hidden="true">♻</span><span>KASSI-KASSI<small>BANK SAMPAH</small></span></a>
+            <a class="kk-footer-link" href="{{ $ruangKelola }}">Masuk ke ruang kelola ↗</a>
+        </footer>
 
+        <dialog class="kk-dialog" data-kk-steps aria-labelledby="judul-panduan-daftar">
+            <form method="dialog"><button type="submit" class="kk-dialog-close"
+                    aria-label="Tutup panduan">×</button></form>
+            <h2 id="judul-panduan-daftar">Cara jadi nasabah</h2>
+            <ol class="kk-steps">
+                @foreach ($langkah as $i => [$title, $copy])
+                    <li><span aria-hidden="true">{{ sprintf('%02d', $i + 1) }}</span>
+                        <h3>{{ $title }}</h3>
+                        <p>{{ $copy }}</p>
+                    </li>
+                @endforeach
+            </ol>
+            <a class="kk-pill kk-pill-dark" href="#lokasi" data-kk-dialog-location>Lihat lokasi <span
+                    aria-hidden="true">↗</span></a>
+        </dialog>
+    </main>
+</body>
 
-    {{-- FOOTER --}}
-
-    <div class="landing-footer">
-
-        <h2>Langkah kecil, dampak besar.</h2>
-
-        <p>
-            Mari bersama menjaga lingkungan Kelurahan Kassi-Kassi.
-        </p>
-
-        <a class="button"
-           href="{{ auth()->check() ? route('dashboard') : route('login') }}">
-            Masuk ke ruang kelola ↗
-        </a>
-
-    </div>
-
-</div>
-
-@endsection
+</html>
