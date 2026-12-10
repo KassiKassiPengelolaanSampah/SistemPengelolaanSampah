@@ -1,52 +1,217 @@
 @extends('layouts.app')
 @section('title', 'Ringkasan')
 @section('content')
-    <div class="page-heading">
-        <div><span class="eyebrow">BERSAMA MEMILAH, BERSAMA BERDAMPAK</span>
-            <h1>Ringkasan kegiatan</h1>
-            <p class="muted">
-                {{ auth()->user()->canViewAllBanks() ? 'Pantau kegiatan seluruh bank sampah di Kelurahan Kassi-Kassi.' : 'Pantau aktivitas bank sampah yang ditugaskan kepada Anda.' }}
-            </p>
-        </div>
-        @can('create', App\Models\Deposit::class)
-            <a class="button" href="{{ route('deposits.create') }}">+ Catat setoran</a>
-        @endcan
-    </div>
-    <div class="hero-strip">
-        <div><span class="eyebrow">SETIAP KILOGRAM BERARTI</span>
-            <h2>Sampah terpilah,<br>manfaat bertambah.</h2>
-            <p>Catatan yang rapi membantu kita melihat perubahan.</p>
-        </div>
-        <div class="hero-symbol" aria-hidden="true">♻</div>
-    </div>
-    <form class="filter-bar" method="get"><label>Periode ringkasan<input type="month" name="month"
-                value="{{ $month }}" required></label><button
-            class="button button-secondary">Tampilkan</button></form>
-    <div class="stat-grid">
-        <div class="stat-card"><span>Bank dalam akses
-                Anda</span><strong>{{ str_pad($bankCount, 2, '0', STR_PAD_LEFT) }}</strong><small>Titik bank
-                sampah</small></div>
-        <div class="stat-card"><span>Nasabah terdaftar</span><strong>{{ $customerCount }}</strong><small>Dalam
-                bank yang dapat diakses</small></div>
-        <div class="stat-card"><span>Sampah
-                diterima</span><strong>{{ number_format($rows->sum('weight'), 3, ',', '.') }}
-                <em>kg</em></strong><small>Periode {{ $month }}</small></div>
-        <div class="stat-card"><span>Nilai sampah anorganik</span><strong class="money">Rp
-                {{ number_format($rows->sum('amount'), 2, ',', '.') }}</strong><small>Nilai pencatatan periode
-                {{ $month }}</small></div>
-    </div>
-    <section class="panel">
-        <div class="section-heading">
+    @php
+        $user = auth()->user();
+        $isManager = $user->role === 'pengelola';
+        $period = Carbon\CarbonImmutable::createFromFormat('!Y-m', $month)->locale('id');
+        $periodLabel = $period->translatedFormat('F Y');
+        $weight = (float) $rows->sum('weight');
+        $transported = (float) $rows->sum('transported');
+        $amount = (float) $rows->sum('amount');
+        $depositCount = (int) $rows->sum('count');
+        $composition = [
+            ['Organik', (float) $rows->sum('organik'), 'organic'],
+            ['Anorganik', (float) $rows->sum('anorganik'), 'inorganic'],
+            ['Residu', (float) $rows->sum('residu'), 'residue'],
+        ];
+        $movements = [['Diterima', $weight, 'organic'], ['Diangkut', $transported, 'inorganic']];
+        $maxMovement = max($weight, $transported);
+        $actions = $isManager
+            ? [
+                [
+                    'Daftarkan nasabah',
+                    'Tambah nasabah di bank penugasan Anda.',
+                    route('customers.create'),
+                    'people',
+                ],
+                ['Buka Buku D', 'Lihat mutasi tabungan nasabah.', route('savings.index'), 'wallet'],
+                [
+                    'Catat pengangkutan',
+                    'Isi tujuan dan berat sampah yang diangkut.',
+                    route('transports.index'),
+                    'truck',
+                ],
+            ]
+            : [
+                [
+                    'Rekap bulanan',
+                    'Lihat penerimaan dan pengangkutan lintas bank.',
+                    route('reports.index', ['month' => $month]),
+                    'report',
+                ],
+                [
+                    'Buku B · Anorganik',
+                    'Lihat berat dan nilai setoran anorganik.',
+                    route('book-b.index', ['month' => $month]),
+                    'book',
+                ],
+                [
+                    'Monitoring pengangkutan',
+                    'Lihat tanggal, berat, dan tujuan pengangkutan.',
+                    route('transports.index'),
+                    'truck',
+                ],
+            ];
+    @endphp
+
+    <div class="kk-dashboard">
+        <section class="db-hero" aria-labelledby="db-hero-title">
+            <div class="db-hero-orbits" aria-hidden="true"><i></i><i></i><i></i></div>
+            <img class="db-hero-photo" src="{{ asset('images/kassi-volunteer.webp') }}" alt=""
+                fetchpriority="high" width="950" height="950">
+            <div class="db-hero-copy">
+                <p class="db-kicker"><i></i>
+                    {{ $isManager ? 'Ruang pengelola' : ($user->isKelurahan() ? 'Ruang Kelurahan' : 'Ruang admin sistem') }}
+                </p>
+                <h1 id="db-hero-title">Ringkasan <span>kegiatan.</span></h1>
+                <p>{{ $isManager ? 'Pantau setoran, nasabah, dan pengangkutan di bank yang Anda kelola.' : 'Pantau penerimaan dan pengangkutan sampah di seluruh bank Kassi-Kassi.' }}
+                </p>
+                <div class="db-hero-actions">
+                    @can('create', App\Models\Deposit::class)
+                        <a class="button db-pill" href="{{ route('deposits.create') }}"><x-workspace-icon
+                                name="plus" /> Catat setoran</a>
+                        <a class="button button-secondary db-pill"
+                            href="{{ route('reports.index', ['month' => $month]) }}">Lihat rekap <x-workspace-icon
+                                name="arrow" /></a>
+                    @else
+                        <a class="button db-pill" href="{{ route('reports.index', ['month' => $month]) }}">Buka rekap
+                            bulanan <x-workspace-icon name="arrow" /></a>
+                        <a class="button button-secondary db-pill" href="{{ route('banks.index') }}">Lihat bank
+                            sampah</a>
+                    @endcan
+                </div>
+            </div>
+        </section>
+
+        <section class="db-period" aria-labelledby="db-period-title">
             <div>
-                <h2>Aktivitas per bank</h2>
-                <p class="muted">Berat yang diterima selama {{ $month }}</p>
-            </div><a class="text-link" href="{{ route('reports.index', ['month' => $month]) }}">Lihat rekap →</a>
-        </div>@include('partials.report-table')
-    </section>
-    <section class="panel">
-        <div class="section-heading">
-            <h2>Setoran terbaru</h2><a class="text-link" href="{{ route('deposits.index') }}">Semua setoran →</a>
-        </div>@include('partials.deposit-table', ['deposits' => $recentDeposits])
-    </section>
-    <div class="notice">Setoran menggunakan bank pendaftaran nasabah.</div>
+                <p class="db-kicker"><i></i> Ringkasan bulanan</p>
+                <h2 id="db-period-title">{{ $periodLabel }}</h2>
+            </div>
+            <form class="db-period-form" method="get" action="{{ route('dashboard') }}">
+                <div class="db-month-step">
+                    <a href="{{ route('dashboard', ['month' => $period->subMonth()->format('Y-m')]) }}"
+                        aria-label="Bulan sebelumnya" title="Bulan sebelumnya"><x-workspace-icon
+                            name="previous" /></a>
+                    <a href="{{ route('dashboard', ['month' => $period->addMonth()->format('Y-m')]) }}"
+                        aria-label="Bulan berikutnya" title="Bulan berikutnya"><x-workspace-icon
+                            name="next" /></a>
+                </div>
+                <label class="db-month-field"><span class="sr-only">Periode ringkasan</span><input type="month"
+                        name="month" value="{{ $month }}" required></label>
+                <button class="button button-secondary db-pill">Tampilkan</button>
+            </form>
+        </section>
+
+        <div class="db-metrics">
+            <a class="db-metric" href="{{ route('banks.index') }}">
+                <span class="db-metric-icon"><x-workspace-icon name="bank" /></span><span
+                    class="db-metric-label">{{ $isManager ? 'Bank penugasan' : 'Bank sampah' }}</span>
+                <strong>{{ str_pad($bankCount, 2, '0', STR_PAD_LEFT) }}</strong><small>Titik bank
+                    sampah</small><x-workspace-icon class="db-metric-arrow" name="arrow" />
+            </a>
+            <a class="db-metric" href="{{ route('customers.index') }}">
+                <span class="db-metric-icon"><x-workspace-icon name="people" /></span><span
+                    class="db-metric-label">Nasabah terdaftar</span>
+                <strong>{{ number_format($customerCount, 0, ',', '.') }}</strong><small>Dalam cakupan
+                    Anda</small><x-workspace-icon class="db-metric-arrow" name="arrow" />
+            </a>
+            <a class="db-metric db-metric-accent" href="{{ route('reports.index', ['month' => $month]) }}">
+                <span class="db-metric-icon"><x-workspace-icon name="box" /></span><span
+                    class="db-metric-label">Sampah diterima</span>
+                <strong>{{ number_format($weight, 3, ',', '.') }}
+                    <em>kg</em></strong><small>{{ number_format($depositCount, 0, ',', '.') }} setoran
+                    selesai</small><x-workspace-icon class="db-metric-arrow" name="arrow" />
+            </a>
+            <a class="db-metric" href="{{ route('book-b.index', ['month' => $month]) }}">
+                <span class="db-metric-icon"><x-workspace-icon name="tag" /></span><span
+                    class="db-metric-label">Nilai sampah anorganik</span>
+                <strong class="db-metric-money">Rp
+                    {{ number_format($amount, 2, ',', '.') }}</strong><small>{{ $periodLabel }}</small><x-workspace-icon
+                    class="db-metric-arrow" name="arrow" />
+            </a>
+        </div>
+
+        <div class="db-insights">
+            <section class="db-card db-chart" aria-labelledby="db-chart-title" data-db-tabs>
+                <div class="db-card-heading">
+                    <div>
+                        <p class="db-kicker"><i></i> {{ $periodLabel }}</p>
+                        <h2 id="db-chart-title">Alur sampah</h2>
+                    </div>
+                    <div class="db-tabs" data-db-tablist aria-label="Tampilan alur sampah">
+                        <button id="db-composition-tab" type="button"
+                            data-db-tab="db-composition">Komposisi</button>
+                        <button id="db-movement-tab" type="button" data-db-tab="db-movement">Diterima &
+                            diangkut</button>
+                    </div>
+                </div>
+                <div class="db-chart-panel" id="db-composition" data-db-panel>
+                    @if ($weight > 0)
+                        @foreach ($composition as [$label, $value, $tone])
+                            @php($share = ($value / $weight) * 100)
+                            <div class="db-bar-row">
+                                <div><span>{{ $label }}</span><strong>{{ number_format($value, 3, ',', '.') }}
+                                        kg <small>· {{ number_format($share, 1, ',', '.') }}%</small></strong>
+                                </div>
+                                <div class="db-bar" aria-hidden="true"><span class="db-bar-{{ $tone }}"
+                                        style="--db-length: {{ min(100, $share) }}%"></span></div>
+                            </div>
+                        @endforeach
+                    @else
+                        <p class="db-empty">Belum ada sampah diterima pada periode ini.</p>
+                    @endif
+                </div>
+                <div class="db-chart-panel" id="db-movement" data-db-panel>
+                    @if ($maxMovement > 0)
+                        @foreach ($movements as [$label, $value, $tone])
+                            <div class="db-bar-row">
+                                <div><span>{{ $label }}</span><strong>{{ number_format($value, 3, ',', '.') }}
+                                        kg</strong></div>
+                                <div class="db-bar" aria-hidden="true"><span
+                                        class="db-bar-{{ $tone }}"
+                                        style="--db-length: {{ ($value / $maxMovement) * 100 }}%"></span></div>
+                            </div>
+                        @endforeach
+                        <p class="db-chart-note">Dihitung berdasarkan tanggal setoran dan tanggal pengangkutan
+                            masing-masing.</p>
+                    @else
+                        <p class="db-empty">Belum ada penerimaan atau pengangkutan pada periode ini.</p>
+                    @endif
+                </div>
+            </section>
+
+            <section class="db-card db-shortcuts" aria-labelledby="db-shortcuts-title">
+                <h2 id="db-shortcuts-title">Akses cepat</h2>
+                <div class="db-action-list">
+                    @foreach ($actions as [$label, $copy, $url, $icon])
+                        <a href="{{ $url }}">
+                            <span class="db-action-icon"><x-workspace-icon :name="$icon" /></span>
+                            <span><strong>{{ $label }}</strong><small>{{ $copy }}</small></span>
+                            <x-workspace-icon class="db-action-arrow" name="arrow" />
+                        </a>
+                    @endforeach
+                </div>
+            </section>
+        </div>
+
+        <section class="panel db-records" aria-labelledby="db-bank-activity">
+            <div class="section-heading">
+                <div>
+                    <h2 id="db-bank-activity">Aktivitas per bank</h2>
+                    <p class="muted">{{ $periodLabel }}</p>
+                </div>
+                <a class="text-link" href="{{ route('reports.index', ['month' => $month]) }}">Lihat rekap →</a>
+            </div>
+            @include('partials.report-table')
+        </section>
+        <section class="panel db-records" aria-labelledby="db-recent">
+            <div class="section-heading">
+                <h2 id="db-recent">Setoran terbaru</h2>
+                <a class="text-link" href="{{ route('deposits.index') }}">Semua setoran →</a>
+            </div>
+            @include('partials.deposit-table', ['deposits' => $recentDeposits])
+        </section>
+    </div>
 @endsection
