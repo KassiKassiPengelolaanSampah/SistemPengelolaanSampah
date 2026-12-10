@@ -20,7 +20,7 @@
         <fieldset>
             <legend>Penugasan bank sampah</legend>
             @forelse($banks as $bank)
-                <label class="checkbox-label"><input type="checkbox" name="bank_ids[]" value="{{ $bank->id }}"
+                <label class="checkbox-label"><input type="radio" name="bank_ids[]" value="{{ $bank->id }}"
                     @checked(in_array($bank->id, old('bank_ids', $manager->exists ? $manager->banks->modelKeys() : [])))>{{ $bank->code }} · {{ $bank->name }}</label>@empty<p>
                     Tambahkan bank sampah terlebih dahulu.</p>
             @endforelse

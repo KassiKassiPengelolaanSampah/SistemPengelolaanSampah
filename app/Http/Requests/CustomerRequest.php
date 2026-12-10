@@ -6,6 +6,7 @@ use App\Models\Bank;
 use App\Models\Customer;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\Rule;
 
 class CustomerRequest extends FormRequest
 {
@@ -25,7 +26,9 @@ class CustomerRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'bank_id' => $this->route('customer') ? ['prohibited'] : ['required', 'integer', 'exists:banks,id'],
+            'bank_id' => $this->route('customer') ? ['prohibited'] : ['required', 'integer', 'exists:bank_sampah,id'],
+            'no_induk' => ['nullable', 'string', 'max:50', Rule::unique('nasabah')->where('bank_sampah_id', $this->route('customer')?->bank_id ?? (int) $this->input('bank_id'))->ignore($this->route('customer'))],
+            'jumlah_anggota_kk' => ['nullable', 'integer', 'min:1', 'max:1000'],
             'name' => ['required', 'string', 'max:255'],
             'address' => ['required', 'string', 'max:2000'],
             'phone' => ['nullable', 'string', 'max:25', 'regex:/^[0-9+() .-]+$/'],

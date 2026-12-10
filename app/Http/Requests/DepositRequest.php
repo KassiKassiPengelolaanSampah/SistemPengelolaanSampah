@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Models\Bank;
 use App\Models\Deposit;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
@@ -12,30 +11,32 @@ class DepositRequest extends FormRequest
 {
     public function authorize(): bool
     {
+        $bankId = filter_var($this->input('bank_id'), FILTER_VALIDATE_INT);
+
         return Gate::allows('create', Deposit::class)
-            && (! $this->filled('bank_id') || Bank::query()->accessibleTo($this->user())->whereKey($this->input('bank_id'))->exists());
+            && (! $bankId || $this->user()->canAccessBank($bankId));
     }
 
     public function rules(): array
     {
+        $bankId = filter_var($this->input('bank_id'), FILTER_VALIDATE_INT);
+
         return [
-            'bank_id' => ['required', 'integer', 'exists:banks,id'],
-            'customer_id' => ['required', 'integer', Rule::exists('customers', 'id')->where('bank_id', $this->input('bank_id'))],
+            'bank_id' => ['required', 'integer', 'exists:bank_sampah,id'],
+            'customer_id' => ['required', 'integer', Rule::exists('nasabah', 'id')->where('bank_sampah_id', $bankId ?: 0)],
             'deposited_at' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'notes' => ['nullable', 'string', 'max:2000'],
+            'request_key' => ['required', 'uuid'],
+            'metode_pembayaran' => ['nullable', Rule::in(['tunai', 'tabungan'])],
             'items' => ['required', 'array', 'min:1', 'max:50'],
             'items.*' => ['required', 'array:waste_type_id,weight_kg'],
-            'items.*.waste_type_id' => ['required', 'integer', Rule::exists('waste_types', 'id')->where('is_active', true)],
+            'items.*.waste_type_id' => ['required', 'integer', Rule::exists('jenis_sampah', 'id')],
             'items.*.weight_kg' => ['required', 'numeric', 'decimal:0,3', 'min:0.001', 'max:100000'],
         ];
     }
 
-    public function messages(): array
+    protected function passedValidation(): void
     {
-        return [
-            'customer_id.exists' => 'Pilih nasabah dari bank penerima. Setoran lintas bank menunggu validasi.',
-            'items.*.weight_kg.min' => 'Berat minimal 0,001 kg.',
-            'items.*.weight_kg.decimal' => 'Berat maksimal tiga angka di belakang koma.',
-        ];
+        abort_unless($this->user()->canAccessBank((int) $this->validated('bank_id')), 403);
     }
 }

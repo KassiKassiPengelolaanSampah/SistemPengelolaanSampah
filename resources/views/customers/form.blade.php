@@ -21,6 +21,11 @@
                     @endforeach
                 </select></label>
         @endif
+        <label>Nomor induk <input name="no_induk" value="{{ old('no_induk', $customer->no_induk) }}" maxlength="50"
+                placeholder="Diisi otomatis jika kosong"></label>
+        <label>Jumlah anggota KK <input type="number" name="jumlah_anggota_kk"
+                value="{{ old('jumlah_anggota_kk', $customer->jumlah_anggota_kk ?? 1) }}" min="1"
+                max="1000"></label>
         <label>Nama nasabah<input name="name" value="{{ old('name', $customer->name) }}" maxlength="255"
                 required></label><label>Alamat
             <textarea name="address" required maxlength="2000">{{ old('address', $customer->address) }}</textarea>

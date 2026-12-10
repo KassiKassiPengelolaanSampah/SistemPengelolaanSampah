@@ -8,25 +8,33 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
-#[Fillable(['bank_id', 'customer_id', 'recorded_by', 'deposited_at', 'notes', 'total_weight', 'total_amount'])]
+#[Fillable(['bank_id', 'customer_id', 'recorded_by', 'deposited_at', 'notes', 'total_weight', 'total_amount', 'metode_pembayaran', 'status', 'request_key', 'request_hash'])]
 class Deposit extends Model
 {
-    use HasFactory;
+    use HasFactory, MapsWasteAttributes;
+
+    protected $table = 'setoran_sampah';
+
+    private const COLUMN_NAMES = [
+        'bank_id' => 'bank_sampah_id', 'customer_id' => 'nasabah_id', 'deposited_at' => 'tanggal',
+        'notes' => 'keterangan', 'total_weight' => 'total_berat', 'total_amount' => 'total_harga',
+    ];
 
     protected function casts(): array
     {
-        return ['deposited_at' => 'date', 'total_weight' => 'decimal:3', 'total_amount' => 'decimal:2'];
+        return ['tanggal' => 'datetime', 'total_berat' => 'decimal:3', 'total_harga' => 'decimal:2'];
     }
 
     public function bank(): BelongsTo
     {
-        return $this->belongsTo(Bank::class);
+        return $this->belongsTo(Bank::class, 'bank_sampah_id');
     }
 
     public function customer(): BelongsTo
     {
-        return $this->belongsTo(Customer::class);
+        return $this->belongsTo(Customer::class, 'nasabah_id');
     }
 
     public function recorder(): BelongsTo
@@ -36,11 +44,21 @@ class Deposit extends Model
 
     public function items(): HasMany
     {
-        return $this->hasMany(DepositItem::class);
+        return $this->hasMany(DepositItem::class, 'setoran_id');
+    }
+
+    public function nonValueItems(): HasMany
+    {
+        return $this->hasMany(NonValueDepositItem::class, 'setoran_id');
+    }
+
+    public function allItems(): Collection
+    {
+        return $this->items->toBase()->concat($this->nonValueItems);
     }
 
     public function scopeAccessibleTo(Builder $query, User $user): Builder
     {
-        return $query->whereIn('bank_id', Bank::query()->accessibleTo($user)->select('banks.id'));
+        return $query->whereIn('bank_sampah_id', Bank::query()->accessibleTo($user)->select('bank_sampah.id'));
     }
 }

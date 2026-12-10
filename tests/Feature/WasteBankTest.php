@@ -6,9 +6,13 @@ use App\Models\Bank;
 use App\Models\Customer;
 use App\Models\Deposit;
 use App\Models\User;
+use App\Models\WasteCategory;
+use App\Models\WastePrice;
 use App\Models\WasteType;
+use App\Services\EffectiveWastePrice;
 use App\Services\RecordDeposit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class WasteBankTest extends TestCase
@@ -22,6 +26,8 @@ class WasteBankTest extends TestCase
     private User $manager;
 
     private User $kelurahan;
+
+    private User $admin;
 
     private Customer $customerA;
 
@@ -42,11 +48,15 @@ class WasteBankTest extends TestCase
         $this->manager = User::factory()->create(['role' => 'pengelola']);
         $this->manager->banks()->attach($this->bankA);
         $this->kelurahan = User::factory()->create(['role' => 'kelurahan']);
+        $this->admin = User::factory()->create(['role' => 'admin_sistem']);
         $this->customerA = Customer::factory()->for($this->bankA)->create(['name' => 'Nasabah A']);
         $this->customerB = Customer::factory()->for($this->bankB)->create(['name' => 'Nasabah B Rahasia']);
-        $this->plastic = WasteType::factory()->create(['name' => 'Botol PET', 'price_per_kg' => '3000.00']);
-        $this->organic = WasteType::factory()->create(['category' => 'organik', 'price_per_kg' => 0]);
-        $this->residue = WasteType::factory()->create(['category' => 'residu', 'price_per_kg' => 0]);
+        $this->plastic = WasteType::factory()->create(['name' => 'Botol PET', 'kategori_id' => WasteCategory::where('kode', 'plastik')->sole()->id]);
+        $this->organic = WasteType::factory()->create(['kategori_id' => WasteCategory::where('kode', 'organik')->sole()->id, 'bernilai_jual' => false]);
+        $this->residue = WasteType::factory()->create(['kategori_id' => WasteCategory::where('kode', 'residu')->sole()->id, 'bernilai_jual' => false]);
+        foreach ([$this->bankA, $this->bankB] as $bank) {
+            app(EffectiveWastePrice::class)->add($bank, $this->plastic, '2026-01-01', '3000.00');
+        }
     }
 
     private function payload(): array
@@ -55,6 +65,8 @@ class WasteBankTest extends TestCase
             'bank_id' => $this->bankA->id,
             'customer_id' => $this->customerA->id,
             'deposited_at' => '2026-12-01',
+            'metode_pembayaran' => 'tunai',
+            'request_key' => (string) Str::uuid(),
             'items' => [
                 ['waste_type_id' => $this->plastic->id, 'weight_kg' => '1.250'],
                 ['waste_type_id' => $this->organic->id, 'weight_kg' => '2.000'],
@@ -81,9 +93,9 @@ class WasteBankTest extends TestCase
         $this->assertSame('3.750', $deposit->total_weight);
         $this->assertSame('3750.00', $deposit->total_amount);
         $this->assertSame($this->manager->id, $deposit->recorded_by);
-        $this->assertCount(3, $deposit->items);
+        $this->assertCount(3, $deposit->allItems());
         $this->assertSame('3000.00', $deposit->items[0]->price_per_kg);
-        $this->assertSame('0.00', $deposit->items[1]->subtotal);
+        $this->assertCount(2, $deposit->nonValueItems);
         $this->get(route('deposits.show', $deposit))->assertOk()->assertSee('Bank A')->assertSee('3.750,00');
     }
 
@@ -116,21 +128,21 @@ class WasteBankTest extends TestCase
     {
         $this->actingAs($this->manager)->postJson(route('deposits.store'), array_replace($this->payload(), ['bank_id' => $this->bankB->id, 'customer_id' => $this->customerB->id]))->assertForbidden();
         $this->postJson(route('customers.store'), ['bank_id' => $this->bankB->id, 'name' => 'Serangan', 'address' => 'Alamat'])->assertForbidden();
-        $this->assertDatabaseCount('deposits', 0);
-        $this->assertDatabaseCount('customers', 2);
+        $this->assertDatabaseCount('setoran_sampah', 0);
+        $this->assertDatabaseCount('nasabah', 2);
     }
 
     public function test_cross_bank_customers_are_rejected_even_when_manager_has_both_assignments(): void
     {
         $this->manager->banks()->attach($this->bankB);
         $this->actingAs($this->manager)->postJson(route('deposits.store'), array_replace($this->payload(), ['customer_id' => $this->customerB->id]))->assertUnprocessable()->assertJsonValidationErrors('customer_id');
-        $this->assertDatabaseCount('deposits', 0);
+        $this->assertDatabaseCount('setoran_sampah', 0);
     }
 
     public function test_manager_can_register_and_edit_own_customer_without_moving_bank(): void
     {
         $this->actingAs($this->manager)->post(route('customers.store'), ['bank_id' => $this->bankA->id, 'name' => 'Nasabah Baru', 'address' => 'Jalan Contoh', 'phone' => '08123456789'])->assertRedirect(route('customers.index'));
-        $customer = Customer::where('name', 'Nasabah Baru')->sole();
+        $customer = Customer::where('nama', 'Nasabah Baru')->sole();
         $this->put(route('customers.update', $customer), ['name' => 'Nama Diperbarui', 'address' => 'Alamat Baru'])->assertRedirect();
         $this->assertSame('Nama Diperbarui', $customer->fresh()->name);
         $this->putJson(route('customers.update', $customer), ['bank_id' => $this->bankB->id, 'name' => 'Pindah', 'address' => 'Alamat'])->assertForbidden();
@@ -170,13 +182,14 @@ class WasteBankTest extends TestCase
     public function test_price_name_and_category_snapshots_survive_catalog_changes(): void
     {
         $deposit = app(RecordDeposit::class)->handle($this->manager, $this->payload());
-        $this->actingAs($this->kelurahan)->put(route('waste-types.update', $this->plastic), ['name' => 'Nama Baru', 'category' => 'anorganik', 'price_per_kg' => '9000.00', 'is_active' => 1])->assertRedirect();
-        $item = $deposit->items()->where('waste_type_id', $this->plastic->id)->sole();
+        $this->actingAs($this->admin)->put(route('waste-types.update', $this->plastic), ['name' => 'Nama Baru', 'kategori_id' => $this->plastic->kategori_id, 'bernilai_jual' => 1, 'is_active' => 1])->assertRedirect();
+        app(EffectiveWastePrice::class)->add($this->bankA, $this->plastic, '2026-12-02', '9000.00');
+        $item = $deposit->items()->where('jenis_sampah_id', $this->plastic->id)->sole();
         $this->assertSame('Botol PET', $item->item_name);
-        $this->assertSame('anorganik', $item->category);
+        $this->assertSame('plastik', $item->category);
         $this->assertSame('3000.00', $item->price_per_kg);
         $this->assertSame('3750.00', $deposit->fresh()->total_amount);
-        $next = app(RecordDeposit::class)->handle($this->manager, $this->payload());
+        $next = app(RecordDeposit::class)->handle($this->manager, array_replace($this->payload(), ['deposited_at' => '2026-12-02']));
         $this->assertSame('11250.00', $next->total_amount);
     }
 
@@ -190,8 +203,8 @@ class WasteBankTest extends TestCase
         }
         $this->organic->update(['is_active' => false]);
         $this->postJson(route('deposits.store'), $this->payload())->assertUnprocessable();
-        $this->assertDatabaseCount('deposits', 0);
-        $this->assertDatabaseCount('deposit_items', 0);
+        $this->assertDatabaseCount('setoran_sampah', 0);
+        $this->assertDatabaseCount('detail_setoran_sampah', 0);
     }
 
     public function test_client_cannot_inject_item_prices_or_invalid_dates(): void
@@ -201,12 +214,12 @@ class WasteBankTest extends TestCase
         $this->actingAs($this->manager)->postJson(route('deposits.store'), $data)->assertUnprocessable();
         $this->postJson(route('deposits.store'), array_replace($this->payload(), ['deposited_at' => '2026-12-10']))->assertUnprocessable();
         $this->getJson(route('reports.index', ['month' => '2026-13']))->assertUnprocessable();
-        $this->assertDatabaseCount('deposits', 0);
+        $this->assertDatabaseCount('setoran_sampah', 0);
     }
 
     public function test_rounding_preserves_three_decimal_weights_and_two_decimal_money(): void
     {
-        $this->plastic->update(['price_per_kg' => '1.50']);
+        WastePrice::where('bank_sampah_id', $this->bankA->id)->where('jenis_sampah_id', $this->plastic->id)->update(['harga_per_kg' => '1.50']);
         $data = $this->payload();
         $data['items'] = [['waste_type_id' => $this->plastic->id, 'weight_kg' => '0.333']];
         $this->actingAs($this->manager)->post(route('deposits.store'), $data)->assertRedirect();
@@ -214,9 +227,9 @@ class WasteBankTest extends TestCase
         $this->assertSame('0.50', Deposit::sole()->total_amount);
     }
 
-    public function test_kelurahan_can_manage_assignments_and_revoked_manager_access_is_immediate(): void
+    public function test_admin_can_manage_assignments_and_revoked_manager_access_is_immediate(): void
     {
-        $this->actingAs($this->kelurahan)->put(route('managers.update', $this->manager), ['name' => $this->manager->name, 'email' => $this->manager->email, 'bank_ids' => [$this->bankB->id], 'role' => 'kelurahan'])->assertRedirect();
+        $this->actingAs($this->admin)->put(route('managers.update', $this->manager), ['name' => $this->manager->name, 'email' => $this->manager->email, 'bank_ids' => [$this->bankB->id], 'role' => 'kelurahan'])->assertRedirect();
         $this->assertSame('pengelola', $this->manager->fresh()->role);
         $this->actingAs($this->manager)->get(route('banks.index'))->assertOk()->assertSee('Bank B Rahasia')->assertDontSee('Bank A');
         $this->postJson(route('deposits.store'), $this->payload())->assertForbidden();
@@ -225,18 +238,18 @@ class WasteBankTest extends TestCase
     public function test_roles_cannot_write_outside_their_responsibilities(): void
     {
         $this->actingAs($this->manager);
-        foreach (['banks.create', 'managers.index', 'managers.create', 'waste-types.index', 'waste-types.create'] as $route) {
+        foreach (['banks.create', 'managers.index', 'managers.create'] as $route) {
             $this->get(route($route))->assertForbidden();
         }
         $this->postJson(route('managers.store'), [])->assertForbidden();
-        $this->postJson(route('waste-types.store'), [])->assertForbidden();
+        $this->postJson(route('waste-types.store'), [])->assertUnprocessable();
         $this->actingAs($this->kelurahan)->postJson(route('deposits.store'), $this->payload())->assertForbidden();
         $this->postJson(route('customers.store'), [])->assertForbidden();
     }
 
     public function test_master_management_and_all_forms_render_correctly(): void
     {
-        $this->actingAs($this->kelurahan);
+        $this->actingAs($this->admin);
         foreach (['banks.create', 'managers.index', 'managers.create', 'waste-types.index', 'waste-types.create'] as $route) {
             $this->get(route($route))->assertOk();
         }
@@ -244,7 +257,7 @@ class WasteBankTest extends TestCase
         $this->get(route('managers.edit', $this->manager))->assertOk();
         $this->get(route('waste-types.edit', $this->plastic))->assertOk();
         $this->post(route('banks.store'), ['code' => 'KK-NEW', 'name' => 'Bank Baru', 'address' => 'Alamat baru'])->assertRedirect();
-        $this->postJson(route('waste-types.store'), ['name' => 'Organik mahal', 'category' => 'organik', 'price_per_kg' => 1000, 'is_active' => 1])->assertUnprocessable();
+        $this->postJson(route('waste-types.store'), ['name' => 'Organik mahal', 'kategori_id' => $this->organic->kategori_id, 'bernilai_jual' => 1, 'is_active' => 1])->assertUnprocessable();
         $this->actingAs($this->manager)->get(route('customers.create'))->assertOk();
         $this->get(route('customers.edit', $this->customerA))->assertOk();
     }

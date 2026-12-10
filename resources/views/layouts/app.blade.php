@@ -18,9 +18,19 @@
                     <a class="{{ request()->routeIs($pattern) ? 'active' : '' }}"
                         href="{{ route($route) }}">{{ $label }}</a>
                 @endforeach
+                <a href="{{ route('book-b.index') }}">Buku B · Rekap anorganik</a>
+                @if (auth()->user()->role === 'pengelola')
+                    <a href="{{ route('savings.index') }}">Buku D · Tabungan</a>
+                @endif
+                <a href="{{ route('sales.index') }}">Penjualan ke Unit</a>
+                <a href="{{ route('transports.index') }}">Pengangkutan</a>
+                @can('manage-catalog')
+                    <a href="{{ route('waste-types.index') }}">Jenis sampah</a><a
+                        href="{{ route('prices.index') }}">Periode harga</a>
+                @endcan
                 @can('manage-master')
                     <div class="sidebar-label">PENGATURAN</div><a href="{{ route('managers.index') }}">Pengelola &
-                        penugasan</a><a href="{{ route('waste-types.index') }}">Jenis & harga sampah</a>
+                        penugasan</a>
                 @endcan
             </nav>
             <div class="sidebar-bottom">● Satu kelurahan, satu langkah hijau.<small>Abdimas · Kelurahan

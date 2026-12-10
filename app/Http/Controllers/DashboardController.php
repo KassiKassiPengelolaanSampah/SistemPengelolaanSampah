@@ -22,7 +22,7 @@ class DashboardController extends Controller
             'rows' => $rows,
             'bankCount' => Bank::query()->accessibleTo($user)->count(),
             'customerCount' => Customer::query()->accessibleTo($user)->count(),
-            'recentDeposits' => Deposit::query()->accessibleTo($user)->with(['bank', 'customer'])->latest('deposited_at')->latest('id')->limit(5)->get(),
+            'recentDeposits' => Deposit::query()->accessibleTo($user)->with(['bank', 'customer'])->latest('tanggal')->latest('id')->limit(5)->get(),
         ]);
     }
 }

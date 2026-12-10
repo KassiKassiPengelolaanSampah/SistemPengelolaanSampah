@@ -8,9 +8,9 @@
             href="{{ auth()->check() ? route('dashboard') : route('login') }}">Masuk ke ruang kelola ↗</a>
         <div class="landing-facts">
             <div><strong>08</strong><span>Titik bank sampah</span></div>
-            <div><strong>03</strong><span>Kategori pemilahan</span></div>
+            <div><strong>04</strong><span>Kategori pemilahan</span></div>
             <div><strong>01</strong><span>Kelurahan bergerak bersama</span></div>
         </div>
-        <div class="notice">Organik · Anorganik · Residu</div>
+        <div class="notice">Plastik · Nonplastik · Organik · Residu</div>
     </div>
 @endsection

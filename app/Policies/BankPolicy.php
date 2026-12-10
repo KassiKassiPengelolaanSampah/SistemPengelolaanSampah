@@ -14,11 +14,11 @@ class BankPolicy
 
     public function create(User $user): bool
     {
-        return $user->isKelurahan();
+        return $user->isSystemAdmin();
     }
 
     public function update(User $user, Bank $bank): bool
     {
-        return $user->isKelurahan();
+        return $user->isSystemAdmin();
     }
 }

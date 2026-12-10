@@ -23,7 +23,5 @@
             <h2>Penerimaan sampah · {{ $month }}</h2><span class="badge">{{ $rows->count() }} bank</span>
         </div>@include('partials.report-table')
     </section>
-    <div class="notice">Berat di atas adalah sampah yang diterima bank, bukan berat diangkut. Data pengangkutan
-        belum dicatat. Nilai rupiah merupakan nilai sampah anorganik pada saat setoran, bukan laporan pembayaran.
-    </div>
+    <div class="notice">Penerimaan mengikuti tanggal setoran. Pengangkutan mengikuti tanggal angkut.</div>
 @endsection
