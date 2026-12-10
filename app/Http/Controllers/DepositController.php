@@ -7,6 +7,7 @@ use App\Http\Requests\ReportRequest;
 use App\Models\Bank;
 use App\Models\Customer;
 use App\Models\Deposit;
+use App\Models\WasteCategory;
 use App\Models\WasteType;
 use App\Services\RecordDeposit;
 use Carbon\CarbonImmutable;
@@ -21,14 +22,14 @@ class DepositController extends Controller
     {
         $data = $request->validated();
         $deposits = Deposit::query()->accessibleTo($request->user())->with(['bank', 'customer'])
-            ->when($data['bank_id'] ?? null, fn ($query, $bankId) => $query->where('bank_id', $bankId))
+            ->when($data['bank_id'] ?? null, fn ($query, $bankId) => $query->where('bank_sampah_id', $bankId))
             ->when($data['month'] ?? null, function ($query, $month): void {
                 $start = CarbonImmutable::createFromFormat('!Y-m', $month);
-                $query->whereBetween('deposited_at', [$start->toDateString(), $start->endOfMonth()->toDateString()]);
+                $query->where('tanggal', '>=', $start)->where('tanggal', '<', $start->addMonth());
             })
-            ->latest('deposited_at')->latest('id')->paginate(20)->withQueryString();
+            ->latest('tanggal')->latest('id')->paginate(20)->withQueryString();
 
-        return view('deposits.index', ['deposits' => $deposits, 'banks' => Bank::query()->accessibleTo($request->user())->orderBy('code')->get()]);
+        return view('deposits.index', ['deposits' => $deposits, 'banks' => Bank::query()->accessibleTo($request->user())->orderBy('nomor_induk')->get()]);
     }
 
     public function create(Request $request): View
@@ -36,9 +37,10 @@ class DepositController extends Controller
         Gate::authorize('create', Deposit::class);
 
         return view('deposits.form', [
-            'banks' => Bank::query()->accessibleTo($request->user())->orderBy('code')->get(),
-            'customers' => Customer::query()->accessibleTo($request->user())->orderBy('name')->get(),
-            'types' => WasteType::query()->where('is_active', true)->orderBy('category')->orderBy('name')->get(),
+            'banks' => Bank::query()->accessibleTo($request->user())->orderBy('nomor_induk')->get(),
+            'customers' => Customer::query()->accessibleTo($request->user())->orderBy('nama')->get(),
+            'categories' => WasteCategory::orderBy('id')->get(),
+            'types' => WasteType::query()->where('is_active', true)->with('wasteCategory')->orderBy('nama_jenis')->get(),
         ]);
     }
 
@@ -53,6 +55,6 @@ class DepositController extends Controller
     {
         Gate::authorize('view', $deposit);
 
-        return view('deposits.show', ['deposit' => $deposit->load(['bank', 'customer', 'recorder', 'items'])]);
+        return view('deposits.show', ['deposit' => $deposit->load(['bank', 'customer', 'recorder', 'items', 'nonValueItems'])]);
     }
 }

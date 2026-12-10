@@ -9,23 +9,27 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['bank_id', 'name', 'address', 'phone', 'rt', 'rw'])]
+#[Fillable(['bank_id', 'name', 'address', 'phone', 'rt', 'rw', 'no_induk', 'jumlah_anggota_kk', 'bank_sampah_id', 'nama'])]
 class Customer extends Model
 {
-    use HasFactory;
+    use HasFactory, MapsWasteAttributes;
+
+    protected $table = 'nasabah';
+
+    private const COLUMN_NAMES = ['bank_id' => 'bank_sampah_id', 'name' => 'nama', 'address' => 'alamat', 'phone' => 'no_telepon'];
 
     public function bank(): BelongsTo
     {
-        return $this->belongsTo(Bank::class);
+        return $this->belongsTo(Bank::class, 'bank_sampah_id');
     }
 
     public function deposits(): HasMany
     {
-        return $this->hasMany(Deposit::class);
+        return $this->hasMany(Deposit::class, 'nasabah_id');
     }
 
     public function scopeAccessibleTo(Builder $query, User $user): Builder
     {
-        return $query->whereIn('bank_id', Bank::query()->accessibleTo($user)->select('banks.id'));
+        return $query->whereIn('bank_sampah_id', Bank::query()->accessibleTo($user)->select('bank_sampah.id'));
     }
 }

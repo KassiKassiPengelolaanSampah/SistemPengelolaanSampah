@@ -5,7 +5,7 @@
         <div><span class="eyebrow">BERSAMA MEMILAH, BERSAMA BERDAMPAK</span>
             <h1>Ringkasan kegiatan</h1>
             <p class="muted">
-                {{ auth()->user()->isKelurahan() ? 'Pantau kegiatan seluruh bank sampah di Kelurahan Kassi-Kassi.' : 'Pantau aktivitas bank sampah yang ditugaskan kepada Anda.' }}
+                {{ auth()->user()->canViewAllBanks() ? 'Pantau kegiatan seluruh bank sampah di Kelurahan Kassi-Kassi.' : 'Pantau aktivitas bank sampah yang ditugaskan kepada Anda.' }}
             </p>
         </div>
         @can('create', App\Models\Deposit::class)
@@ -48,6 +48,5 @@
             <h2>Setoran terbaru</h2><a class="text-link" href="{{ route('deposits.index') }}">Semua setoran →</a>
         </div>@include('partials.deposit-table', ['deposits' => $recentDeposits])
     </section>
-    <div class="notice">Nilai sampah merupakan nilai pencatatan. Mekanisme tunai atau saldo, setoran lintas bank,
-        iuran, dan poin masih menunggu validasi. Berat diangkut belum dicatat.</div>
+    <div class="notice">Setoran menggunakan bank pendaftaran nasabah.</div>
 @endsection

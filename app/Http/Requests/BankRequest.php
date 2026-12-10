@@ -9,14 +9,16 @@ class BankRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->isKelurahan();
+        return $this->user()->isSystemAdmin();
     }
 
     public function rules(): array
     {
         return [
-            'code' => ['required', 'string', 'max:20', Rule::unique('banks')->ignore($this->route('bank'))],
+            'code' => ['required', 'string', 'max:50', Rule::unique('bank_sampah', 'nomor_induk')->ignore($this->route('bank'))],
             'name' => ['required', 'string', 'max:255'],
+            'rw' => ['nullable', 'string', 'max:10'],
+            'no_telepon' => ['nullable', 'string', 'max:25'],
             'address' => ['required', 'string', 'max:2000'],
         ];
     }

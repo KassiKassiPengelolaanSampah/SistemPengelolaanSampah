@@ -13,7 +13,7 @@ class BankController extends Controller
 {
     public function index(Request $request): View
     {
-        return view('banks.index', ['banks' => Bank::query()->accessibleTo($request->user())->with('managers')->withCount('customers')->orderBy('code')->get()]);
+        return view('banks.index', ['banks' => Bank::query()->accessibleTo($request->user())->with('managers')->withCount('customers')->orderBy('nomor_induk')->get()]);
     }
 
     public function create(): View

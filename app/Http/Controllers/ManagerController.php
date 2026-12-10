@@ -23,7 +23,7 @@ class ManagerController extends Controller
     {
         Gate::authorize('manage-master');
 
-        return view('managers.form', ['manager' => new User, 'banks' => Bank::orderBy('code')->get()]);
+        return view('managers.form', ['manager' => new User, 'banks' => Bank::orderBy('nomor_induk')->get()]);
     }
 
     public function store(ManagerRequest $request): RedirectResponse
@@ -31,6 +31,7 @@ class ManagerController extends Controller
         DB::transaction(function () use ($request): void {
             $manager = new User($request->safe()->only(['name', 'email', 'password']));
             $manager->role = 'pengelola';
+            $manager->bank_sampah_id = $request->validated('bank_ids')[0];
             $manager->save();
             $manager->banks()->sync($request->validated('bank_ids'));
         });
@@ -43,7 +44,7 @@ class ManagerController extends Controller
         Gate::authorize('manage-master');
         abort_unless($manager->role === 'pengelola', 404);
 
-        return view('managers.form', ['manager' => $manager, 'banks' => Bank::orderBy('code')->get()]);
+        return view('managers.form', ['manager' => $manager, 'banks' => Bank::orderBy('nomor_induk')->get()]);
     }
 
     public function update(ManagerRequest $request, User $manager): RedirectResponse
@@ -54,6 +55,7 @@ class ManagerController extends Controller
             if ($request->filled('password')) {
                 $manager->password = $request->validated('password');
             }
+            $manager->bank_sampah_id = $request->validated('bank_ids')[0];
             $manager->save();
             $manager->banks()->sync($request->validated('bank_ids'));
         });

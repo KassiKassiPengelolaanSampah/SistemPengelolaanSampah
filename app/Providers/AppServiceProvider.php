@@ -16,7 +16,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        Gate::define('manage-master', fn (User $user): bool => $user->isKelurahan());
+        Gate::define('manage-master', fn (User $user): bool => $user->isSystemAdmin());
+        Gate::define('manage-catalog', fn (User $user): bool => $user->isSystemAdmin() || ($user->role === 'pengelola' && $user->banks()->exists()));
         Paginator::useTailwind();
     }
 }

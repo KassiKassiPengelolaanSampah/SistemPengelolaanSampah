@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Detail setoran')
 @section('content')
+    <button type="button" class="button button-secondary" data-print-receipt>Cetak bukti setoran</button>
     <div class="page-heading">
         <div><span class="eyebrow">BUKTI PENCATATAN</span>
             <h1>Setoran #{{ str_pad($deposit->id, 6, '0', STR_PAD_LEFT) }}</h1>
@@ -14,7 +15,7 @@
         </div>
         <div class="stat-card"><span>Nasabah</span>
             <h2>{{ $deposit->customer->name }}</h2>
-            <small>NSB-{{ str_pad($deposit->customer->id, 5, '0', STR_PAD_LEFT) }}</small>
+            <small>{{ $deposit->customer->no_induk }}</small>
         </div>
         <div class="stat-card"><span>Berat
                 diterima</span><strong>{{ number_format((float) $deposit->total_weight, 3, ',', '.') }}
@@ -60,6 +61,7 @@
             <p class="detail-notes"><strong>Catatan:</strong> {{ $deposit->notes }}</p>
         @endif
     </section>
-    <div class="notice">Ini adalah bukti pencatatan setoran. Mekanisme pembayaran tunai atau saldo masih menunggu
-        validasi.</div>
+    <div class="notice">Status: {{ ucfirst($deposit->status) }}. Pembayaran:
+        {{ $deposit->metode_pembayaran ? ucfirst($deposit->metode_pembayaran) : 'Tidak tercatat / tanpa nilai jual' }}.
+    </div>
 @endsection

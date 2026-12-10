@@ -18,7 +18,7 @@ class ReportController extends Controller
         return view('reports.index', [
             'month' => $month,
             'rows' => $report->rows($request->user(), $month, isset($data['bank_id']) ? (int) $data['bank_id'] : null),
-            'banks' => Bank::query()->accessibleTo($request->user())->orderBy('code')->get(),
+            'banks' => Bank::query()->accessibleTo($request->user())->orderBy('nomor_induk')->get(),
         ]);
     }
 
@@ -30,11 +30,11 @@ class ReportController extends Controller
 
         return response()->streamDownload(function () use ($rows, $month): void {
             $stream = fopen('php://output', 'w');
-            fputcsv($stream, ['Bulan', 'Kode bank', 'Bank penerima', 'Setoran', 'Organik kg', 'Anorganik kg', 'Residu kg', 'Diterima kg', 'Nilai sampah Rp'], ';', '"', '');
+            fputcsv($stream, ['Bulan', 'Kode bank', 'Bank penerima', 'Setoran', 'Organik kg', 'Anorganik kg', 'Residu kg', 'Diterima kg', 'Diangkut kg', 'Nilai sampah Rp'], ';', '"', '');
             foreach ($rows as $row) {
                 $safeName = preg_match('/^[=+@\-\t\r\n]/', $row['bank']->name) ? "'".$row['bank']->name : $row['bank']->name;
                 $safeCode = preg_match('/^[=+@\-\t\r\n]/', $row['bank']->code) ? "'".$row['bank']->code : $row['bank']->code;
-                fputcsv($stream, [$month, $safeCode, $safeName, $row['count'], $row['organik'], $row['anorganik'], $row['residu'], $row['weight'], $row['amount']], ';', '"', '');
+                fputcsv($stream, [$month, $safeCode, $safeName, $row['count'], $row['organik'], $row['anorganik'], $row['residu'], $row['weight'], $row['transported'], $row['amount']], ';', '"', '');
             }
             fclose($stream);
         }, 'rekap-kassi-kassi-'.$month.'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);

@@ -18,12 +18,13 @@ class DemoDataTest extends TestCase
         config(['kassi.demo_password' => 'KassiDemo!2026']);
         $this->seed(DatabaseSeeder::class);
         $this->seed(DatabaseSeeder::class);
-        $this->assertDatabaseCount('banks', 8);
-        $this->assertDatabaseCount('users', 9);
-        $this->assertDatabaseCount('customers', 8);
-        $this->assertDatabaseCount('deposits', 8);
-        $this->assertDatabaseCount('deposit_items', 24);
-        $this->assertDatabaseCount('bank_user', 8);
+        $this->assertDatabaseCount('bank_sampah', 8);
+        $this->assertDatabaseCount('users', 10);
+        $this->assertDatabaseCount('nasabah', 8);
+        $this->assertDatabaseCount('setoran_sampah', 8);
+        $this->assertDatabaseCount('detail_setoran_sampah', 8);
+        $this->assertDatabaseCount('detail_setoran_non_nilai', 16);
+        $this->assertDatabaseCount('bank_sampah_user', 8);
         $this->assertSame('3.750', Deposit::first()->total_weight);
         $this->assertSame(8, Bank::query()->accessibleTo(User::where('role', 'kelurahan')->sole())->count());
         $manager = User::where('email', 'pengelola1@kassi.test')->sole();
@@ -36,6 +37,6 @@ class DemoDataTest extends TestCase
         config(['kassi.demo_password' => 'KassiDemo!2026']);
         $this->app->make(DatabaseSeeder::class)->run();
         $this->assertDatabaseCount('users', 0);
-        $this->assertDatabaseCount('banks', 0);
+        $this->assertDatabaseCount('bank_sampah', 0);
     }
 }

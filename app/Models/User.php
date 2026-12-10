@@ -17,6 +17,8 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    protected $attributes = ['role' => 'pengelola'];
+
     protected function casts(): array
     {
         return ['email_verified_at' => 'datetime', 'password' => 'hashed'];
@@ -24,7 +26,7 @@ class User extends Authenticatable
 
     public function banks(): BelongsToMany
     {
-        return $this->belongsToMany(Bank::class)->withTimestamps();
+        return $this->belongsToMany(Bank::class, 'bank_sampah_user', 'user_id', 'bank_sampah_id')->withTimestamps();
     }
 
     public function isKelurahan(): bool
@@ -32,8 +34,18 @@ class User extends Authenticatable
         return $this->role === 'kelurahan';
     }
 
+    public function isSystemAdmin(): bool
+    {
+        return $this->role === 'admin_sistem';
+    }
+
+    public function canViewAllBanks(): bool
+    {
+        return $this->isKelurahan() || $this->isSystemAdmin();
+    }
+
     public function canAccessBank(int $bankId): bool
     {
-        return $this->isKelurahan() || ($this->role === 'pengelola' && $this->banks()->whereKey($bankId)->exists());
+        return $this->canViewAllBanks() || ($this->role === 'pengelola' && $this->banks()->whereKey($bankId)->exists());
     }
 }

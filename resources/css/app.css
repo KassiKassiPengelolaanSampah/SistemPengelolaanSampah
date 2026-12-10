@@ -63,6 +63,7 @@ small {
     color: #738478;
 }
 .sidebar {
+    overflow-y: auto;
     width: 244px;
     position: fixed;
     inset: 0 auto 0 0;
@@ -434,6 +435,30 @@ textarea:focus {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 20px;
 }
+dialog.panel {
+    margin: auto;
+    width: min(520px, calc(100% - 2rem));
+    max-height: 90vh;
+    overflow-y: auto;
+}
+dialog::backdrop {
+    background: rgb(18 47 39 / 50%);
+}
+@media print {
+    .sidebar,
+    .topbar,
+    footer,
+    button,
+    .page-heading a {
+        display: none !important;
+    }
+    .workspace {
+        margin: 0;
+    }
+    .panel {
+        break-inside: avoid;
+    }
+}
 .actions {
     display: flex;
     flex-wrap: wrap;
@@ -655,6 +680,7 @@ form[data-deposit-form] > .notice {
 }
 @media (max-width: 800px) {
     .sidebar {
+        overflow-y: auto;
         position: static;
         width: auto;
         padding: 18px;

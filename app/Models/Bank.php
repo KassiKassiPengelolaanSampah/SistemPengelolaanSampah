@@ -9,28 +9,32 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['code', 'name', 'address'])]
+#[Fillable(['code', 'name', 'address', 'rw', 'no_telepon', 'nomor_induk'])]
 class Bank extends Model
 {
-    use HasFactory;
+    use HasFactory, MapsWasteAttributes;
+
+    protected $table = 'bank_sampah';
+
+    private const COLUMN_NAMES = ['code' => 'nomor_induk', 'name' => 'nama_bank_sampah', 'address' => 'alamat'];
 
     public function managers(): BelongsToMany
     {
-        return $this->belongsToMany(User::class)->withTimestamps();
+        return $this->belongsToMany(User::class, 'bank_sampah_user', 'bank_sampah_id', 'user_id')->withTimestamps();
     }
 
     public function customers(): HasMany
     {
-        return $this->hasMany(Customer::class);
+        return $this->hasMany(Customer::class, 'bank_sampah_id');
     }
 
     public function deposits(): HasMany
     {
-        return $this->hasMany(Deposit::class);
+        return $this->hasMany(Deposit::class, 'bank_sampah_id');
     }
 
     public function scopeAccessibleTo(Builder $query, User $user): Builder
     {
-        return $user->isKelurahan() ? $query : $query->whereHas('managers', fn (Builder $managers) => $managers->whereKey($user->id)->where('role', 'pengelola'));
+        return $user->canViewAllBanks() ? $query : $query->whereHas('managers', fn (Builder $managers) => $managers->whereKey($user->id)->where('role', 'pengelola'));
     }
 }

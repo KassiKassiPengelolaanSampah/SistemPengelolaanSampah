@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Bank;
 use App\Models\Customer;
 use App\Models\Deposit;
+use App\Models\SavingsEntry;
 use App\Models\User;
 use App\Models\WasteType;
 use Illuminate\Support\Facades\DB;
@@ -13,22 +14,43 @@ use Illuminate\Validation\ValidationException;
 
 class RecordDeposit
 {
-    /**
-     * @param  array{bank_id: int|string, customer_id: int|string, deposited_at: string, notes?: ?string, items: array<int, array{waste_type_id: int|string, weight_kg: string|float|int}>}  $data
-     */
+    public function __construct(private EffectiveWastePrice $prices) {}
+
     public function handle(User $user, array $data): Deposit
     {
-        Gate::forUser($user)->authorize('create', Deposit::class);
-        Gate::forUser($user)->authorize('view', Bank::findOrFail($data['bank_id']));
-
         return DB::transaction(function () use ($user, $data): Deposit {
-            $customer = Customer::query()->lockForUpdate()->findOrFail($data['customer_id']);
-            if ($customer->bank_id !== (int) $data['bank_id']) {
-                throw ValidationException::withMessages(['customer_id' => 'Nasabah harus terdaftar pada bank penerima. Setoran lintas bank menunggu validasi.']);
+            $user = User::query()->lockForUpdate()->findOrFail($user->id);
+            Gate::forUser($user)->authorize('create', Deposit::class);
+            $bank = Bank::query()->lockForUpdate()->findOrFail($data['bank_id']);
+            Gate::forUser($user)->authorize('view', $bank);
+            $requestKey = $data['request_key'] ?? null;
+            $hash = hash('sha256', json_encode([
+                $bank->id, (int) $data['customer_id'], $data['deposited_at'],
+                $data['notes'] ?? null, $data['metode_pembayaran'] ?? null,
+                array_values(array_map(fn (array $item): array => [(int) $item['waste_type_id'], self::scaledInteger((string) $item['weight_kg'], 3)], $data['items'])),
+            ], JSON_THROW_ON_ERROR));
+            if ($requestKey !== null) {
+                $existing = Deposit::query()->where('recorded_by', $user->id)->where('request_key', $requestKey)->first();
+                if ($existing) {
+                    if ($existing->request_hash !== $hash) {
+                        throw ValidationException::withMessages(['request_key' => 'Kode kiriman sudah digunakan. Buka formulir setoran baru.']);
+                    }
+
+                    return $existing;
+                }
             }
 
-            $types = WasteType::query()->whereIn('id', array_column($data['items'], 'waste_type_id'))->lockForUpdate()->get()->keyBy('id');
-            $items = [];
+            $customer = Customer::query()->where('bank_sampah_id', $bank->id)->lockForUpdate()->find($data['customer_id']);
+            if (! $customer) {
+                throw ValidationException::withMessages(['customer_id' => 'Nasabah harus terdaftar di bank penerima.']);
+            }
+
+            $types = WasteType::with('wasteCategory')->whereIn('id', array_column($data['items'], 'waste_type_id'))
+                ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $prices = $this->prices->onDate($bank->id, $data['deposited_at'])
+                ->whereIn('jenis_sampah_id', $types->modelKeys())->get()->keyBy('jenis_sampah_id');
+            $valued = [];
+            $nonValue = [];
             $totalGrams = 0;
             $totalCents = 0;
             foreach ($data['items'] as $index => $item) {
@@ -36,45 +58,74 @@ class RecordDeposit
                 if (! $type || ! $type->is_active) {
                     throw ValidationException::withMessages(["items.$index.waste_type_id" => 'Jenis sampah tidak tersedia.']);
                 }
-
                 $grams = self::scaledInteger((string) $item['weight_kg'], 3);
-                $priceCents = $type->category === 'anorganik' ? self::scaledInteger($type->price_per_kg, 2) : 0;
-                $subtotalCents = intdiv($grams * $priceCents + 500, 1000);
                 $totalGrams += $grams;
-                $totalCents += $subtotalCents;
-                $items[] = [
-                    'waste_type_id' => $type->id,
-                    'item_name' => $type->name,
-                    'category' => $type->category,
+                $detail = [
+                    'waste_type_id' => $type->id, 'item_name' => $type->name, 'category' => $type->category,
                     'weight_kg' => self::decimal($grams, 3),
-                    'price_per_kg' => self::decimal($priceCents, 2),
-                    'subtotal' => self::decimal($subtotalCents, 2),
                 ];
+                if (! $type->bernilai_jual) {
+                    $nonValue[] = $detail;
+
+                    continue;
+                }
+                $price = $prices->get($type->id);
+                if (! $price) {
+                    throw ValidationException::withMessages(["items.$index.waste_type_id" => 'Belum ada harga untuk bank, jenis, dan tanggal setoran ini.']);
+                }
+                $subtotal = self::subtotal($grams, $price->harga_per_kg);
+                if ($subtotal === 0) {
+                    throw ValidationException::withMessages(["items.$index.weight_kg" => 'Berat terlalu kecil untuk menghasilkan nilai transaksi pada harga ini.']);
+                }
+                $totalCents += $subtotal;
+                $valued[] = $detail + ['price_per_kg' => $price->harga_per_kg, 'subtotal' => self::decimal($subtotal, 2)];
+            }
+
+            $method = $data['metode_pembayaran'] ?? null;
+            if ($totalCents > 0 && ! in_array($method, ['tunai', 'tabungan'], true)) {
+                throw ValidationException::withMessages(['metode_pembayaran' => 'Pilih tunai atau tabungan untuk setoran bernilai jual.']);
             }
 
             $deposit = Deposit::create([
-                'bank_id' => $data['bank_id'],
-                'customer_id' => $customer->id,
-                'recorded_by' => $user->id,
-                'deposited_at' => $data['deposited_at'],
-                'notes' => $data['notes'] ?? null,
-                'total_weight' => self::decimal($totalGrams, 3),
-                'total_amount' => self::decimal($totalCents, 2),
+                'bank_id' => $bank->id, 'customer_id' => $customer->id, 'recorded_by' => $user->id,
+                'deposited_at' => $data['deposited_at'], 'notes' => $data['notes'] ?? null, 'status' => 'selesai',
+                'total_weight' => self::decimal($totalGrams, 3), 'total_amount' => self::decimal($totalCents, 2),
+                'metode_pembayaran' => $totalCents > 0 ? $method : null,
+                'request_key' => $requestKey, 'request_hash' => $requestKey ? $hash : null,
             ]);
-            $deposit->items()->createMany($items);
+            $deposit->items()->createMany($valued);
+            $deposit->nonValueItems()->createMany($nonValue);
+
+            if ($deposit->metode_pembayaran === 'tabungan') {
+                $balance = SavingsEntry::where('nasabah_id', $customer->id)->where('bank_sampah_id', $bank->id)
+                    ->where('status', 'berhasil')->latest('id')->value('saldo') ?? '0.00';
+                SavingsEntry::create([
+                    'bank_sampah_id' => $bank->id, 'nasabah_id' => $customer->id, 'setoran_id' => $deposit->id,
+                    'tanggal' => $deposit->deposited_at, 'jenis_mutasi' => 'setoran', 'kredit' => $deposit->total_amount,
+                    'saldo' => self::decimal(self::scaledInteger((string) $balance, 2) + $totalCents, 2),
+                    'dikonfirmasi_oleh' => $user->id, 'dikonfirmasi_pada' => now(),
+                ]);
+            }
 
             return $deposit;
-        });
+        }, 3);
     }
 
-    private static function scaledInteger(string $value, int $scale): int
+    public static function subtotal(int $grams, string $price): int
+    {
+        $cents = self::scaledInteger($price, 2);
+
+        return intdiv($grams, 1000) * $cents + intdiv(($grams % 1000) * $cents + 500, 1000);
+    }
+
+    public static function scaledInteger(string $value, int $scale): int
     {
         [$whole, $fraction] = array_pad(explode('.', $value, 2), 2, '');
 
         return (int) $whole * (10 ** $scale) + (int) str_pad(substr($fraction, 0, $scale), $scale, '0');
     }
 
-    private static function decimal(int $value, int $scale): string
+    public static function decimal(int $value, int $scale): string
     {
         $factor = 10 ** $scale;
 

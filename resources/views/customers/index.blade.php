@@ -28,7 +28,7 @@
                 <tbody>
                     @forelse($customers as $customer)
                         <tr>
-                            <td><strong>{{ $customer->name }}</strong><small>NSB-{{ str_pad($customer->id, 5, '0', STR_PAD_LEFT) }}</small>
+                            <td><strong>{{ $customer->name }}</strong><small>{{ $customer->no_induk }}</small>
                             </td>
                             <td>{{ $customer->bank->name }}</td>
                             <td>{{ $customer->address }}<small>RT {{ $customer->rt ?: '—' }} / RW
