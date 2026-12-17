@@ -5,7 +5,7 @@
         <div><span class="eyebrow">DAMPAK YANG TERUKUR</span>
             <h1>Rekap bulanan</h1>
             <p class="muted">
-                {{ auth()->user()->isResident() ? 'Setoran Anda di setiap bank penerima.' : 'Penerimaan, pembayaran dan hasil pengolahan per bank.' }}
+                {{ auth()->user()->isResident() ? 'Setoran Anda di setiap bank penerima.' : 'Setoran, pembayaran, dan pembuangan residu ke TPA per bank.' }}
             </p>
         </div><div class="actions">
         <a class="button" href="{{ route('reports.excel', ['month' => $month, 'bank_id' => request('bank_id')]) }}">Unduh Excel ↓</a>

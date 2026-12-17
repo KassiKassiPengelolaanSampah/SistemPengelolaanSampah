@@ -117,13 +117,26 @@ class ResidentAccountTest extends TestCase
                 'metode_pembayaran' => $method, 'total_amount' => $value, 'deposited_at' => today(),
             ]);
         }
-        $overview = $this->actingAs($kelurahan)->get(route('dashboard'))->assertOk()->viewData('rows');
+        $overview = $this->actingAs($kelurahan)->get(route('dashboard'))->assertOk()
+            ->assertSeeInOrder(['Ringkasan setoran', 'Setoran per bank', 'Berat (kg)', 'Transaksi', 'Komposisi sampah', 'Sampah diterima'])
+            ->assertSee('Lihat setoran '.$bank->name.' · 1 kg · 1 transaksi')
+            ->assertSee('Lihat setoran '.$other->name.' · 1 kg · 1 transaksi')
+            ->assertSee('conic-gradient', false)
+            ->viewData('rows');
         $this->assertEquals(1250, $overview->sum('cash'));
         $this->assertEquals(5000, $overview->sum('saved'));
-        $filtered = $this->get(route('dashboard', ['bank_id' => $other->id]))->assertOk()->viewData('rows');
+        $filtered = $this->get(route('dashboard', ['bank_id' => $other->id]))->assertOk()
+            ->assertSee('Lihat setoran '.$other->name.' · 1 kg · 1 transaksi')
+            ->assertDontSee('Lihat setoran '.$bank->name.' ·')
+            ->assertSee(route('deposits.index', ['bank_id' => $other->id, 'month' => today()->format('Y-m')]))
+            ->viewData('rows');
         $this->assertCount(1, $filtered);
         $this->assertEquals(0, $filtered->sum('cash'));
         $this->assertEquals(5000, $filtered->sum('saved'));
+        $this->get(route('dashboard', ['month' => today()->subMonthNoOverflow()->format('Y-m')]))->assertOk()
+            ->assertSee('Belum ada setoran selesai')
+            ->assertDontSee('class="bank-column"', false)
+            ->assertDontSee('conic-gradient', false);
         $this->get(route('reports.excel', ['bank_id' => $other->id]))->assertOk()->assertDownload();
     }
 
@@ -150,7 +163,7 @@ class ResidentAccountTest extends TestCase
         $this->assertDatabaseCount('jenis_sampah', 2);
     }
 
-    public function test_compost_requires_organic_material_and_tracks_output(): void
+    public function test_only_residue_can_be_recorded_and_sales_are_unavailable(): void
     {
         $bank = Bank::factory()->create();
         $manager = User::factory()->create();
@@ -160,10 +173,15 @@ class ResidentAccountTest extends TestCase
             'bank_id' => $bank->id, 'date' => today()->toDateString(), 'type_id' => $organic->id,
             'weight' => '5.000', 'output' => '2.500', 'destination' => 'Kebun warga', 'process' => 'kompos',
         ];
-        $this->actingAs($manager)->postJson(route('processing.store'), ['process' => 'tpa'] + $form)->assertJsonValidationErrors(['type_id', 'output']);
-        $this->post(route('processing.store'), $form)->assertRedirect(route('processing.index'));
-        $this->get(route('processing.index'))->assertSee('Kebun warga');
-        $this->get(route('reports.index'))->assertSee('2,500');
+        $this->actingAs($manager)->get(route('processing.index'))->assertOk()
+            ->assertSee('Jenis residu')->assertDontSee($organic->name)->assertDontSee('Kompos');
+        $this->postJson(route('processing.store'), $form)->assertJsonValidationErrors(['type_id', 'output', 'process']);
+        $this->assertDatabaseCount('pengolahan_sampah', 0);
+        $this->get(route('waste-types.create', ['category' => 'residu']))->assertOk()
+            ->assertViewHas('type', fn (WasteType $type) => $type->category === 'residu');
+        $this->get(route('dashboard'))->assertOk()->assertSee('Residu ke TPA')->assertDontSee('Penjualan ke Unit')->assertDontSee('Kompos');
+        $this->get('/sales')->assertNotFound();
+        $this->postJson('/sales', [])->assertNotFound();
         $this->get('/transports')->assertNotFound();
     }
 }

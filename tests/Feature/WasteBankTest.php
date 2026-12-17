@@ -110,6 +110,18 @@ class WasteBankTest extends TestCase
         $this->get(route('deposits.create'))->assertOk()->assertSee('Nasabah A')->assertDontSee('Nasabah B Rahasia');
     }
 
+    public function test_managers_see_their_bank_profile_and_kelurahan_sees_the_directory(): void
+    {
+        $this->bankA->update(['rw' => '003', 'no_telepon' => '081234567890']);
+        $this->actingAs($this->manager)->get(route('banks.index'))->assertOk()
+            ->assertViewIs('banks.profile')->assertSee('Profil bank')->assertSee('Bank A')
+            ->assertSee('003')->assertSee('081234567890')->assertSee('1 orang')
+            ->assertSee(route('banks.edit', $this->bankA))->assertDontSee('Bank B Rahasia');
+
+        $this->actingAs($this->kelurahan)->get(route('banks.index'))->assertOk()
+            ->assertViewIs('banks.index')->assertSee('Bank A')->assertSee('Bank B Rahasia');
+    }
+
     public function test_direct_foreign_record_reads_and_writes_are_forbidden(): void
     {
         $depositB = $this->depositForBankB();
@@ -169,6 +181,19 @@ class WasteBankTest extends TestCase
         $this->assertEquals(4, $rows->sum('organik'));
         $this->assertEquals(2.5, $rows->sum('anorganik'));
         $this->assertEquals(1, $rows->sum('residu'));
+
+        $this->get(route('dashboard', ['month' => '2026-12']))->assertOk()
+            ->assertSee('Lihat setoran Bank A · 3,75 kg · 1 transaksi')
+            ->assertSee('Lihat setoran Bank B Rahasia · 3,75 kg · 1 transaksi')
+            ->assertSee('Lihat setoran Bank Tanpa Aktivitas · 0 kg · 0 transaksi')
+            ->assertSeeTextInOrder([
+                'Komposisi sampah', '7,5', 'kg diterima',
+                'Organik', '4 kg', '53,3%',
+                'Plastik', '2,5 kg', '33,3%',
+                'Nonplastik', '0 kg', '0,0%',
+                'Residu', '1 kg', '13,3%',
+            ])
+            ->assertDontSee('Belum terinci');
         $this->get(route('deposits.show', Deposit::first()))->assertOk();
     }
 

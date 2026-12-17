@@ -20,7 +20,11 @@ class BankController extends Controller
 
     public function index(Request $request): View
     {
-        return view('banks.index', ['banks' => Bank::query()->accessibleTo($request->user())->with('managers')->withCount('customers')->orderBy('nomor_induk')->get()]);
+        $user = $request->user();
+        $banks = Bank::query()->accessibleTo($user)->with('managers')->withCount('customers')
+            ->orderBy('nomor_induk')->get();
+
+        return view($user->role === 'pengelola' ? 'banks.profile' : 'banks.index', compact('banks'));
     }
 
     public function create(): View

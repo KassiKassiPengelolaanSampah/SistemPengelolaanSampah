@@ -26,6 +26,23 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_public_home_offers_login_even_with_an_active_manager_session(): void
+    {
+        $manager = User::factory()->create(['name' => 'Pengelola Contoh 1', 'role' => 'pengelola']);
+        $this->actingAs($manager)->get(route('home'))->assertOk()
+            ->assertSeeInOrder(['<header', route('logout'), 'Login', '</header>'], false)
+            ->assertDontSee($manager->name)->assertDontSee('Dashboard')->assertDontSee('Ganti akun');
+        $this->assertAuthenticatedAs($manager);
+
+        $this->post(route('logout'))->assertRedirect(route('login'));
+        $this->assertGuest();
+        $this->get(route('login'))->assertOk()->assertSee('Nomor HP atau email')->assertSee('Kata sandi');
+        $this->get(route('home'))->assertOk()
+            ->assertSeeInOrder(['<header', route('login'), 'Login', '</header>'], false)
+            ->assertDontSee(route('dashboard'))->assertDontSee(route('logout'));
+        $this->get(route('dashboard'))->assertRedirect(route('login'));
+    }
+
     public function test_invalid_password_does_not_authenticate_user(): void
     {
         User::factory()->create(['email' => 'petugas@example.test']);

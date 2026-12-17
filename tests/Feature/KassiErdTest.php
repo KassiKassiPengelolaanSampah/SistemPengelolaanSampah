@@ -14,6 +14,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
+use ZipArchive;
 
 class KassiErdTest extends TestCase
 {
@@ -71,10 +72,19 @@ class KassiErdTest extends TestCase
         ]))->assertRedirect();
         $this->assertDatabaseCount('mutasi_tabungan', 1);
         $this->get(route('savings.index', ['customer_id' => $customer->id]))->assertOk()->assertSee('Kardus')->assertSee('1.875,00');
-        $this->get(route('book-b.index', ['month' => '2026-12']))->assertOk()->assertSee('Kardus')->assertSee('2.500,00')->assertSee($plastic->name)->assertDontSee($organic->name);
+        $this->get(route('book-b.index', ['month' => '2026-12']))->assertOk()->assertSee('Unduh Excel')->assertDontSee('CSV')->assertSee('Kardus')->assertSee('2.500,00')->assertSee($plastic->name)->assertDontSee($organic->name);
         $filtered = $this->get(route('book-b.index', ['month' => '2026-12', 'type_id' => $cardboard->id]))->assertOk()->viewData('rows');
         $this->assertSame([$cardboard->id], $filtered->pluck('jenis_sampah_id')->unique()->values()->all());
-        $this->get(route('book-b.export', ['month' => '2026-12']))->assertDownload('buku-b-2026-12.csv');
+        $sheet = $this->bookBSheet(['month' => '2026-12']);
+        $this->assertStringContainsString('Semua jenis', $sheet);
+        $this->assertStringContainsString('—', $sheet);
+        $this->assertStringContainsString('<f>SUBTOTAL(109,D6:D9)</f><v>3</v>', $sheet);
+        $this->assertStringContainsString('<f>SUBTOTAL(109,F6:F9)</f><v>4375</v>', $sheet);
+
+        $sheet = $this->bookBSheet(['month' => '2026-12', 'bank_id' => $bank->id, 'type_id' => $cardboard->id]);
+        $this->assertStringContainsString('Kardus', $sheet);
+        $this->assertStringContainsString('<f>SUBTOTAL(109,D6:D7)</f><v>2.5</v>', $sheet);
+        $this->assertStringContainsString('autoFilter ref="A5:F7"', $sheet);
         $this->get(route('book-b.export', ['bank_id' => $other->id]))->assertForbidden();
     }
 
@@ -101,9 +111,19 @@ class KassiErdTest extends TestCase
             ->assertOk()->viewData('rows');
         $this->assertCount(2, $rows);
         $this->assertEquals([1500, 1800], $rows->pluck('harga_per_kg')->all());
+
+        $this->actingAs(User::factory()->create(['role' => 'kelurahan']));
+        $sheet = $this->bookBSheet(['month' => '2026-12']);
+        $this->assertStringContainsString('Periode Desember 2026', $sheet);
+        $this->assertStringContainsString('<f>SUBTOTAL(109,F6:F7)</f><v>3300</v>', $sheet);
+        $this->assertStringNotContainsString('9999', $sheet);
+
+        $empty = $this->bookBSheet(['month' => '2026-11', 'bank_id' => $bank->id]);
+        $this->assertStringContainsString('Tidak ada setoran untuk filter ini.', $empty);
+        $this->assertStringNotContainsString('<f>', $empty);
     }
 
-    public function test_period_monitoring_and_unit_sales_use_separate_transactions(): void
+    public function test_residue_disposal_is_reported_in_its_own_month_without_affecting_savings(): void
     {
         $this->travelTo(now()->setDate(2026, 12, 10));
         $bank = Bank::factory()->create();
@@ -112,7 +132,6 @@ class KassiErdTest extends TestCase
         $manager->banks()->attach($bank);
         $customer = Customer::factory()->for($bank)->create();
         $type = $this->nonValue('residu');
-        $sell = WasteType::factory()->create();
         $kelurahan = User::factory()->create(['role' => 'kelurahan']);
 
         $this->actingAs($manager)->post(route('deposits.store'), [
@@ -120,19 +139,26 @@ class KassiErdTest extends TestCase
             'sorted' => true, 'request_key' => (string) Str::uuid(), 'items' => [['waste_type_id' => $type->id, 'weight_kg' => '1.500']],
         ])->assertRedirect();
         $data = [
-            'bank_id' => $bank->id, 'date' => '2026-12-01', 'destination' => 'TPA Contoh', 'process' => 'tpa', 'type_id' => $type->id, 'weight' => '1.500',
-            'items' => [['waste_type_id' => $type->id, 'weight_kg' => '1.500']],
+            'bank_id' => $bank->id, 'date' => '2026-12-01', 'destination' => 'TPA Contoh',
+            'type_id' => $type->id, 'weight' => '1.500',
         ];
         $this->post(route('processing.store'), $data)->assertRedirect(route('processing.index'));
         $this->get(route('processing.index'))->assertOk()->assertSee('TPA Contoh');
         $this->postJson(route('processing.store'), array_replace($data, ['bank_id' => $other->id]))->assertForbidden();
-        $this->post(route('sales.store'), array_replace($data, [
-            'destination' => 'Unit Contoh', 'items' => [['waste_type_id' => $sell->id, 'weight_kg' => '2.000', 'price_per_kg' => '2000.00']],
-        ]))->assertRedirect(route('sales.index'));
-        $this->get(route('sales.index'))->assertOk()->assertSee('Unit Contoh')->assertSee('4.000,00');
         $this->assertDatabaseCount('mutasi_tabungan', 0);
-        $this->assertDatabaseCount('penjualan_sampah', 1);
-        $this->actingAs($kelurahan);
+        $this->assertDatabaseHas('pengolahan_sampah', ['proses' => 'tpa', 'tujuan' => 'TPA Contoh', 'berat_kg' => 1.5]);
+
+        DB::table('pengolahan_sampah')->insert([
+            'bank_sampah_id' => $bank->id, 'jenis_sampah_id' => $this->nonValue('organik')->id,
+            'recorded_by' => $manager->id, 'tanggal' => '2026-12-01', 'proses' => 'kompos',
+            'berat_kg' => 10, 'hasil_kompos_kg' => 5, 'tujuan' => 'Kebun lama',
+        ]);
+        $this->actingAs($kelurahan)->get(route('processing.index'))->assertOk()
+            ->assertSee('TPA Contoh')->assertDontSee('Kebun lama')->assertDontSee('Simpan catatan')
+            ->assertDontSee('Penjualan ke Unit')->assertDontSee('Kompos');
+        $csv = $this->get(route('reports.export', ['month' => '2026-12']))->assertOk()->streamedContent();
+        $this->assertStringContainsString('Residu ke TPA kg', $csv);
+        $this->assertStringNotContainsString('Kompos', $csv);
         $november = $this->get(route('reports.index', ['month' => '2026-11']))->assertOk()->viewData('rows');
         $december = $this->get(route('reports.index', ['month' => '2026-12']))->assertOk()->viewData('rows');
         $this->assertCount(2, $december);
@@ -220,6 +246,35 @@ class KassiErdTest extends TestCase
         $this->getJson('/api/v1/jenis-sampah/'.$type->id)->assertOk()->assertJsonPath('data.id', $type->id);
         $this->deleteJson('/api/v1/session')->assertNoContent();
         $this->assertGuest();
+    }
+
+    /** @param array{month: string, bank_id?: int, type_id?: int} $filters */
+    private function bookBSheet(array $filters): string
+    {
+        $excel = $this->get(route('book-b.export', $filters))->assertOk()
+            ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+            ->assertDownload('buku-b-'.$filters['month'].'.xlsx')->getContent();
+        $file = tempnam(sys_get_temp_dir(), 'book-b');
+        try {
+            file_put_contents($file, $excel);
+            $zip = new ZipArchive;
+            $this->assertTrue($zip->open($file));
+            $sheet = $zip->getFromName('xl/worksheets/sheet1.xml');
+            $styles = $zip->getFromName('xl/styles.xml');
+            $workbook = $zip->getFromName('xl/workbook.xml');
+            $zip->close();
+
+            foreach ([$sheet, $styles, $workbook] as $xml) {
+                $this->assertNotFalse(simplexml_load_string($xml));
+            }
+            $this->assertStringContainsString('sheet name="Buku B"', $workbook);
+            $this->assertStringContainsString('Rekap anorganik', $sheet);
+            $this->assertStringContainsString('Rp ', $styles);
+
+            return $sheet;
+        } finally {
+            unlink($file);
+        }
     }
 
     private function nonValue(string $category): WasteType

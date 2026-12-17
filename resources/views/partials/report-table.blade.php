@@ -1,7 +1,7 @@
 @php
     $weights = ['organik' => 'Organik', 'plastik' => 'Plastik', 'non_plastik' => 'Nonplastik', 'residu' => 'Residu', 'weight' => 'Total'];
     if (!auth()->user()->isResident()) {
-        $weights += ['disposed' => 'Ke TPA', 'compost' => 'Hasil kompos'];
+        $weights['disposed'] = 'Residu ke TPA';
     }
     $money = ['cash' => 'Tunai', 'saved' => 'Ditabung', 'amount' => 'Nilai setoran', 'withdrawn' => 'Pencairan'];
 @endphp
