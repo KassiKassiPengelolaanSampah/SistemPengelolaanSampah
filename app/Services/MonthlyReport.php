@@ -33,12 +33,13 @@ class MonthlyReport
             ->where('jenis_mutasi', 'pencairan')->where('status', 'berhasil')
             ->where('tanggal', '>=', $start)->where('tanggal', '<', $end)
             ->select('bank_sampah_id')->selectRaw('SUM(debit) AS withdrawn')->groupBy('bank_sampah_id')->pluck('withdrawn', 'bank_sampah_id');
-        $processing = $user->isResident() ? collect() : DB::table('pengolahan_sampah')
-            ->whereIn('bank_sampah_id', $banks->modelKeys())->where('tanggal', '>=', $start->toDateString())->where('tanggal', '<', $end->toDateString())
-            ->select('bank_sampah_id')->selectRaw("SUM(CASE WHEN proses = 'tpa' THEN berat_kg ELSE 0 END) AS disposed, SUM(hasil_kompos_kg) AS compost")
-            ->groupBy('bank_sampah_id')->get()->keyBy('bank_sampah_id');
+        $disposed = $user->isResident() ? collect() : DB::table('pengolahan_sampah')
+            ->where('proses', 'tpa')->whereIn('bank_sampah_id', $banks->modelKeys())
+            ->where('tanggal', '>=', $start->toDateString())->where('tanggal', '<', $end->toDateString())
+            ->select('bank_sampah_id')->selectRaw('SUM(berat_kg) AS weight')
+            ->groupBy('bank_sampah_id')->pluck('weight', 'bank_sampah_id');
 
-        return $banks->map(function (Bank $bank) use ($totals, $categories, $processing, $withdrawals): array {
+        return $banks->map(function (Bank $bank) use ($totals, $categories, $disposed, $withdrawals): array {
             $total = $totals->get($bank->id);
             $weights = $categories->get($bank->id, collect())->keyBy('category');
 
@@ -55,8 +56,7 @@ class MonthlyReport
                 'cash' => $total?->cash ?? 0,
                 'saved' => $total?->saved ?? 0,
                 'withdrawn' => $withdrawals->get($bank->id, 0),
-                'disposed' => $processing->get($bank->id)?->disposed ?? 0,
-                'compost' => $processing->get($bank->id)?->compost ?? 0,
+                'disposed' => $disposed->get($bank->id, 0),
             ];
         });
     }

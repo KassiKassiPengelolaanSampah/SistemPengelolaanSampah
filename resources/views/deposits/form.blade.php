@@ -1,17 +1,17 @@
 @extends('layouts.app')
-@section('title', 'Buku A · Catat setoran')
+@section('title', 'Buku catatan setoran')
 @section('content')
     <div class="page-heading">
-        <h1>Buku A · Catat setoran</h1>
+        <h1>Buku catatan setoran</h1>
     </div>
     <form class="form-stack" method="post" action="{{ route('deposits.store') }}" data-deposit-form
         data-customer-url="{{ route('customers.lookup') }}" data-price-url="{{ route('prices.lookup') }}">
         @csrf
         <input type="hidden" name="request_key"
             value="{{ old('request_key', (string) Illuminate\Support\Str::uuid()) }}">
-        <section class="panel form-stack">
+        <section class="panel form-stack deposit-info">
             <h2>Informasi setoran</h2>
-            <div class="form-grid">
+            <div class="deposit-fields">
                 <label>Bank penerima
                     <select name="bank_id" data-bank-select required>
                         <option value="">Pilih bank</option>
@@ -21,26 +21,32 @@
                         @endforeach
                     </select>
                 </label>
-                <label>Nasabah
-                    <select name="customer_id" data-customer-select required>
-                        <option value="">Pilih nasabah</option>
-                        @foreach ($customers as $customer)
-                            <option data-bank="{{ $customer->bank_id }}" value="{{ $customer->id }}"
-                                @selected(old('customer_id') == $customer->id)>{{ $customer->name }} · {{ $customer->no_induk }}
-                            </option>
-                        @endforeach
-                    </select>
-                </label>
+                <div class="customer-picker" data-customer-picker>
+                    <label for="customer-search">Nasabah</label>
+                    <input type="hidden" name="customer_id" value="{{ old('customer_id') }}">
+                    <div class="customer-search">
+                        <x-workspace-icon name="search" />
+                        <input type="text" id="customer-search" role="combobox" aria-expanded="false"
+                            aria-controls="customer-options" aria-autocomplete="list" autocomplete="off"
+                            placeholder="Cari nama atau nomor induk" required>
+                        <button type="button" aria-label="Tampilkan daftar nasabah" aria-controls="customer-options"
+                            tabindex="-1" data-customer-toggle><x-workspace-icon name="next" /></button>
+                    </div>
+                    <div class="customer-menu" hidden>
+                        <ul id="customer-options" role="listbox" aria-label="Daftar nasabah">
+                            @foreach ($customers as $customer)
+                                <li role="option" id="customer-{{ $customer->id }}" data-bank="{{ $customer->bank_id }}"
+                                    data-id="{{ $customer->id }}" aria-selected="false">
+                                    <span>{{ $customer->name }}</span><small>{{ $customer->no_induk }}</small>
+                                </li>
+                            @endforeach
+                        </ul>
+                        <p role="status" hidden>Nasabah tidak ditemukan di bank ini.</p>
+                    </div>
+                </div>
                 <label>Tanggal penerimaan <input type="date" name="deposited_at"
                         value="{{ old('deposited_at', today()->toDateString()) }}"
                         max="{{ today()->toDateString() }}" required></label>
-                <label data-payment>Pembayaran
-                    <select name="metode_pembayaran">
-                        <option value="">Pilih pembayaran</option>
-                        <option value="tunai" @selected(old('metode_pembayaran') === 'tunai')>Tunai</option>
-                        <option value="tabungan" @selected(old('metode_pembayaran') === 'tabungan')>Tabungan</option>
-                    </select>
-                </label>
             </div>
             <details data-external>
                 <summary>Nasabah dari bank lain</summary>
@@ -54,47 +60,53 @@
                 </div>
             </details>
             <label>Catatan (opsional)
-                <textarea name="notes" maxlength="2000">{{ old('notes') }}</textarea>
+                <textarea name="notes" rows="2" maxlength="2000">{{ old('notes') }}</textarea>
             </label>
         </section>
-        <section class="panel">
+        <section class="panel deposit-details">
             <div class="section-heading">
                 <h2>Detail timbangan</h2>
-                <div class="actions">
-                    <button class="button button-secondary" type="button" data-add-item>Tambah item</button>
-                    @can('manage-catalog')
-                        <button class="button button-secondary" type="button" data-create-type>Jenis baru</button>
-                    @endcan
-                </div>
+                <button class="button button-secondary" type="button" data-add-item>
+                    <x-workspace-icon name="plus" />Tambah item
+                </button>
+            </div>
+            <div hidden data-type-catalog>
+                @foreach ($types as $type)
+                    <span data-id="{{ $type->id }}" data-bank="{{ $type->bank_sampah_id }}"
+                        data-category="{{ $type->category }}" data-valued="{{ (int) $type->bernilai_jual }}">{{ $type->name }}</span>
+                @endforeach
             </div>
             <div data-items>
                 @foreach ((array) old('items', [[]]) ?: [[]] as $index => $item)
+                    @php($selectedType = $types->firstWhere('id', $item['waste_type_id'] ?? null))
                     <div class="deposit-row" data-item-row>
                         <label>Kategori
                             <select data-category required>
                                 <option value="">Pilih kategori</option>
                                 @foreach ($categories as $category)
-                                    <option value="{{ $category->kode }}" @selected($types->firstWhere('id', $item['waste_type_id'] ?? null)?->kategori_id === $category->id)>{{ $category->nama_kategori }}</option>
+                                    <option value="{{ $category->kode }}" @selected($selectedType?->kategori_id === $category->id)>{{ $category->nama_kategori }}</option>
                                 @endforeach
                             </select>
                         </label>
-                        <label>Jenis sampah
-                            <select name="items[{{ $index }}][waste_type_id]" data-type-select required>
-                                <option value="">Pilih item</option>
-                                @foreach ($types as $type)
-                                    <option value="{{ $type->id }}"
-                                        data-type-bank="{{ $type->bank_sampah_id }}" data-category-code="{{ $type->category }}" data-valued="{{ (int) $type->bernilai_jual }}"
-                                        @selected(($item['waste_type_id'] ?? null) == $type->id)>{{ $type->wasteCategory->nama_kategori }} ·
-                                        {{ $type->name }}</option>
-                                @endforeach
-                            </select>
+                        <label class="type-field">Jenis sampah
+                            <input type="text" data-type-name value="{{ $selectedType?->name }}" autocomplete="off"
+                                placeholder="Ketik jenis sampah" maxlength="100" required>
+                            <input type="hidden" name="items[{{ $index }}][waste_type_id]" data-type-id value="{{ $selectedType?->id }}">
                         </label>
                         <label>Berat (kg) <input type="number" name="items[{{ $index }}][weight_kg]"
                                 data-weight value="{{ $item['weight_kg'] ?? '' }}" min="0.001" max="100000"
-                                step="0.001" required></label>
+                                placeholder="0,000" step="0.001" required></label>
                         <div class="row-subtotal"><small data-caption>Perkiraan nilai</small><output data-subtotal></output>
                         </div>
-                        <button type="button" class="button button-quiet" data-remove-item>Hapus</button>
+                        <button type="button" class="remove-item" data-remove-item>
+                            <x-workspace-icon name="trash" />Hapus
+                        </button>
+                        <div class="type-hints" data-type-hints hidden>
+                            <span data-matches></span>
+                            @can('manage-catalog')
+                                <button type="button" class="text-link" data-create-type>Daftarkan jenis baru</button>
+                            @endcan
+                        </div>
                     </div>
                 @endforeach
             </div>
@@ -105,8 +117,16 @@
                     Hubungi admin sistem untuk mengatur harga per kg pada tanggal setoran ini.
                 @endcan
             </p>
-            <div class="deposit-summary"><span>Perkiraan total nilai sampah</span><strong data-total
-                    aria-live="polite"></strong></div>
+            <div class="deposit-summary">
+                <label data-payment hidden>Pembayaran
+                    <select name="metode_pembayaran">
+                        <option value="">Pilih pembayaran</option>
+                        <option value="tunai" @selected(old('metode_pembayaran') === 'tunai')>Tunai</option>
+                        <option value="tabungan" @selected(old('metode_pembayaran') === 'tabungan')>Tabungan</option>
+                    </select>
+                </label>
+                <div>Perkiraan total nilai sampah<strong data-total aria-live="polite"></strong></div>
+            </div>
         </section>
         <label class="notice sorted-confirm"><input type="checkbox" name="sorted" value="1" @checked(old('sorted')) required> Saya sudah memeriksa bahwa sampah dipilah per jenis.</label>
         <div class="actions"><button class="button" @disabled($banks->isEmpty())>Simpan setoran</button><a

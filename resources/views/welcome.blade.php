@@ -31,7 +31,7 @@
             ],
             'residu' => [
                 'Residu',
-                'Sampah sisa yang tidak dapat didaur ulang atau dikomposkan melalui pengolahan biasa.',
+                'Sampah sisa yang dipisahkan untuk dibuang ke TPA.',
                 'Popok sekali pakai dan kemasan multilapis tertentu.',
                 'Bungkus dengan rapi dan pisahkan dari bahan yang bisa dimanfaatkan.',
             ],
@@ -41,7 +41,6 @@
             ['Hubungi pengelola', 'Tanyakan jadwal layanan dan ketentuan pendaftaran.'],
             ['Daftar sebagai nasabah', 'Bawa nomor KK dan nomor HP ke bank pilihanmu. Pengelola akan membuatkan akun untuk melihat saldo dan setoran.'],
         ];
-        $ruangKelola = route(auth()->check() ? 'dashboard' : 'login');
         $heroPhoto = asset('images/kassi-volunteer.webp');
         $sortingPhoto = asset('images/kassi-sorting.webp');
         $guidePhoto = asset('images/kassi-materials.webp');
@@ -60,9 +59,18 @@
                     <a href="#panduan">Panduan pilah</a>
                     <a href="#nasabah">Cara daftar</a>
                 </nav>
-                <a class="kk-pill kk-pill-dark kk-header-entry"
-                    href="{{ $ruangKelola }}">{{ auth()->check() ? 'Dashboard' : 'Masuk' }} <span
-                        aria-hidden="true">↗</span></a>
+                @auth
+                    <form class="kk-header-entry" method="post" action="{{ route('logout') }}">
+                        @csrf
+                        <button class="kk-pill kk-pill-dark" type="submit">
+                            Login <span aria-hidden="true">↗</span>
+                        </button>
+                    </form>
+                @else
+                    <a class="kk-pill kk-pill-dark kk-header-entry" href="{{ route('login') }}">
+                        Login <span aria-hidden="true">↗</span>
+                    </a>
+                @endauth
             </header>
 
             <div class="kk-hero-copy">
@@ -206,7 +214,14 @@
         <footer class="kk-footer">
             <a class="kk-brand" href="#beranda"><span class="kk-brand-mark"
                     aria-hidden="true">♻</span><span>KASSI-KASSI<small>BANK SAMPAH</small></span></a>
-            <a class="kk-footer-link" href="{{ $ruangKelola }}">Masuk ke ruang kelola ↗</a>
+            @auth
+                <form method="post" action="{{ route('logout') }}">
+                    @csrf
+                    <button type="submit" class="kk-footer-link">Login ↗</button>
+                </form>
+            @else
+                <a class="kk-footer-link" href="{{ route('login') }}">Login ↗</a>
+            @endauth
         </footer>
 
         <dialog class="kk-dialog" data-kk-steps aria-labelledby="judul-panduan-daftar">

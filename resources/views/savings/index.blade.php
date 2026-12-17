@@ -1,8 +1,8 @@
 @extends('layouts.app')
-@section('title', 'Buku D')
+@section('title', auth()->user()->isResident() ? 'Tabungan saya' : 'Buku tabungan nasabah')
 @section('content')
     <div class="page-heading">
-        <div><span class="eyebrow">Buku D</span><h1>{{ auth()->user()->isResident() ? 'Tabungan saya' : 'Tabungan nasabah' }}</h1>
+        <div><h1>@yield('title')</h1>
         <p class="muted">Saldo terpisah di tiap bank. Pencairan dilakukan langsung di bank penerima setoran.</p></div>
     </div>
     <form class="filter-bar" method="get">
@@ -53,7 +53,7 @@
     </div>
     {{ $accounts->links() }}
     <section class="panel">
-        <h2>Riwayat mutasi</h2>
+        <div class="section-heading"><h2>Riwayat mutasi</h2></div>
         <div class="table-wrap">
             <table>
                 <thead>
@@ -61,8 +61,10 @@
                         <th>Tanggal</th>
                         <th>Nasabah / bank</th>
                         <th>Transaksi</th>
-                        <th class="number">Masuk</th><th class="number">Keluar</th>
-                        <th class="number">Saldo setelah pencatatan</th>
+                        <th class="number">Kredit</th>
+                        <th class="number">Debit</th>
+                        <th class="number">Saldo</th>
+                        <th class="actions-column">Penarikan</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -78,16 +80,29 @@
                                         <div>{{ $item->item_name }} ·
                                             {{ number_format((float) $item->weight_kg, 3, ',', '.') }} kg</div>
                                     @endforeach
+                                @elseif ($entry->jenis_mutasi === 'pencairan')
+                                    Penarikan tunai
                                 @else
                                     {{ ucfirst($entry->jenis_mutasi) }}
                                 @endif
                             </td>
-                            <td class="number">Rp {{ number_format((float) $entry->kredit, 2, ',', '.') }}</td>
-                            <td class="number">Rp {{ number_format((float) $entry->debit, 2, ',', '.') }}</td>
+                            <td class="number">{{ $entry->kredit > 0 ? 'Rp '.number_format((float) $entry->kredit, 2, ',', '.') : '—' }}</td>
+                            <td class="number">{{ $entry->debit > 0 ? 'Rp '.number_format((float) $entry->debit, 2, ',', '.') : '—' }}</td>
                             <td class="number">Rp {{ number_format((float) $entry->saldo, 2, ',', '.') }}</td>
+                            <td>
+                                @if ($entry->jenis_mutasi === 'pencairan')
+                                    <span class="badge">Penarikan tercatat</span>
+                                    <small>{{ $entry->confirmedBy?->name ?? 'Petugas tidak tercatat' }}</small>
+                                    @if ($entry->dikonfirmasi_pada)
+                                        <small>{{ $entry->dikonfirmasi_pada->format('d/m/Y H:i') }}</small>
+                                    @endif
+                                @else
+                                    —
+                                @endif
+                            </td>
                         </tr>
                     @empty <tr>
-                            <td colspan="6" class="empty">Belum ada mutasi tabungan.</td>
+                            <td colspan="7" class="empty">Belum ada mutasi tabungan.</td>
                         </tr>
                     @endforelse
                 </tbody>

@@ -43,8 +43,6 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/prices/lookup', [WastePriceController::class, 'lookup'])->name('prices.lookup');
         Route::get('/book-b', [BookBController::class, 'index'])->name('book-b.index');
         Route::get('/book-b/export', [BookBController::class, 'export'])->name('book-b.export');
-        Route::get('/sales', [OperationsController::class, 'sales'])->name('sales.index');
-        Route::post('/sales', [OperationsController::class, 'storeSale'])->name('sales.store');
         Route::get('/processing', [OperationsController::class, 'processing'])->name('processing.index');
         Route::post('/processing', [OperationsController::class, 'storeProcessing'])->name('processing.store');
     });

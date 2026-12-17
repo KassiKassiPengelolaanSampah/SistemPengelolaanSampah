@@ -240,8 +240,60 @@
     background: #f4f7ea;
 }
 
+.bank-profile {
+    padding-block: 12px;
+    overflow-wrap: anywhere;
+}
+.bank-profile h1 {
+    margin-top: 4px;
+    line-height: 1.2;
+}
+.bank-profile-section {
+    display: grid;
+    grid-template-columns: minmax(210px, 30%) 1fr;
+    gap: 24px;
+    padding-block: 28px;
+    border-top: 1px solid var(--portal-line);
+}
+.bank-profile-section h2 {
+    display: flex;
+    align-items: center;
+    align-self: start;
+    gap: 10px;
+    font-size: 16px;
+}
+.bank-profile-section dl {
+    margin: 0;
+    grid-template-columns: minmax(128px, 26%) minmax(0, 1fr);
+    gap: 18px;
+    font-size: 14px;
+}
+.bank-profile-section dt {
+    color: var(--portal-muted);
+}
+.bank-profile-section dd {
+    font-weight: 600;
+}
+@media (max-width: 960px) {
+    .bank-profile-section {
+        grid-template-columns: 1fr;
+        gap: 16px;
+        padding-block: 20px;
+    }
+}
+@media (max-width: 540px) {
+    .bank-profile-section dl {
+        grid-template-columns: 1fr;
+        gap: 3px;
+    }
+    .bank-profile-section dt:not(:first-child) {
+        margin-top: 10px;
+    }
+}
+
 .kk-dashboard {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 15px;
     min-width: 0;
 }
@@ -368,11 +420,13 @@
 
 .db-period {
     display: flex;
+    flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
     gap: 15px;
     padding: 5px 0 0;
 }
+.db-period h1,
 .db-period h2 {
     margin-top: 5px;
     font-size: clamp(19px, 2vw, 28px);
@@ -832,10 +886,10 @@
     }
 }
 
-.kk-workspace .db-records .table-wrap:focus-visible {
+.kk-workspace .table-wrap:focus-visible {
     outline-offset: -3px;
 }
-.kk-workspace .db-records .table-wrap {
+.kk-workspace .table-wrap {
     scrollbar-width: thin;
     scrollbar-color: #9ab28b #edf2e9;
 }
@@ -863,19 +917,10 @@
 }
 .balance { display: block; font-size: 1.6rem; letter-spacing: -0.04em; }
 .kk-workspace summary { cursor: pointer; font-weight: 650; padding: 10px 0; }
-.kk-workspace .sorted-confirm { display: flex; align-items: center; gap: 10px; }
-.kk-workspace .sorted-confirm input { width: 18px; min-height: 18px; accent-color: #1a513a; }
+.kk-workspace .sorted-confirm { flex-direction: row; align-items: center; gap: 10px; }
+.kk-workspace .sorted-confirm input { flex: 0 0 18px; width: 18px; min-height: 18px; accent-color: #1a513a; }
 .kk-workspace [data-external] .actions { margin-top: 12px; }
-.kk-workspace .deposit-row {
-    grid-template-columns: minmax(125px, 1fr) minmax(170px, 1.6fr) minmax(100px, 0.8fr) minmax(120px, 1fr) auto;
-    padding: 18px 0;
-    gap: 12px;
-}
-@media (max-width: 1120px) {
-    .kk-workspace .deposit-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
 @media (max-width: 550px) {
-    .kk-workspace .deposit-row { grid-template-columns: minmax(0, 1fr); }
     .db-period-form { width: 100%; }
 }
 
@@ -892,3 +937,145 @@
 }
 .financial-summary strong { margin-left: 6px; }
 .financial-summary small { margin-right: auto; }
+
+.district-charts {
+    --slice-organic: #205f43;
+    --slice-inorganic: #a5cb61;
+    --slice-paper: #399e9c;
+    --slice-residue: #e1974a;
+    --slice-unknown: #aeb9a6;
+    display: grid;
+    grid-template-columns: minmax(0, 1.85fr) minmax(280px, 1fr);
+    gap: 14px;
+}
+.district-charts .db-card-heading {
+    align-items: center;
+}
+.bank-plot-scroll {
+    overflow-x: auto;
+    padding: 28px 0 36px;
+    scrollbar-width: thin;
+    scrollbar-color: #9ab28b #edf2e9;
+}
+.bank-plot {
+    display: grid;
+    grid-template-columns: repeat(var(--bank-count), minmax(0, 1fr));
+    min-width: calc(var(--bank-count) * 58px);
+    height: 205px;
+    background: linear-gradient(var(--portal-line) 1px, transparent 1px) 0 0 / 100% 25%;
+    border-bottom: 1px solid #b8c9b1;
+}
+.bank-column {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    color: var(--portal-ink);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    outline-offset: -2px;
+}
+.bank-stick {
+    position: relative;
+    width: min(62%, 52px);
+    height: var(--bar-height);
+    border-radius: 9px 9px 0 0;
+    background: linear-gradient(#83b765, #236043);
+}
+.bank-column:is(:hover, :focus-visible) .bank-stick {
+    background: linear-gradient(#b5d972, #338763);
+}
+.bank-stick strong {
+    position: absolute;
+    bottom: calc(100% + 4px);
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+}
+.bank-code {
+    position: absolute;
+    top: calc(100% + 7px);
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 650;
+}
+.bank-tooltip {
+    display: none;
+    position: absolute;
+    top: 28%;
+    z-index: 1;
+    width: 170px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    color: white;
+    background: var(--portal-deep);
+    text-align: center;
+    pointer-events: none;
+    overflow-wrap: anywhere;
+}
+.bank-column:is(:hover, :focus-visible) .bank-tooltip {
+    display: block;
+}
+.bank-column:nth-child(-n+2):not(:only-child) .bank-tooltip {
+    left: 0;
+}
+.bank-column:nth-last-child(-n+2):not(:only-child) .bank-tooltip {
+    right: 0;
+    left: auto;
+}
+.district-donut {
+    display: grid;
+    place-items: center;
+    width: 158px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #e8efdf;
+    margin: 15px auto;
+}
+.district-donut > div {
+    display: grid;
+    place-content: center;
+    width: 72%;
+    height: 72%;
+    border-radius: 50%;
+    background: var(--portal-surface);
+    font-size: 12px;
+    text-align: center;
+    color: var(--portal-muted);
+}
+.district-donut strong {
+    color: var(--portal-ink);
+    font-size: 22px;
+    letter-spacing: -0.04em;
+}
+.district-legend {
+    margin: 0;
+    padding: 0;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+}
+.district-legend li {
+    display: grid;
+    grid-template-columns: 10px 1fr auto 51px;
+    gap: 8px;
+    align-items: center;
+    padding: 4px 0;
+}
+.district-legend i {
+    height: 10px;
+    border-radius: 50%;
+}
+.district-legend span:last-child {
+    color: var(--portal-muted);
+    text-align: right;
+}
+.district-links .db-action-list {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 235px), 1fr));
+}
+@media (max-width: 1050px) {
+    .district-charts {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
