@@ -34,16 +34,16 @@
         </form>
     @endif
     <section class="panel">
-        <h2>Riwayat kegiatan</h2>
+        <div class="section-heading"><h2>Riwayat kegiatan</h2></div>
         <div class="table-wrap"><table>
-            <thead><tr><th>Tanggal</th><th>Bank</th><th>Kegiatan</th><th>Jenis</th><th>Berat (kg)</th><th>Kompos (kg)</th><th>Tujuan</th></tr></thead>
+            <thead><tr><th>Tanggal</th><th>Bank</th><th>Kegiatan</th><th>Jenis</th><th class="number">Berat (kg)</th><th class="number">Kompos (kg)</th><th>Tujuan</th></tr></thead>
             <tbody>
             @forelse($records as $record)
                 <tr>
                     <td>{{ $record->tanggal }}</td><td>{{ $record->nama_bank_sampah }}</td>
                     <td>{{ $record->proses === 'kompos' ? 'Pengomposan' : 'Residu ke TPA' }}</td>
-                    <td>{{ $record->nama_jenis }}</td><td>{{ number_format($record->berat_kg, 3, ',', '.') }}</td>
-                    <td>{{ $record->hasil_kompos_kg === null ? '—' : number_format($record->hasil_kompos_kg, 3, ',', '.') }}</td>
+                    <td>{{ $record->nama_jenis }}</td><td class="number">{{ number_format($record->berat_kg, 3, ',', '.') }}</td>
+                    <td class="number">{{ $record->hasil_kompos_kg === null ? '—' : number_format($record->hasil_kompos_kg, 3, ',', '.') }}</td>
                     <td>{{ $record->tujuan }}<small>{{ $record->keterangan }}</small></td>
                 </tr>
             @empty

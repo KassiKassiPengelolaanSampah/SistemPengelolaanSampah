@@ -1,8 +1,8 @@
 @extends('layouts.app')
-@section('title', 'Buku D')
+@section('title', auth()->user()->isResident() ? 'Tabungan saya' : 'Buku tabungan nasabah')
 @section('content')
     <div class="page-heading">
-        <div><span class="eyebrow">Buku D</span><h1>{{ auth()->user()->isResident() ? 'Tabungan saya' : 'Tabungan nasabah' }}</h1>
+        <div><h1>@yield('title')</h1>
         <p class="muted">Saldo terpisah di tiap bank. Pencairan dilakukan langsung di bank penerima setoran.</p></div>
     </div>
     <form class="filter-bar" method="get">
@@ -53,7 +53,7 @@
     </div>
     {{ $accounts->links() }}
     <section class="panel">
-        <h2>Riwayat mutasi</h2>
+        <div class="section-heading"><h2>Riwayat mutasi</h2></div>
         <div class="table-wrap">
             <table>
                 <thead>

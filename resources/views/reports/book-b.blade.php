@@ -1,10 +1,10 @@
 @extends('layouts.app')
-@section('title', 'Buku B')
+@section('title', 'Buku rekap anorganik')
 @section('content')
     <div class="page-heading">
         <div>
-            <h1>Buku B · Rekap anorganik</h1>
-            <p>Rincian dari setoran selesai di Buku A.</p>
+            <h1>Buku rekap anorganik</h1>
+            <p class="muted">Rincian sampah anorganik dari setoran yang sudah selesai.</p>
         </div>
         <a class="button button-secondary"
             href="{{ route('book-b.export', array_filter(['month' => $month, 'bank_id' => request('bank_id'), 'type_id' => request('type_id')])) }}">Unduh

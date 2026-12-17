@@ -45,8 +45,9 @@
                                     name="items[{{ $index }}][price_per_kg]"
                                     value="{{ $item['price_per_kg'] ?? '' }}" min="0.01" max="10000000"
                                     step="0.01" required></label>
-                        <button type="button" class="button button-secondary" data-operation-remove>Hapus
-                            item</button>
+                        <button type="button" class="remove-item" data-operation-remove>
+                            <x-workspace-icon name="trash" />Hapus
+                        </button>
                     </div>
                 @endforeach
             </div>
@@ -63,7 +64,7 @@
                         <th>Bank asal</th>
                         <th>Pembeli</th>
                         <th>Rincian</th>
-                        <th>Total penjualan</th>
+                        <th class="number">Total penjualan</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -82,7 +83,7 @@
                                     </div>
                                 @endforeach
                             </td>
-                            <td>Rp {{ number_format((float) $record->total_harga, 2, ',', '.') }}</td>
+                            <td class="number">Rp {{ number_format((float) $record->total_harga, 2, ',', '.') }}</td>
                         </tr>
                     @empty
                         <tr>
