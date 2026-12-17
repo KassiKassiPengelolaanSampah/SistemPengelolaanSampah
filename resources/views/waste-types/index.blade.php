@@ -15,7 +15,7 @@
                         <th>Kategori</th>
                         <th>Nilai jual</th>
                         <th>Status</th>
-                        <th></th>
+                        <th class="actions-column">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>

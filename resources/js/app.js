@@ -1,5 +1,6 @@
 import './landing.js';
 import './workspace.js';
+import { setupCustomerPicker } from './deposit-customer.js';
 
 document.querySelector('[data-print-receipt]')?.addEventListener('click', () => window.print());
 
@@ -13,76 +14,50 @@ const deposit = document.querySelector('[data-deposit-form]');
 if (deposit) {
     const items = deposit.querySelector('[data-items]');
     const bank = deposit.querySelector('[data-bank-select]');
-    const customer = deposit.querySelector('[data-customer-select]');
     const date = deposit.elements.deposited_at;
     const template = items.firstElementChild.cloneNode(true);
     const add = deposit.querySelector('[data-add-item]');
     let prices = {};
     let priceRequest;
-    let selectedItem;
+    const dialog = document.querySelector('[data-type-dialog]');
+    const catalog = [...deposit.querySelector('[data-type-catalog]').children].map(entry => ({
+        ...entry.dataset,
+        name: entry.textContent,
+    }));
 
-    const lookup = deposit.querySelector('[data-find-customer]');
-    const result = deposit.querySelector('[data-customer-result]');
-    const number = deposit.elements.customer_number;
-    const phone = deposit.elements.customer_phone;
+    setupCustomerPicker(deposit, bank);
 
-    function clearLookup() {
-        customer.querySelector('[data-external-customer]')?.remove();
-        result.textContent = '';
-    }
+    function matchType(row) {
+        const category = row.querySelector('[data-category]').value;
+        const input = row.querySelector('[data-type-name]');
+        const id = row.querySelector('[data-type-id]');
+        const hints = row.querySelector('[data-type-hints]');
+        const matches = row.querySelector('[data-matches]');
+        const query = input.value.trim().toLowerCase();
+        const available = catalog.filter(type => type.category === category && (!type.bank || type.bank === bank.value));
+        const exact = available.filter(type => type.name.toLowerCase() === query);
+        const type = exact.find(type => type.id === id.value) ?? (exact.length === 1 ? exact[0] : null);
+        id.value = type?.id ?? '';
+        hints.hidden = !bank.value || !category || !query || Boolean(type);
+        input.setCustomValidity(input.value && !query ? 'Ketik nama jenis sampah.' : '');
+        matches.replaceChildren();
+        if (hints.hidden) return;
 
-    number.addEventListener('input', clearLookup);
-    phone.addEventListener('input', clearLookup);
-    lookup.addEventListener('click', async () => {
-        clearLookup();
-        customer.value = '';
-        if (!number.value.trim() || !phone.value.trim() || !bank.value) {
-            result.textContent = 'Pilih bank penerima dan lengkapi nomor induk serta nomor HP.';
-            return;
+        const choices = exact.length ? exact : available.filter(type => type.name.toLowerCase().includes(query)).slice(0, 4);
+        const message = exact.length || !dialog
+            ? 'Pilih jenis yang sesuai dengan katalog.'
+            : 'Pilih jenis yang tersedia atau daftarkan jenis baru.';
+        input.setCustomValidity(message);
+        if (dialog) row.querySelector('[data-create-type]').hidden = exact.length > 0;
+        matches.textContent = choices.length ? 'Pilih jenis:' : 'Jenis belum terdaftar.';
+        for (const choice of choices) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.dataset.chooseType = choice.id;
+            const sameName = available.some(other => other.id !== choice.id && other.name.toLowerCase() === choice.name.toLowerCase());
+            button.textContent = choice.name + (sameName ? (choice.bank ? ' · Bank ini' : ' · Bersama') : '');
+            matches.append(button);
         }
-        lookup.disabled = true;
-        const data = { number: number.value.trim(), phone: phone.value.trim() };
-        try {
-            const response = await fetch(deposit.dataset.customerUrl, {
-                method: 'POST',
-                headers: {
-                    Accept: 'application/json',
-                    'Content-Type': 'application/json',
-                    'X-CSRF-TOKEN': deposit.elements._token.value,
-                },
-                body: JSON.stringify(data),
-            });
-            if (!response.ok) {
-                result.textContent = response.status === 404 ? 'Nasabah tidak ditemukan.' : 'Pencarian gagal. Coba lagi.';
-                return;
-            }
-            const account = await response.json();
-            if (data.number !== number.value.trim() || data.phone !== phone.value.trim()) return;
-            number.value = account.number;
-            const option = new Option(account.name + ' · ' + account.number, account.id);
-            option.dataset.externalCustomer = 'true';
-            customer.add(option);
-            option.selected = true;
-            result.textContent = 'Terpilih · ' + account.name;
-        } catch {
-            result.textContent = 'Pencarian gagal. Periksa koneksi Anda.';
-        } finally {
-            lookup.disabled = false;
-        }
-    });
-    customer.addEventListener('change', () => {
-        if (!customer.selectedOptions[0]?.dataset.externalCustomer) clearLookup();
-    });
-
-    function updateCustomers() {
-        clearLookup();
-        for (const option of customer.options) {
-            if (option.value) {
-                option.disabled = option.dataset.bank !== bank.value;
-                option.hidden = option.disabled;
-            }
-        }
-        if (customer.selectedOptions[0]?.disabled) customer.value = '';
     }
 
     function renderTotal() {
@@ -91,18 +66,11 @@ if (deposit) {
         let valued = false;
         for (const row of items.children) {
             const category = row.querySelector('[data-category]').value;
-            const select = row.querySelector('[data-type-select]');
-            for (const option of select.options) {
-                if (!option.value) continue;
-                option.disabled = option.hidden = option.dataset.categoryCode !== category ||
-                    Boolean(option.dataset.typeBank && option.dataset.typeBank !== bank.value);
-            }
-            if (select.selectedOptions[0]?.disabled) select.value = '';
-            select.disabled = !category;
-            const type = select.selectedOptions[0];
-            valued ||= type?.dataset.valued === '1';
+            const id = row.querySelector('[data-type-id]').value;
+            const type = catalog.find(type => type.id === id);
+            valued ||= type?.valued === '1';
             const grams = Math.round(Number(row.querySelector('[data-weight]').value) * 1000);
-            const price = type?.dataset.valued === '1' ? prices[type.value] : 0;
+            const price = type?.valued === '1' ? prices[id] : 0;
             const subtotal = Math.round((grams * Math.round(Number(price || 0) * 100)) / 1000);
             row.querySelector('[data-subtotal]').textContent =
                 price === undefined ? 'Harga belum tersedia' : currency.format(subtotal / 100);
@@ -112,14 +80,16 @@ if (deposit) {
             if (category === 'organik' || category === 'residu') {
                 caption.textContent = 'Tanpa nilai jual';
                 output.textContent = category === 'organik' ? 'Organik' : 'Residu ke TPA';
-            } else if (type?.dataset.valued === '1' && price) {
+            } else if (type?.valued === '1' && price) {
                 caption.textContent = currency.format(price) + '/kg';
-            } else if (type?.value && type.dataset.valued !== '1') {
+            } else if (type && type.valued !== '1') {
                 output.textContent = 'Tanpa nilai jual';
             }
             missingPrice ||= price === undefined;
             total += subtotal;
-            row.querySelector('[data-remove-item]').disabled = items.children.length === 1;
+            const remove = row.querySelector('[data-remove-item]');
+            remove.disabled = items.children.length === 1;
+            remove.title = remove.disabled ? 'Setoran harus memiliki minimal satu item' : 'Hapus item ini';
         }
         deposit.querySelector('[data-total]').textContent = missingPrice
             ? 'Periksa harga item'
@@ -158,7 +128,7 @@ if (deposit) {
 
     function reindex() {
         [...items.children].forEach((row, index) => {
-            row.querySelector('[data-type-select]').name = 'items[' + index + '][waste_type_id]';
+            row.querySelector('[data-type-id]').name = 'items[' + index + '][waste_type_id]';
             row.querySelector('[data-weight]').name = 'items[' + index + '][weight_kg]';
         });
     }
@@ -167,8 +137,10 @@ if (deposit) {
         if (items.children.length >= 50) return;
         const row = template.cloneNode(true);
         row.querySelector('[data-category]').value = '';
-        row.querySelector('[data-type-select]').value = '';
+        row.querySelector('[data-type-id]').value = '';
+        row.querySelector('[data-type-name]').value = '';
         row.querySelector('[data-weight]').value = '';
+        matchType(row);
         items.append(row);
         reindex();
         renderTotal();
@@ -177,43 +149,69 @@ if (deposit) {
 
     add.addEventListener('click', addRow);
     items.addEventListener('click', (event) => {
-        if (event.target.matches('[data-remove-item]') && items.children.length > 1) {
-            event.target.closest('[data-item-row]').remove();
+        const row = event.target.closest('[data-item-row]');
+        if (event.target.closest('[data-remove-item]') && items.children.length > 1) {
+            const next = row.nextElementSibling ?? row.previousElementSibling;
+            row.remove();
             reindex();
             renderTotal();
+            next.querySelector('[data-type-name]').focus();
+        }
+        const choice = event.target.closest('[data-choose-type]');
+        if (choice) {
+            const type = catalog.find(type => type.id === choice.dataset.chooseType);
+            row.querySelector('[data-type-name]').value = type.name;
+            row.querySelector('[data-type-id]').value = type.id;
+            matchType(row);
+            renderTotal();
+            row.querySelector('[data-weight]').focus();
         }
     });
-    items.addEventListener('focusin', (event) => {
-        if (event.target.matches('[data-type-select], [data-category]')) {
-            selectedItem = event.target.closest('[data-item-row]').querySelector('[data-type-select]');
+    items.addEventListener('input', event => {
+        if (event.target.matches('[data-type-name], [data-category]')) {
+            matchType(event.target.closest('[data-item-row]'));
         }
+        renderTotal();
     });
-    items.addEventListener('input', renderTotal);
-    items.addEventListener('change', renderTotal);
     bank.addEventListener('change', () => {
-        updateCustomers();
+        for (const row of items.children) matchType(row);
         refreshPrices();
     });
     date.addEventListener('change', refreshPrices);
     window.addEventListener('focus', refreshPrices);
-    updateCustomers();
+    for (const row of items.children) matchType(row);
     refreshPrices();
 
-    const dialog = document.querySelector('[data-type-dialog]');
     if (dialog) {
         const form = dialog.querySelector('form');
         const feedback = dialog.querySelector('[data-type-feedback]');
-        deposit.querySelector('[data-create-type]').addEventListener('click', () => {
-            if (!bank.reportValidity()) return;
+        let selectedRow;
+        items.addEventListener('click', event => {
+            if (!event.target.closest('[data-create-type]') || !bank.reportValidity()) return;
+            selectedRow = event.target.closest('[data-item-row]');
+            form.reset();
+            feedback.textContent = '';
             form.elements.bank_sampah_id.value = bank.value;
+            form.elements.name.value = selectedRow.querySelector('[data-type-name]').value.trim();
+            const category = selectedRow.querySelector('[data-category]').value;
+            form.elements.kategori_id.value = [...form.elements.kategori_id.options]
+                .find(option => option.dataset.code === category).value;
+            form.elements.kategori_id.dispatchEvent(new Event('change'));
             dialog.showModal();
         });
-        dialog.querySelector('[data-close-type]').addEventListener('click', () => dialog.close());
-        form.addEventListener('submit', async (event) => {
+        const cancel = dialog.querySelector('[data-close-type]');
+        cancel.addEventListener('click', () => dialog.close());
+        dialog.addEventListener('cancel', event => {
+            if (cancel.disabled) event.preventDefault();
+        });
+        form.addEventListener('submit', async event => {
             event.preventDefault();
             const submit = form.querySelector('button');
-            submit.disabled = true;
+            submit.disabled = cancel.disabled = true;
             feedback.textContent = '';
+            const category = form.elements.kategori_id.selectedOptions[0].dataset.code;
+            const valued = form.elements.bernilai_jual.value;
+            const row = selectedRow;
             try {
                 const response = await fetch(form.action, {
                     method: 'POST',
@@ -222,37 +220,22 @@ if (deposit) {
                 });
                 const payload = await response.json();
                 if (!response.ok) {
-                    feedback.textContent =
-                        Object.values(payload.errors || {})
-                            .flat()
-                            .join(' ') || 'Jenis belum tersimpan.';
+                    feedback.textContent = Object.values(payload.errors || {}).flat().join(' ') || 'Jenis belum tersimpan.';
                     return;
                 }
-                for (const select of [
-                    ...items.querySelectorAll('[data-type-select]'),
-                    template.querySelector('[data-type-select]'),
-                ]) {
-                    const option = new Option(payload.category + ' · ' + payload.name, payload.id);
-                    option.dataset.typeBank = payload.bank_id;
-                    option.dataset.categoryCode = form.elements.kategori_id.selectedOptions[0].dataset.code;
-                    option.dataset.valued = form.elements.bernilai_jual.value;
-                    select.add(option);
-                }
-                const select = selectedItem?.isConnected
-                    ? selectedItem
-                    : items.lastElementChild.querySelector('[data-type-select]');
-                select.closest('[data-item-row]').querySelector('[data-category]').value =
-                    form.elements.kategori_id.selectedOptions[0].dataset.code;
-                select.value = String(payload.id);
-                form.reset();
-                form.elements.kategori_id.dispatchEvent(new Event('change'));
+                const type = { id: String(payload.id), name: payload.name, category, valued, bank: String(payload.bank_id) };
+                catalog.push(type);
                 dialog.close();
-                select.focus();
+                row.querySelector('[data-category]').value = category;
+                row.querySelector('[data-type-name]').value = type.name;
+                row.querySelector('[data-type-id]').value = type.id;
+                for (const item of items.children) matchType(item);
                 renderTotal();
+                row.querySelector('[data-weight]').focus();
             } catch {
                 feedback.textContent = 'Permintaan gagal. Coba lagi.';
             } finally {
-                submit.disabled = false;
+                submit.disabled = cancel.disabled = false;
             }
         });
     }

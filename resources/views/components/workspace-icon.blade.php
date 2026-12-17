@@ -2,6 +2,15 @@
 <svg {{ $attributes }} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.55"
     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
     @switch($name)
+        @case('search')
+            <circle cx="10" cy="10" r="6.5" />
+            <path d="m15 15 5.5 5.5" />
+        @break
+
+        @case('trash')
+            <path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7" />
+        @break
+
         @case('dashboard')
             <rect x="3" y="3" width="7" height="7" rx="1.5" />
             <rect x="14" y="3" width="7" height="7" rx="1.5" />

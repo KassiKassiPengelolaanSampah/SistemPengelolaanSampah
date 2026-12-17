@@ -26,10 +26,10 @@
                 ['Nasabah', 'customers.index', 'customers.*', 'people'],
                 ['Setoran', 'deposits.index', 'deposits.*', 'box'],
                 ['Rekap bulanan', 'reports.index', 'reports.*', 'report'],
-                ['Buku B · Rekap anorganik', 'book-b.index', 'book-b.*', 'book'],
+                ['Buku rekap anorganik', 'book-b.index', 'book-b.*', 'book'],
             ];
             if ($workspaceUser->role === 'pengelola') {
-                $workspaceMenu[] = ['Buku D · Tabungan', 'savings.index', 'savings.*', 'wallet'];
+                $workspaceMenu[] = ['Buku tabungan', 'savings.index', 'savings.*', 'wallet'];
             }
             $workspaceMenu[] = ['Residu ke TPA', 'processing.index', 'processing.*', 'truck'];
             if ($workspaceUser->isResident()) {

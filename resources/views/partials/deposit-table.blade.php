@@ -8,7 +8,7 @@
                 <th>Pembayaran</th>
                 <th class="number">Diterima (kg)</th>
                 <th class="number">Nilai sampah</th>
-                <th></th>
+                <th class="actions-column">Aksi</th>
             </tr>
         </thead>
         <tbody>
