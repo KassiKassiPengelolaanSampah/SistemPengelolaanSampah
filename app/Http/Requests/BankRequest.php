@@ -9,7 +9,7 @@ class BankRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->isSystemAdmin();
+        return $this->route('bank') ? $this->user()->can('update', $this->route('bank')) : $this->user()->isSystemAdmin();
     }
 
     public function rules(): array

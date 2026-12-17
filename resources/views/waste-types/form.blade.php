@@ -10,11 +10,18 @@
         @if ($type->exists)
             @method('put')
         @endif
+        @unless($type->exists)
+            <label>Bank sampah<select name="bank_sampah_id" required>
+                @foreach ($banks as $bank)
+                    <option value="{{ $bank->id }}" @selected(old('bank_sampah_id') == $bank->id)>{{ $bank->name }}</option>
+                @endforeach
+            </select></label>
+        @endunless
         <label>Nama jenis <input name="name" value="{{ old('name', $type->name) }}" maxlength="100"
                 required></label>
         <label>Kategori <select name="kategori_id" required>
                 @foreach ($categories as $category)
-                    <option value="{{ $category->id }}" @selected(old('kategori_id', $type->kategori_id) == $category->id)>{{ $category->nama_kategori }}
+                    <option data-code="{{ $category->kode }}" value="{{ $category->id }}" @selected(old('kategori_id', $type->kategori_id) == $category->id)>{{ $category->nama_kategori }}
                     </option>
                 @endforeach
             </select></label>

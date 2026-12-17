@@ -2,26 +2,66 @@
 @section('title', 'Buku D')
 @section('content')
     <div class="page-heading">
-        <h1>Buku D · Tabungan</h1>
+        <div><span class="eyebrow">Buku D</span><h1>{{ auth()->user()->isResident() ? 'Tabungan saya' : 'Tabungan nasabah' }}</h1>
+        <p class="muted">Saldo terpisah di tiap bank. Pencairan dilakukan langsung di bank penerima setoran.</p></div>
     </div>
     <form class="filter-bar" method="get">
-        <label>Nasabah <select name="customer_id">
-                <option value="">Semua nasabah dalam akses</option>
+        @unless(auth()->user()->isResident())
+            <label>Nasabah<select name="customer_id">
+                <option value="">Semua nasabah</option>
                 @foreach ($customers as $customer)
-                    <option value="{{ $customer->id }}" @selected(request('customer_id') == $customer->id)>{{ $customer->name }} ·
-                        {{ $customer->bank->name }}</option>
+                    <option value="{{ $customer->id }}" @selected(request('customer_id') == $customer->id)>{{ $customer->name }} · {{ $customer->no_induk }}</option>
                 @endforeach
-            </select></label><button class="button">Tampilkan</button>
+            </select></label>
+        @endunless
+        <label>Bank penerima<select name="bank_id">
+            <option value="">Semua bank</option>
+            @foreach ($banks as $bank)
+                <option value="{{ $bank->id }}" @selected(request('bank_id') == $bank->id)>{{ $bank->name }}</option>
+            @endforeach
+        </select></label><button class="button">Tampilkan</button>
     </form>
+    <div class="account-grid">
+        @foreach ($accounts as $account)
+            @php($owner = $customers[$account->nasabah_id])
+            <article class="panel form-stack">
+                <div><p class="eyebrow">{{ $banks[$account->bank_sampah_id]->name }}</p>
+                    <h2>{{ $owner->name }}</h2><small>{{ $owner->no_induk }}</small></div>
+                <div>Saldo tersedia<strong class="balance">Rp {{ number_format((float) $account->saldo, 2, ',', '.') }}</strong></div>
+                <a class="button button-secondary" href="{{ route('savings.pdf', ['bank_id' => $account->bank_sampah_id, 'customer_id' => $owner->id]) }}">Unduh buku PDF ↓</a>
+                @if(auth()->user()->isResident() && $account->saldo > 0)
+                    <details>
+                        <summary>Cara mencairkan saldo</summary>
+                        <p>Tunjukkan nomor induk {{ $owner->no_induk }} kepada pengelola {{ $banks[$account->bank_sampah_id]->name }} dan sebutkan jumlah yang ingin dicairkan.</p>
+                        <p class="muted">{{ $banks[$account->bank_sampah_id]->address }}</p>
+                    </details>
+                @endif
+                @if(auth()->user()->role === 'pengelola' && $account->saldo > 0)
+                    <details><summary>Catat pencairan</summary>
+                        <form class="form-stack" action="{{ route('savings.withdraw') }}" method="post">
+                            @csrf
+                            <input type="hidden" name="bank_id" value="{{ $account->bank_sampah_id }}">
+                            <input type="hidden" name="customer_id" value="{{ $owner->id }}">
+                            <input type="hidden" name="request_key" value="{{ Illuminate\Support\Str::uuid() }}">
+                            <label>Jumlah yang diserahkan (Rp)<input type="number" name="amount" min="0.01" step="0.01" max="{{ $account->saldo }}" required></label>
+                            <button class="button">Konfirmasi pencairan</button>
+                        </form>
+                    </details>
+                @endif
+            </article>
+        @endforeach
+    </div>
+    {{ $accounts->links() }}
     <section class="panel">
+        <h2>Riwayat mutasi</h2>
         <div class="table-wrap">
             <table>
                 <thead>
                     <tr>
-                        <th>Tanggal setoran</th>
+                        <th>Tanggal</th>
                         <th>Nasabah / bank</th>
-                        <th>Detail setoran</th>
-                        <th class="number">Kredit</th>
+                        <th>Transaksi</th>
+                        <th class="number">Masuk</th><th class="number">Keluar</th>
                         <th class="number">Saldo setelah pencatatan</th>
                     </tr>
                 </thead>
@@ -29,7 +69,7 @@
                     @forelse ($entries as $entry)
                         <tr>
                             <td>{{ $entry->tanggal->format('d/m/Y') }}</td>
-                            <td>{{ $entry->nama }}<small>{{ $entry->nama_bank_sampah }}</small></td>
+                            <td>{{ $customers[$entry->nasabah_id]->name }}<small>{{ $banks[$entry->bank_sampah_id]->name }}</small></td>
                             <td>
                                 @if ($deposit = $deposits->get($entry->setoran_id))
                                     <a class="text-link" href="{{ route('deposits.show', $deposit) }}">Setoran
@@ -38,18 +78,21 @@
                                         <div>{{ $item->item_name }} ·
                                             {{ number_format((float) $item->weight_kg, 3, ',', '.') }} kg</div>
                                     @endforeach
+                                @else
+                                    {{ ucfirst($entry->jenis_mutasi) }}
                                 @endif
                             </td>
                             <td class="number">Rp {{ number_format((float) $entry->kredit, 2, ',', '.') }}</td>
+                            <td class="number">Rp {{ number_format((float) $entry->debit, 2, ',', '.') }}</td>
                             <td class="number">Rp {{ number_format((float) $entry->saldo, 2, ',', '.') }}</td>
                         </tr>
                     @empty <tr>
-                            <td colspan="5" class="empty">Belum ada mutasi tabungan.</td>
+                            <td colspan="6" class="empty">Belum ada mutasi tabungan.</td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>{{ $entries->links() }}
     </section>
-    <p class="notice">Tabungan dicatat di bank pendaftaran nasabah. Urutan saldo mengikuti waktu pencatatan.</p>
+    <p class="notice">Urutan saldo mengikuti waktu pencatatan.</p>
 @endsection

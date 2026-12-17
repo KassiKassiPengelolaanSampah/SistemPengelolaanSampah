@@ -22,6 +22,12 @@ if (landing) {
     }
 
     function updateCarousel() {
+        if (!cards.length) {
+            previous.disabled = next.disabled = true;
+            count.textContent = '00 / 00';
+            progress.style.width = '0%';
+            return;
+        }
         const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 2;
         const index =
             atEnd && track.scrollWidth > track.clientWidth ? cards.length - 1 : Math.max(0, activeCard());

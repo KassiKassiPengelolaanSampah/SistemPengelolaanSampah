@@ -2,7 +2,7 @@
 @section('title', 'Data bank')
 @section('content')
     <div class="page-heading">
-        <div><span class="eyebrow">DATA MASTER</span>
+        <div><span class="eyebrow">TITIK LAYANAN</span>
             <h1>{{ $bank->exists ? 'Ubah bank sampah' : 'Tambah bank sampah' }}</h1>
         </div>
     </div>

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\LoginRequest;
+use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,8 +21,10 @@ class AuthController extends Controller
 
     public function store(LoginRequest $request): RedirectResponse|JsonResponse
     {
-        if (! Auth::attempt($request->validated())) {
-            throw ValidationException::withMessages(['email' => 'Email atau kata sandi tidak sesuai.']);
+        $login = $request->validated('email');
+        $credentials = str_contains($login, '@') ? ['email' => $login] : ['no_hp' => User::normalizePhone($login), 'role' => 'masyarakat'];
+        if (! Auth::attempt($credentials + ['password' => $request->validated('password')])) {
+            throw ValidationException::withMessages(['email' => 'Identitas atau kata sandi tidak sesuai.']);
         }
         $request->session()->regenerate();
 

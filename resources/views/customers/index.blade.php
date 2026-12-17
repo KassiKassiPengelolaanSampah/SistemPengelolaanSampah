@@ -36,7 +36,7 @@
                             <td>{{ $customer->phone ?: '—' }}</td>
                             <td>
                                 @can('update', $customer)
-                                    <a class="text-link" href="{{ route('customers.edit', $customer) }}">Ubah →</a>
+                                    <a class="text-link" href="{{ route('customers.edit', $customer) }}">{{ $customer->user_id ? 'Ubah' : 'Aktifkan akun' }} →</a>
                                 @endcan
                             </td>
                     </tr>@empty<tr>

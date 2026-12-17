@@ -5,6 +5,7 @@
                 <th>Setoran / tanggal</th>
                 <th>Nasabah</th>
                 <th>Bank penerima</th>
+                <th>Pembayaran</th>
                 <th class="number">Diterima (kg)</th>
                 <th class="number">Nilai sampah</th>
                 <th></th>
@@ -17,11 +18,12 @@
                     </td>
                     <td>{{ $deposit->customer->name }}</td>
                     <td>{{ $deposit->bank->name }}</td>
+                    <td>{{ $deposit->metode_pembayaran ? ucfirst($deposit->metode_pembayaran) : '—' }}</td>
                     <td class="number">{{ number_format((float) $deposit->total_weight, 3, ',', '.') }}</td>
                     <td class="number">Rp {{ number_format((float) $deposit->total_amount, 2, ',', '.') }}</td>
                     <td><a class="text-link" href="{{ route('deposits.show', $deposit) }}">Detail →</a></td>
             </tr>@empty<tr>
-                    <td colspan="6" class="empty">Belum ada setoran untuk ditampilkan.</td>
+                    <td colspan="7" class="empty">Belum ada setoran untuk ditampilkan.</td>
                 </tr>
             @endforelse
         </tbody>

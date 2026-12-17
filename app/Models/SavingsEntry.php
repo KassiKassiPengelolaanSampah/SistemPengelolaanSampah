@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-#[Fillable(['bank_sampah_id', 'nasabah_id', 'setoran_id', 'tanggal', 'jenis_mutasi', 'debit', 'kredit', 'saldo', 'status', 'dikonfirmasi_oleh', 'dikonfirmasi_pada', 'keterangan'])]
+#[Fillable(['request_key', 'bank_sampah_id', 'nasabah_id', 'setoran_id', 'tanggal', 'jenis_mutasi', 'debit', 'kredit', 'saldo', 'status', 'dikonfirmasi_oleh', 'dikonfirmasi_pada', 'keterangan'])]
 class SavingsEntry extends Model
 {
     use HasFactory;

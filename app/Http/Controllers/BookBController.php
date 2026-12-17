@@ -20,7 +20,7 @@ class BookBController extends Controller
             'month' => $month,
             'rows' => $book->query($request->user(), $month, $data['bank_id'] ?? null, $data['type_id'] ?? null)->paginate(30)->withQueryString(),
             'banks' => Bank::query()->accessibleTo($request->user())->orderBy('nomor_induk')->get(),
-            'types' => WasteType::whereHas('wasteCategory', fn ($query) => $query->whereIn('kode', WasteType::INORGANIC))->orderBy('nama_jenis')->get(),
+            'types' => WasteType::availableTo($request->user())->whereHas('wasteCategory', fn ($query) => $query->whereIn('kode', WasteType::INORGANIC))->orderBy('nama_jenis')->get(),
         ]);
     }
 

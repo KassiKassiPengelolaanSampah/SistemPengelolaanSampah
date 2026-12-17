@@ -59,6 +59,10 @@ class Deposit extends Model
 
     public function scopeAccessibleTo(Builder $query, User $user): Builder
     {
+        if ($user->isResident()) {
+            return $query->where('nasabah_id', $user->customer?->id ?? 0);
+        }
+
         return $query->whereIn('bank_sampah_id', Bank::query()->accessibleTo($user)->select('bank_sampah.id'));
     }
 }

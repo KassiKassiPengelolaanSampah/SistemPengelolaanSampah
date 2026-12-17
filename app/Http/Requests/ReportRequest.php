@@ -9,7 +9,7 @@ class ReportRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return ! $this->filled('bank_id') || Bank::query()->accessibleTo($this->user())->whereKey($this->input('bank_id'))->exists();
+        return ! $this->filled('bank_id') || Bank::query()->receivingFor($this->user())->whereKey($this->input('bank_id'))->exists();
     }
 
     public function rules(): array

@@ -11,6 +11,13 @@ use Illuminate\View\View;
 
 class BankController extends Controller
 {
+    public function locations(): View
+    {
+        return view('welcome', [
+            'bankSampah' => Bank::orderBy('nomor_induk')->get(['nama_bank_sampah', 'alamat', 'rw']),
+        ]);
+    }
+
     public function index(Request $request): View
     {
         return view('banks.index', ['banks' => Bank::query()->accessibleTo($request->user())->with('managers')->withCount('customers')->orderBy('nomor_induk')->get()]);

@@ -24,7 +24,7 @@ class EffectiveWastePrice
         return DB::transaction(function () use ($bank, $type, $start, $price): WastePrice {
             Bank::query()->lockForUpdate()->findOrFail($bank->id);
             $type = WasteType::query()->lockForUpdate()->findOrFail($type->id);
-            if (! $type->bernilai_jual || ! $type->is_active) {
+            if (! $type->usableAt($bank->id) || ! $type->bernilai_jual || ! $type->is_active) {
                 throw ValidationException::withMessages(['jenis_sampah_id' => 'Pilih jenis aktif yang bernilai jual.']);
             }
             $prices = WastePrice::query()->where('bank_sampah_id', $bank->id)->where('jenis_sampah_id', $type->id);

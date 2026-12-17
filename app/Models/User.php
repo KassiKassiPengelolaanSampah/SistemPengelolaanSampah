@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
@@ -27,6 +28,21 @@ class User extends Authenticatable
     public function banks(): BelongsToMany
     {
         return $this->belongsToMany(Bank::class, 'bank_sampah_user', 'user_id', 'bank_sampah_id')->withTimestamps();
+    }
+
+    public function customer(): HasOne
+    {
+        return $this->hasOne(Customer::class);
+    }
+
+    public function isResident(): bool
+    {
+        return $this->role === 'masyarakat';
+    }
+
+    public static function normalizePhone(string $phone): string
+    {
+        return preg_replace('/^([+]62|62)/', '0', trim($phone));
     }
 
     public function isKelurahan(): bool

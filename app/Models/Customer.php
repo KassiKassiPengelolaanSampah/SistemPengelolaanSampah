@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['bank_id', 'name', 'address', 'phone', 'rt', 'rw', 'no_induk', 'jumlah_anggota_kk', 'bank_sampah_id', 'nama'])]
+#[Fillable(['no_kk', 'bank_id', 'name', 'address', 'phone', 'rt', 'rw', 'no_induk', 'jumlah_anggota_kk', 'bank_sampah_id', 'nama'])]
 class Customer extends Model
 {
     use HasFactory, MapsWasteAttributes;

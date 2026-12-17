@@ -10,16 +10,6 @@
 
 <body class="kk-landing" data-kk-landing>
     @php
-        $bankSampah = [
-            ['nama' => 'Bank Sampah 01', 'alamat' => 'Alamat Bank Sampah 01', 'jam' => 'Jam layanan'],
-            ['nama' => 'Bank Sampah 02', 'alamat' => 'Alamat Bank Sampah 02', 'jam' => 'Jam layanan'],
-            ['nama' => 'Bank Sampah 03', 'alamat' => 'Alamat Bank Sampah 03', 'jam' => 'Jam layanan'],
-            ['nama' => 'Bank Sampah 04', 'alamat' => 'Alamat Bank Sampah 04', 'jam' => 'Jam layanan'],
-            ['nama' => 'Bank Sampah 05', 'alamat' => 'Alamat Bank Sampah 05', 'jam' => 'Jam layanan'],
-            ['nama' => 'Bank Sampah 06', 'alamat' => 'Alamat Bank Sampah 06', 'jam' => 'Jam layanan'],
-            ['nama' => 'Bank Sampah 07', 'alamat' => 'Alamat Bank Sampah 07', 'jam' => 'Jam layanan'],
-            ['nama' => 'Bank Sampah 08', 'alamat' => 'Alamat Bank Sampah 08', 'jam' => 'Jam layanan'],
-        ];
         $kategori = [
             'plastik' => [
                 'Plastik',
@@ -49,7 +39,7 @@
         $langkah = [
             ['Pilih bank sampah', 'Temukan titik layanan terdekat dari tempat tinggalmu.'],
             ['Hubungi pengelola', 'Tanyakan jadwal layanan dan ketentuan pendaftaran.'],
-            ['Daftar sebagai nasabah', 'Datang ke bank yang dipilih dan lengkapi data pendaftaran.'],
+            ['Daftar sebagai nasabah', 'Bawa nomor KK dan nomor HP ke bank pilihanmu. Pengelola akan membuatkan akun untuk melihat saldo dan setoran.'],
         ];
         $ruangKelola = route(auth()->check() ? 'dashboard' : 'login');
         $heroPhoto = asset('images/kassi-volunteer.webp');
@@ -95,7 +85,7 @@
 
             <div class="kk-hero-note">
                 <div class="kk-hero-figures">
-                    <div><strong>08</strong><span>Titik layanan</span></div>
+                    <div><strong>{{ str_pad($bankSampah->count(), 2, '0', STR_PAD_LEFT) }}</strong><span>Titik layanan</span></div>
                     <div><strong>04</strong><span>Kategori pilah</span></div>
                 </div>
                 <p>Pisahkan sampah dari rumah, temukan titik layanan, dan mulai menyetor di lingkunganmu.</p>
@@ -115,7 +105,7 @@
                     <span class="kk-kicker"><i></i> INFORMASI LAYANAN</span>
                     <h2 id="judul-lokasi">Temukan bank<br>sampah terdekat.</h2>
                 </div>
-                <p>Lihat alamat dan jam layanan delapan titik Bank Sampah di Kelurahan Kassi-Kassi.</p>
+                <p>Daftar langsung di satu bank sampah. Setelah terdaftar, kamu bisa menyetor sampah terpilah di semua titik Kassi-Kassi.</p>
             </div>
             <div class="kk-locations-layout">
                 <figure class="kk-location-photo">
@@ -128,7 +118,7 @@
                     <div class="kk-carousel-head">
                         <div>
                             <h3>Daftar lokasi</h3>
-                            <p>Alamat dan jam layanan masih berupa data contoh.</p>
+                            <p>{{ $bankSampah->isEmpty() ? 'Lokasi belum tersedia.' : 'Bawa nomor induk saat menyetor di titik lain.' }}</p>
                         </div>
                         <div class="kk-carousel-controls">
                             <button type="button" data-kk-prev aria-label="Lokasi sebelumnya"
@@ -142,15 +132,15 @@
                         @foreach ($bankSampah as $index => $bank)
                             <article class="kk-location-card">
                                 <span>TITIK {{ str_pad($index + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                                <h4>{{ $bank['nama'] }}</h4>
+                                <h4>{{ $bank->name }}</h4>
                                 <dl>
                                     <div>
                                         <dt>Alamat</dt>
-                                        <dd>{{ $bank['alamat'] }}</dd>
+                                        <dd>{{ $bank->address ?: 'Belum tersedia' }}</dd>
                                     </div>
                                     <div>
-                                        <dt>Jam layanan</dt>
-                                        <dd>{{ $bank['jam'] }}</dd>
+                                        <dt>RW</dt>
+                                        <dd>{{ $bank->rw ?: '—' }}</dd>
                                     </div>
                                 </dl>
                             </article>

@@ -15,9 +15,7 @@
                         <th>Kategori</th>
                         <th>Nilai jual</th>
                         <th>Status</th>
-                        @can('manage-master')
-                            <th></th>
-                        @endcan
+                        <th></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -27,9 +25,13 @@
                             <td>{{ $type->wasteCategory->nama_kategori }}</td>
                             <td>{{ $type->bernilai_jual ? 'Ya' : 'Tidak' }}</td>
                             <td>{{ $type->is_active ? 'Aktif' : 'Nonaktif' }}</td>
-                            @can('manage-master')
-                                <td><a href="{{ route('waste-types.edit', $type) }}" class="text-link">Ubah</a></td>
-                            @endcan
+                            <td>
+                                @can('edit-type', $type)
+                                    <a href="{{ route('waste-types.edit', $type) }}" class="text-link">Ubah</a>
+                                @else
+                                    <small>Jenis bersama</small>
+                                @endcan
+                            </td>
                         </tr>
                     @endforeach
                 </tbody>
