@@ -9,6 +9,10 @@ class DepositPolicy
 {
     public function view(User $user, Deposit $deposit): bool
     {
+        if ($user->isResident()) {
+            return $user->customer?->id === $deposit->nasabah_id;
+        }
+
         return $user->canAccessBank($deposit->bank_id);
     }
 

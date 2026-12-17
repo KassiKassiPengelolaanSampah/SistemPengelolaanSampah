@@ -7,6 +7,7 @@ use App\Models\Bank;
 use App\Models\Customer;
 use App\Models\Deposit;
 use App\Services\MonthlyReport;
+use Carbon\CarbonImmutable;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -15,14 +16,18 @@ class DashboardController extends Controller
     {
         $user = $request->user();
         $month = $request->validated('month') ?? now()->format('Y-m');
-        $rows = $report->rows($user, $month);
+        $bankId = $request->integer('bank_id') ?: null;
+        $rows = $report->rows($user, $month, $bankId);
 
         return view('dashboard', [
             'month' => $month,
+            'customerCount' => $user->isResident() ? null : Customer::query()->accessibleTo($user)
+                ->whereIn('bank_sampah_id', $rows->pluck('bank.id'))->count(),
             'rows' => $rows,
-            'bankCount' => Bank::query()->accessibleTo($user)->count(),
-            'customerCount' => Customer::query()->accessibleTo($user)->count(),
-            'recentDeposits' => Deposit::query()->accessibleTo($user)->with(['bank', 'customer'])->latest('tanggal')->latest('id')->limit(5)->get(),
+            'banks' => Bank::query()->receivingFor($user)->orderBy('nomor_induk')->get(),
+            'recentDeposits' => Deposit::query()->accessibleTo($user)->with(['bank', 'customer'])
+                ->whereIn('bank_sampah_id', $rows->pluck('bank.id'))->where('tanggal', '>=', $month.'-01')
+                ->where('tanggal', '<', CarbonImmutable::createFromFormat('!Y-m', $month)->addMonth())->latest('tanggal')->latest('id')->limit(5)->get(),
         ]);
     }
 }

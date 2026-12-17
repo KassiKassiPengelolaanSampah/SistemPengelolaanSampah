@@ -5,11 +5,13 @@
         <div><span class="eyebrow">DAMPAK YANG TERUKUR</span>
             <h1>Rekap bulanan</h1>
             <p class="muted">
-                {{ auth()->user()->isKelurahan() ? 'Rekap lintas bank untuk Kelurahan Kassi-Kassi.' : 'Rekap bank sampah dalam penugasan Anda.' }}
+                {{ auth()->user()->isResident() ? 'Setoran Anda di setiap bank penerima.' : 'Penerimaan, pembayaran dan hasil pengolahan per bank.' }}
             </p>
-        </div><a class="button button-secondary"
+        </div><div class="actions">
+        <a class="button" href="{{ route('reports.excel', ['month' => $month, 'bank_id' => request('bank_id')]) }}">Unduh Excel ↓</a>
+        <a class="button button-secondary"
             href="{{ route('reports.export', ['month' => $month, 'bank_id' => request('bank_id')]) }}">Unduh CSV
-            ↓</a>
+            ↓</a></div>
     </div>
     <form class="filter-bar" method="get"><label>Periode<input type="month" name="month"
                 value="{{ $month }}" required></label><label>Bank penerima<select name="bank_id">
@@ -23,5 +25,5 @@
             <h2>Penerimaan sampah · {{ $month }}</h2><span class="badge">{{ $rows->count() }} bank</span>
         </div>@include('partials.report-table')
     </section>
-    <div class="notice">Penerimaan mengikuti tanggal setoran. Pengangkutan mengikuti tanggal angkut.</div>
+    <div class="notice">Nilai setoran mengikuti tanggal penerimaan. Pencairan dihitung terpisah pada tanggal pembayaran saldo.</div>
 @endsection

@@ -23,7 +23,7 @@
     </div>
     <section class="panel">
         <div class="section-heading">
-            <h2>Rincian timbangan</h2><span class="badge">{{ $deposit->items->count() }} item</span>
+            <h2>Rincian timbangan</h2><span class="badge">{{ $deposit->allItems()->count() }} item</span>
         </div>
         <div class="table-wrap">
             <table>
@@ -37,14 +37,17 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @foreach ($deposit->items as $item)
+                    @foreach ($deposit->allItems() as $item)
                         <tr>
                             <td>{{ $item->item_name }}</td>
-                            <td>{{ ucfirst($item->category) }}</td>
+                            <td>{{ ucfirst(str_replace('_', '', $item->category)) }}</td>
                             <td class="number">{{ number_format((float) $item->weight_kg, 3, ',', '.') }}</td>
-                            <td class="number">Rp {{ number_format((float) $item->price_per_kg, 2, ',', '.') }}
-                            </td>
-                            <td class="number">Rp {{ number_format((float) $item->subtotal, 2, ',', '.') }}</td>
+                            @if($item->price_per_kg !== null)
+                                <td class="number">Rp {{ number_format((float) $item->price_per_kg, 2, ',', '.') }}</td>
+                                <td class="number">Rp {{ number_format((float) $item->subtotal, 2, ',', '.') }}</td>
+                            @else
+                                <td colspan="2" class="number">Tanpa nilai jual</td>
+                            @endif
                         </tr>
                     @endforeach
                 </tbody>

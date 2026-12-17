@@ -1,42 +1,41 @@
+@php
+    $weights = ['organik' => 'Organik', 'plastik' => 'Plastik', 'non_plastik' => 'Nonplastik', 'residu' => 'Residu', 'weight' => 'Total'];
+    if (!auth()->user()->isResident()) {
+        $weights += ['disposed' => 'Ke TPA', 'compost' => 'Hasil kompos'];
+    }
+    $money = ['cash' => 'Tunai', 'saved' => 'Ditabung', 'amount' => 'Nilai setoran', 'withdrawn' => 'Pencairan'];
+@endphp
 <div class="table-wrap">
     <table>
-        <thead>
-            <tr>
-                <th>Bank penerima</th>
-                <th>Setoran</th>
-                <th class="number">Organik (kg)</th>
-                <th class="number">Anorganik (kg)</th>
-                <th class="number">Residu (kg)</th>
-                <th class="number">Diterima (kg)</th>
-                <th class="number">Diangkut (kg)</th>
-                <th class="number">Nilai sampah</th>
-            </tr>
-        </thead>
+        <thead><tr>
+            <th>Bank penerima</th><th>Setoran</th>
+            @foreach ($weights as $label)<th class="number">{{ $label }} (kg)</th>@endforeach
+            @foreach ($money as $label)<th class="number">{{ $label }}</th>@endforeach
+        </tr></thead>
         <tbody>
-            @forelse($rows as $row)
+            @forelse ($rows as $row)
                 <tr>
                     <td><strong>{{ $row['bank']->name }}</strong><small>{{ $row['bank']->code }}</small></td>
                     <td>{{ $row['count'] }}</td>
-                    @foreach (['organik', 'anorganik', 'residu', 'weight', 'transported'] as $field)
-                        <td class="number">{{ number_format((float) $row[$field], 3, ',', '.') }}</td>
+                    @foreach ($weights as $key => $label)
+                        <td class="number">{{ number_format((float) $row[$key], 3, ',', '.') }}</td>
                     @endforeach
-                    <td class="number">
-                        Rp {{ number_format((float) $row['amount'], 2, ',', '.') }}</td>
-            </tr>@empty<tr>
-                    <td colspan="8" class="empty">Belum ada bank yang ditugaskan. Hubungi Kelurahan untuk
-                        penugasan.</td>
+                    @foreach ($money as $key => $label)
+                        <td class="number">Rp {{ number_format((float) $row[$key], 2, ',', '.') }}</td>
+                    @endforeach
                 </tr>
+            @empty
+                <tr><td colspan="{{ 2 + count($weights) + count($money) }}" class="empty">Belum ada data bank penerima.</td></tr>
             @endforelse
         </tbody>
-        <tfoot>
-            <tr>
-                <th>Total</th>
-                <th>{{ $rows->sum('count') }}</th>
-                @foreach (['organik', 'anorganik', 'residu', 'weight', 'transported'] as $field)
-                    <th class="number">{{ number_format($rows->sum($field), 3, ',', '.') }}</th>
-                @endforeach
-                <th class="number">Rp {{ number_format($rows->sum('amount'), 2, ',', '.') }}</th>
-            </tr>
-        </tfoot>
+        <tfoot><tr>
+            <th>Total</th><th>{{ $rows->sum('count') }}</th>
+            @foreach ($weights as $key => $label)
+                <th class="number">{{ number_format($rows->sum($key), 3, ',', '.') }}</th>
+            @endforeach
+            @foreach ($money as $key => $label)
+                <th class="number">Rp {{ number_format($rows->sum($key), 2, ',', '.') }}</th>
+            @endforeach
+        </tr></tfoot>
     </table>
 </div>

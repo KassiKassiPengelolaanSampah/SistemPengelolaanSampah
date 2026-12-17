@@ -18,7 +18,7 @@ class WastePriceController extends Controller
     {
         Gate::authorize('manage-catalog');
         $banks = Bank::query()->accessibleTo($request->user())->orderBy('nomor_induk')->get();
-        $types = WasteType::with('wasteCategory')->where('is_active', true)->where('bernilai_jual', true)->orderBy('nama_jenis')->get();
+        $types = WasteType::availableTo($request->user())->with('wasteCategory')->where('is_active', true)->where('bernilai_jual', true)->orderBy('nama_jenis')->get();
         $prices = WastePrice::query()->whereIn('harga_sampah.bank_sampah_id', $banks->modelKeys())
             ->join('jenis_sampah', 'jenis_sampah.id', '=', 'harga_sampah.jenis_sampah_id')
             ->join('bank_sampah', 'bank_sampah.id', '=', 'harga_sampah.bank_sampah_id')

@@ -19,6 +19,6 @@ class BankPolicy
 
     public function update(User $user, Bank $bank): bool
     {
-        return $user->isSystemAdmin();
+        return $user->isSystemAdmin() || ($user->role === 'pengelola' && $user->canAccessBank($bank->id));
     }
 }

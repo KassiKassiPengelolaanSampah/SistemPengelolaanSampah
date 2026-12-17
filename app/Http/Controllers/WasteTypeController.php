@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\WasteTypeRequest;
 use App\Http\Resources\WasteTypeResource;
+use App\Models\Bank;
 use App\Models\WasteCategory;
 use App\Models\WasteType;
 use Illuminate\Http\JsonResponse;
@@ -19,7 +20,7 @@ class WasteTypeController extends Controller
     {
         Gate::authorize('manage-catalog');
 
-        $types = WasteType::with('wasteCategory')->orderBy('kategori_id')->orderBy('nama_jenis')->paginate(30);
+        $types = WasteType::availableTo($request->user())->with('wasteCategory')->orderBy('kategori_id')->orderBy('nama_jenis')->paginate(30);
 
         return $request->is('api/*') ? WasteTypeResource::collection($types) : view('waste-types.index', compact('types'));
     }
@@ -27,6 +28,8 @@ class WasteTypeController extends Controller
     public function show(WasteType $wasteType): WasteTypeResource
     {
         Gate::authorize('manage-catalog');
+
+        abort_unless(WasteType::availableTo(request()->user())->whereKey($wasteType->id)->exists(), 403);
 
         return new WasteTypeResource($wasteType);
     }
@@ -45,7 +48,7 @@ class WasteTypeController extends Controller
             return (new WasteTypeResource($type->refresh()))->response()->setStatusCode(201);
         }
         if ($request->expectsJson()) {
-            return response()->json(['id' => $type->id, 'name' => $type->name, 'category' => $type->wasteCategory->nama_kategori, 'active' => $type->is_active], 201);
+            return response()->json(['id' => $type->id, 'name' => $type->name, 'category' => $type->wasteCategory->nama_kategori, 'bank_id' => $type->bank_sampah_id, 'active' => $type->is_active], 201);
         }
 
         return to_route('waste-types.index')->with('status', 'Jenis sampah ditambahkan.');
@@ -53,7 +56,7 @@ class WasteTypeController extends Controller
 
     public function edit(WasteType $wasteType): View
     {
-        Gate::authorize('manage-master');
+        Gate::authorize('edit-type', $wasteType);
 
         return $this->form($wasteType);
     }
@@ -71,6 +74,6 @@ class WasteTypeController extends Controller
 
     private function form(WasteType $type): View
     {
-        return view('waste-types.form', ['type' => $type, 'categories' => WasteCategory::orderBy('id')->get()]);
+        return view('waste-types.form', ['type' => $type, 'banks' => Bank::query()->accessibleTo(request()->user())->get(), 'categories' => WasteCategory::orderBy('id')->get()]);
     }
 }

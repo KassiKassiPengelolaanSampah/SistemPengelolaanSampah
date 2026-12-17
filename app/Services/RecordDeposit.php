@@ -40,9 +40,12 @@ class RecordDeposit
                 }
             }
 
-            $customer = Customer::query()->where('bank_sampah_id', $bank->id)->lockForUpdate()->find($data['customer_id']);
-            if (! $customer) {
-                throw ValidationException::withMessages(['customer_id' => 'Nasabah harus terdaftar di bank penerima.']);
+            $customer = Customer::query()->lockForUpdate()->find($data['customer_id']);
+            if (! $customer || ($customer->bank_id !== $bank->id && (
+                ! hash_equals($customer->no_induk, $data['customer_number'] ?? '')
+                || ! $customer->phone || $customer->phone !== User::normalizePhone($data['customer_phone'] ?? '')
+            ))) {
+                throw ValidationException::withMessages(['customer_id' => 'Periksa nomor induk nasabah lintas bank.']);
             }
 
             $types = WasteType::with('wasteCategory')->whereIn('id', array_column($data['items'], 'waste_type_id'))
@@ -55,7 +58,7 @@ class RecordDeposit
             $totalCents = 0;
             foreach ($data['items'] as $index => $item) {
                 $type = $types->get($item['waste_type_id']);
-                if (! $type || ! $type->is_active) {
+                if (! $type || ! $type->usableAt($bank->id) || ! $type->is_active) {
                     throw ValidationException::withMessages(["items.$index.waste_type_id" => 'Jenis sampah tidak tersedia.']);
                 }
                 $grams = self::scaledInteger((string) $item['weight_kg'], 3);
@@ -64,7 +67,7 @@ class RecordDeposit
                     'waste_type_id' => $type->id, 'item_name' => $type->name, 'category' => $type->category,
                     'weight_kg' => self::decimal($grams, 3),
                 ];
-                if (! $type->bernilai_jual) {
+                if (! $type->bernilai_jual || ! in_array($type->category, WasteType::INORGANIC, true)) {
                     $nonValue[] = $detail;
 
                     continue;
@@ -98,7 +101,7 @@ class RecordDeposit
 
             if ($deposit->metode_pembayaran === 'tabungan') {
                 $balance = SavingsEntry::where('nasabah_id', $customer->id)->where('bank_sampah_id', $bank->id)
-                    ->where('status', 'berhasil')->latest('id')->value('saldo') ?? '0.00';
+                    ->where('status', 'berhasil')->lockForUpdate()->latest('id')->value('saldo') ?? '0.00';
                 SavingsEntry::create([
                     'bank_sampah_id' => $bank->id, 'nasabah_id' => $customer->id, 'setoran_id' => $deposit->id,
                     'tanggal' => $deposit->deposited_at, 'jenis_mutasi' => 'setoran', 'kredit' => $deposit->total_amount,

@@ -19,11 +19,12 @@ class DepositRequest extends FormRequest
 
     public function rules(): array
     {
-        $bankId = filter_var($this->input('bank_id'), FILTER_VALIDATE_INT);
-
         return [
             'bank_id' => ['required', 'integer', 'exists:bank_sampah,id'],
-            'customer_id' => ['required', 'integer', Rule::exists('nasabah', 'id')->where('bank_sampah_id', $bankId ?: 0)],
+            'customer_id' => ['required', 'integer', 'exists:nasabah,id'],
+            'customer_number' => ['nullable', 'string', 'max:50'],
+            'customer_phone' => ['nullable', 'string', 'max:25'],
+            'sorted' => ['accepted'],
             'deposited_at' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'request_key' => ['required', 'uuid'],

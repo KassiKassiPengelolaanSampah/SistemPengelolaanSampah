@@ -14,6 +14,7 @@
         @php
             $workspaceUser = auth()->user();
             $roleLabel = match ($workspaceUser->role) {
+                'masyarakat' => 'Nasabah',
                 'pengelola' => 'Pengelola',
                 'kelurahan' => 'Kelurahan',
                 'admin_sistem' => 'Admin sistem',
@@ -31,7 +32,15 @@
                 $workspaceMenu[] = ['Buku D · Tabungan', 'savings.index', 'savings.*', 'wallet'];
             }
             $workspaceMenu[] = ['Penjualan ke Unit', 'sales.index', 'sales.*', 'tag'];
-            $workspaceMenu[] = ['Pengangkutan', 'transports.index', 'transports.*', 'truck'];
+            $workspaceMenu[] = ['Kompos & residu TPA', 'processing.index', 'processing.*', 'leaf'];
+            if ($workspaceUser->isResident()) {
+                $workspaceMenu = [
+                    ['Ringkasan', 'dashboard', 'dashboard', 'dashboard'],
+                    ['Setoran saya', 'deposits.index', 'deposits.*', 'box'],
+                    ['Tabungan saya', 'savings.index', 'savings.*', 'wallet'],
+                    ['Laporan saya', 'reports.index', 'reports.*', 'report'],
+                ];
+            }
         @endphp
 
         <a class="portal-skip" href="#main-content">Lewati ke isi halaman</a>
@@ -48,7 +57,7 @@
             </div>
 
             <nav class="portal-nav" id="portal-nav" aria-label="Navigasi ruang kelola">
-                <p class="sidebar-label">Ruang kelola</p>
+                <p class="sidebar-label">{{ $workspaceUser->isResident() ? 'Ruang warga' : 'Ruang kelola' }}</p>
                 @foreach ($workspaceMenu as [$label, $routeName, $pattern, $icon])
                     <a href="{{ route($routeName) }}"
                         @if (request()->routeIs($pattern)) class="active" aria-current="page" @endif>
@@ -84,7 +93,7 @@
         <header class="topbar">
             @auth
                 <div class="portal-breadcrumb">
-                    <span>Ruang kelola</span>
+                    <span>{{ $workspaceUser->isResident() ? 'Ruang warga' : 'Ruang kelola' }}</span>
                     <x-workspace-icon name="next" />
                     <strong>@yield('title', 'Bank Sampah')</strong>
                 </div>

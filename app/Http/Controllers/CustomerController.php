@@ -6,9 +6,11 @@ use App\Http\Requests\CustomerRequest;
 use App\Http\Resources\CustomerResource;
 use App\Models\Bank;
 use App\Models\Customer;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
@@ -41,15 +43,12 @@ class CustomerController extends Controller
 
     public function store(CustomerRequest $request): RedirectResponse|CustomerResource
     {
-        $data = $request->validated();
-        $data['no_induk'] ??= 'NSB-'.Str::upper(Str::random(12));
-        $data['jumlah_anggota_kk'] ??= 1;
-        $customer = Customer::create($data)->refresh();
+        $customer = $this->saveAccount($request, new Customer);
         if ($request->is('api/*')) {
             return new CustomerResource($customer);
         }
 
-        return to_route('customers.index')->with('status', 'Nasabah berhasil didaftarkan.');
+        return to_route('customers.index')->with('status', 'Akun aktif. Nomor induk nasabah: '.$customer->no_induk.'. Gunakan nomor HP dan kata sandi untuk masuk.');
     }
 
     public function edit(Customer $customer): View
@@ -62,14 +61,42 @@ class CustomerController extends Controller
     public function update(CustomerRequest $request, Customer $customer): RedirectResponse|CustomerResource
     {
         Gate::authorize('update', $customer);
-        $data = $request->validated();
-        $data['no_induk'] ??= $customer->no_induk;
-        $data['jumlah_anggota_kk'] ??= $customer->jumlah_anggota_kk;
-        $customer->update($data);
+        $customer = $this->saveAccount($request, $customer);
         if ($request->is('api/*')) {
             return new CustomerResource($customer);
         }
 
         return to_route('customers.index')->with('status', 'Data nasabah diperbarui.');
+    }
+
+    private function saveAccount(CustomerRequest $request, Customer $customer): Customer
+    {
+        return DB::transaction(function () use ($request, $customer): Customer {
+            $data = $request->safe()->except('password');
+            if ($customer->exists) {
+                $customer = Customer::query()->lockForUpdate()->findOrFail($customer->id);
+                Gate::authorize('update', $customer);
+            }
+            $data['no_induk'] ??= $customer->no_induk ?? 'NSB-'.Str::upper(Str::random(12));
+            $customer->fill($data);
+            if ($customer->user_id) {
+                $account = User::where('role', 'masyarakat')->findOrFail($customer->user_id);
+            } else {
+                $account = new User;
+                $account->role = 'masyarakat';
+                $account->email = Str::uuid().'@warga.invalid';
+                $account->bank_sampah_id = $customer->bank_id;
+            }
+            $account->name = $customer->name;
+            $account->no_hp = $customer->phone;
+            if ($request->filled('password')) {
+                $account->password = $request->validated('password');
+            }
+            $account->save();
+            $customer->user_id = $account->id;
+            $customer->save();
+
+            return $customer->refresh();
+        }, 3);
     }
 }

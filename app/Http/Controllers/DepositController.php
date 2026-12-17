@@ -7,6 +7,7 @@ use App\Http\Requests\ReportRequest;
 use App\Models\Bank;
 use App\Models\Customer;
 use App\Models\Deposit;
+use App\Models\User;
 use App\Models\WasteCategory;
 use App\Models\WasteType;
 use App\Services\RecordDeposit;
@@ -29,7 +30,7 @@ class DepositController extends Controller
             })
             ->latest('tanggal')->latest('id')->paginate(20)->withQueryString();
 
-        return view('deposits.index', ['deposits' => $deposits, 'banks' => Bank::query()->accessibleTo($request->user())->orderBy('nomor_induk')->get()]);
+        return view('deposits.index', ['deposits' => $deposits, 'banks' => Bank::query()->receivingFor($request->user())->orderBy('nomor_induk')->get()]);
     }
 
     public function create(Request $request): View
@@ -40,8 +41,19 @@ class DepositController extends Controller
             'banks' => Bank::query()->accessibleTo($request->user())->orderBy('nomor_induk')->get(),
             'customers' => Customer::query()->accessibleTo($request->user())->orderBy('nama')->get(),
             'categories' => WasteCategory::orderBy('id')->get(),
-            'types' => WasteType::query()->where('is_active', true)->with('wasteCategory')->orderBy('nama_jenis')->get(),
+            'types' => WasteType::query()->availableTo($request->user())->where('is_active', true)->with('wasteCategory')->orderBy('nama_jenis')->get(),
         ]);
+    }
+
+    public function lookup(Request $request): array
+    {
+        Gate::authorize('create', Deposit::class);
+        abort_unless($request->user()->banks()->exists(), 403);
+        $data = $request->validate(['number' => ['required', 'string', 'max:50'], 'phone' => ['required', 'string', 'max:25']]);
+        $customer = Customer::where('no_induk', $data['number'])
+            ->where('no_telepon', User::normalizePhone($data['phone']))->firstOrFail();
+
+        return ['id' => $customer->id, 'name' => $customer->name, 'number' => $customer->no_induk];
     }
 
     public function store(DepositRequest $request, RecordDeposit $recorder): RedirectResponse

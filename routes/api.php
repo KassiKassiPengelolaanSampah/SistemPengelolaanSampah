@@ -13,15 +13,17 @@ Route::prefix('v1')->middleware(['web'])->group(function (): void {
     Route::middleware('auth')->group(function (): void {
         Route::get('session', [SessionController::class, 'show']);
         Route::delete('session', [AuthController::class, 'destroy']);
-        Route::get('nasabah', [CustomerController::class, 'index']);
-        Route::get('nasabah/{customer}', [CustomerController::class, 'show']);
-        Route::post('nasabah', [CustomerController::class, 'store']);
-        Route::put('nasabah/{customer}', [CustomerController::class, 'update']);
-        Route::get('jenis-sampah', [WasteTypeController::class, 'index']);
-        Route::get('jenis-sampah/{wasteType}', [WasteTypeController::class, 'show']);
-        Route::post('jenis-sampah', [WasteTypeController::class, 'store']);
-        Route::put('jenis-sampah/{waste_type}', [WasteTypeController::class, 'update']);
-        Route::get('harga-sampah', [WastePriceController::class, 'lookup']);
-        Route::post('harga-sampah', [WastePriceController::class, 'store']);
+        Route::middleware('can:staff')->group(function (): void {
+            Route::get('nasabah', [CustomerController::class, 'index']);
+            Route::get('nasabah/{customer}', [CustomerController::class, 'show']);
+            Route::post('nasabah', [CustomerController::class, 'store']);
+            Route::put('nasabah/{customer}', [CustomerController::class, 'update']);
+            Route::get('jenis-sampah', [WasteTypeController::class, 'index']);
+            Route::get('jenis-sampah/{wasteType}', [WasteTypeController::class, 'show']);
+            Route::post('jenis-sampah', [WasteTypeController::class, 'store']);
+            Route::put('jenis-sampah/{waste_type}', [WasteTypeController::class, 'update']);
+            Route::get('harga-sampah', [WastePriceController::class, 'lookup']);
+            Route::post('harga-sampah', [WastePriceController::class, 'store']);
+        });
     });
 });

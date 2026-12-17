@@ -45,7 +45,7 @@ class KassiErdTest extends TestCase
 
         $data = [
             'bank_id' => $bank->id, 'customer_id' => $customer->id, 'deposited_at' => '2026-12-04',
-            'metode_pembayaran' => 'tabungan', 'request_key' => (string) Str::uuid(),
+            'metode_pembayaran' => 'tabungan', 'sorted' => true, 'request_key' => (string) Str::uuid(),
             'items' => [
                 ['waste_type_id' => $cardboard->id, 'weight_kg' => '1.250'],
                 ['waste_type_id' => $organic->id, 'weight_kg' => '2.000'],
@@ -67,7 +67,7 @@ class KassiErdTest extends TestCase
         $this->assertSame('1875.00', SavingsEntry::sole()->saldo);
 
         $this->post(route('deposits.store'), array_replace($data, [
-            'request_key' => (string) Str::uuid(), 'metode_pembayaran' => 'tunai', 'deposited_at' => '2026-12-05',
+            'sorted' => true, 'request_key' => (string) Str::uuid(), 'metode_pembayaran' => 'tunai', 'deposited_at' => '2026-12-05',
         ]))->assertRedirect();
         $this->assertDatabaseCount('mutasi_tabungan', 1);
         $this->get(route('savings.index', ['customer_id' => $customer->id]))->assertOk()->assertSee('Kardus')->assertSee('1.875,00');
@@ -117,15 +117,15 @@ class KassiErdTest extends TestCase
 
         $this->actingAs($manager)->post(route('deposits.store'), [
             'bank_id' => $bank->id, 'customer_id' => $customer->id, 'deposited_at' => '2026-11-30',
-            'request_key' => (string) Str::uuid(), 'items' => [['waste_type_id' => $type->id, 'weight_kg' => '1.500']],
+            'sorted' => true, 'request_key' => (string) Str::uuid(), 'items' => [['waste_type_id' => $type->id, 'weight_kg' => '1.500']],
         ])->assertRedirect();
         $data = [
-            'bank_id' => $bank->id, 'date' => '2026-12-01', 'destination' => 'TPS Contoh',
+            'bank_id' => $bank->id, 'date' => '2026-12-01', 'destination' => 'TPA Contoh', 'process' => 'tpa', 'type_id' => $type->id, 'weight' => '1.500',
             'items' => [['waste_type_id' => $type->id, 'weight_kg' => '1.500']],
         ];
-        $this->post(route('transports.store'), $data)->assertRedirect(route('transports.index'));
-        $this->get(route('transports.index'))->assertOk()->assertSee('TPS Contoh');
-        $this->postJson(route('transports.store'), array_replace($data, ['bank_id' => $other->id]))->assertForbidden();
+        $this->post(route('processing.store'), $data)->assertRedirect(route('processing.index'));
+        $this->get(route('processing.index'))->assertOk()->assertSee('TPA Contoh');
+        $this->postJson(route('processing.store'), array_replace($data, ['bank_id' => $other->id]))->assertForbidden();
         $this->post(route('sales.store'), array_replace($data, [
             'destination' => 'Unit Contoh', 'items' => [['waste_type_id' => $sell->id, 'weight_kg' => '2.000', 'price_per_kg' => '2000.00']],
         ]))->assertRedirect(route('sales.index'));
@@ -137,10 +137,10 @@ class KassiErdTest extends TestCase
         $december = $this->get(route('reports.index', ['month' => '2026-12']))->assertOk()->viewData('rows');
         $this->assertCount(2, $december);
         $this->assertEquals(1.5, $november->sum('weight'));
-        $this->assertEquals(0, $november->sum('transported'));
+        $this->assertEquals(0, $november->sum('disposed'));
         $this->assertEquals(0, $december->sum('weight'));
-        $this->assertEquals(1.5, $december->sum('transported'));
-        $this->postJson(route('transports.store'), $data)->assertForbidden();
+        $this->assertEquals(1.5, $december->sum('disposed'));
+        $this->postJson(route('processing.store'), $data)->assertForbidden();
         $this->get(route('savings.index'))->assertForbidden();
     }
 
@@ -158,7 +158,7 @@ class KassiErdTest extends TestCase
             ->assertCreated()->assertJsonPath('name', $data['name'])->json('id');
         $this->post(route('deposits.store'), [
             'bank_id' => $bank->id, 'customer_id' => $customer->id, 'deposited_at' => today()->toDateString(),
-            'request_key' => (string) Str::uuid(), 'items' => [['waste_type_id' => $type, 'weight_kg' => '1.000']],
+            'sorted' => true, 'request_key' => (string) Str::uuid(), 'items' => [['waste_type_id' => $type, 'weight_kg' => '1.000']],
         ])->assertRedirect();
         $this->assertDatabaseHas('detail_setoran_non_nilai', ['jenis_sampah_id' => $type]);
         $this->actingAs(User::factory()->create(['role' => 'kelurahan']))->postJson(route('waste-types.store'), $data)->assertForbidden();

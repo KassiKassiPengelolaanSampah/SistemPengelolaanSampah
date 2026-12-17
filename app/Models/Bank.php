@@ -33,6 +33,15 @@ class Bank extends Model
         return $this->hasMany(Deposit::class, 'bank_sampah_id');
     }
 
+    public function scopeReceivingFor(Builder $query, User $user): Builder
+    {
+        if ($user->isResident()) {
+            return $query->whereIn('id', Deposit::query()->accessibleTo($user)->select('bank_sampah_id'));
+        }
+
+        return $query->accessibleTo($user);
+    }
+
     public function scopeAccessibleTo(Builder $query, User $user): Builder
     {
         return $user->canViewAllBanks() ? $query : $query->whereHas('managers', fn (Builder $managers) => $managers->whereKey($user->id)->where('role', 'pengelola'));

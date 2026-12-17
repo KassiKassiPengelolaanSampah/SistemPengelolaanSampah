@@ -14,7 +14,7 @@ use App\Http\Controllers\WastePriceController;
 use App\Http\Controllers\WasteTypeController;
 use Illuminate\Support\Facades\Route;
 
-Route::view('/', 'welcome')->name('home');
+Route::get('/', [BankController::class, 'locations'])->name('home');
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'create'])->name('login');
     Route::post('/login', [AuthController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
@@ -22,21 +22,30 @@ Route::middleware('guest')->group(function (): void {
 Route::middleware('auth')->group(function (): void {
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
-    Route::resource('banks', BankController::class)->except(['show', 'destroy']);
-    Route::resource('managers', ManagerController::class)->except(['show', 'destroy']);
-    Route::resource('customers', CustomerController::class)->except(['show', 'destroy']);
-    Route::resource('waste-types', WasteTypeController::class)->except(['show', 'destroy']);
-    Route::resource('deposits', DepositController::class)->only(['index', 'create', 'store', 'show']);
-    Route::get('/prices', [WastePriceController::class, 'index'])->name('prices.index');
-    Route::post('/prices', [WastePriceController::class, 'store'])->name('prices.store');
-    Route::get('/prices/lookup', [WastePriceController::class, 'lookup'])->name('prices.lookup');
-    Route::get('/book-b', [BookBController::class, 'index'])->name('book-b.index');
-    Route::get('/book-b/export', [BookBController::class, 'export'])->name('book-b.export');
+    Route::get('/deposits', [DepositController::class, 'index'])->name('deposits.index');
+    Route::get('/deposits/create', [DepositController::class, 'create'])->name('deposits.create');
+    Route::post('/deposits', [DepositController::class, 'store'])->name('deposits.store');
+    Route::get('/deposits/{deposit}', [DepositController::class, 'show'])->name('deposits.show');
     Route::get('/savings', [SavingsController::class, 'index'])->name('savings.index');
-    Route::get('/sales', [OperationsController::class, 'sales'])->name('sales.index');
-    Route::post('/sales', [OperationsController::class, 'storeSale'])->name('sales.store');
-    Route::get('/transports', [OperationsController::class, 'transports'])->name('transports.index');
-    Route::post('/transports', [OperationsController::class, 'storeTransport'])->name('transports.store');
+    Route::get('/savings/pdf', [SavingsController::class, 'pdf'])->name('savings.pdf');
+    Route::post('/savings/withdraw', [SavingsController::class, 'withdraw'])->name('savings.withdraw');
+    Route::middleware('can:staff')->group(function (): void {
+        Route::resource('banks', BankController::class)->except(['show', 'destroy']);
+        Route::resource('managers', ManagerController::class)->except(['show', 'destroy']);
+        Route::post('/customers/lookup', [DepositController::class, 'lookup'])->middleware('throttle:15,1')->name('customers.lookup');
+        Route::resource('customers', CustomerController::class)->except(['show', 'destroy']);
+        Route::resource('waste-types', WasteTypeController::class)->except(['show', 'destroy']);
+        Route::get('/prices', [WastePriceController::class, 'index'])->name('prices.index');
+        Route::post('/prices', [WastePriceController::class, 'store'])->name('prices.store');
+        Route::get('/prices/lookup', [WastePriceController::class, 'lookup'])->name('prices.lookup');
+        Route::get('/book-b', [BookBController::class, 'index'])->name('book-b.index');
+        Route::get('/book-b/export', [BookBController::class, 'export'])->name('book-b.export');
+        Route::get('/sales', [OperationsController::class, 'sales'])->name('sales.index');
+        Route::post('/sales', [OperationsController::class, 'storeSale'])->name('sales.store');
+        Route::get('/processing', [OperationsController::class, 'processing'])->name('processing.index');
+        Route::post('/processing', [OperationsController::class, 'storeProcessing'])->name('processing.store');
+    });
     Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/reports/excel', [ReportController::class, 'excel'])->name('reports.excel');
     Route::get('/reports/export', [ReportController::class, 'export'])->name('reports.export');
 });

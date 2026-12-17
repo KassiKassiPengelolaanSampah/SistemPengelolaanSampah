@@ -66,7 +66,7 @@ class WasteBankTest extends TestCase
             'customer_id' => $this->customerA->id,
             'deposited_at' => '2026-12-01',
             'metode_pembayaran' => 'tunai',
-            'request_key' => (string) Str::uuid(),
+            'sorted' => true, 'request_key' => (string) Str::uuid(),
             'items' => [
                 ['waste_type_id' => $this->plastic->id, 'weight_kg' => '1.250'],
                 ['waste_type_id' => $this->organic->id, 'weight_kg' => '2.000'],
@@ -132,7 +132,7 @@ class WasteBankTest extends TestCase
         $this->assertDatabaseCount('nasabah', 2);
     }
 
-    public function test_cross_bank_customers_are_rejected_even_when_manager_has_both_assignments(): void
+    public function test_foreign_customer_id_alone_cannot_authorize_a_cross_bank_deposit(): void
     {
         $this->manager->banks()->attach($this->bankB);
         $this->actingAs($this->manager)->postJson(route('deposits.store'), array_replace($this->payload(), ['customer_id' => $this->customerB->id]))->assertUnprocessable()->assertJsonValidationErrors('customer_id');
@@ -141,9 +141,14 @@ class WasteBankTest extends TestCase
 
     public function test_manager_can_register_and_edit_own_customer_without_moving_bank(): void
     {
-        $this->actingAs($this->manager)->post(route('customers.store'), ['bank_id' => $this->bankA->id, 'name' => 'Nasabah Baru', 'address' => 'Jalan Contoh', 'phone' => '08123456789'])->assertRedirect(route('customers.index'));
+        $registration = [
+            'name' => 'Nasabah Baru', 'address' => 'Jalan Contoh', 'phone' => '08123456789',
+            'no_kk' => '1234567890123456', 'rt' => '001', 'rw' => '002', 'jumlah_anggota_kk' => 3,
+            'password' => 'password-test', 'password_confirmation' => 'password-test',
+        ];
+        $this->actingAs($this->manager)->post(route('customers.store'), $registration)->assertRedirect(route('customers.index'));
         $customer = Customer::where('nama', 'Nasabah Baru')->sole();
-        $this->put(route('customers.update', $customer), ['name' => 'Nama Diperbarui', 'address' => 'Alamat Baru'])->assertRedirect();
+        $this->put(route('customers.update', $customer), ['name' => 'Nama Diperbarui', 'address' => 'Alamat Baru'] + $registration)->assertRedirect();
         $this->assertSame('Nama Diperbarui', $customer->fresh()->name);
         $this->putJson(route('customers.update', $customer), ['bank_id' => $this->bankB->id, 'name' => 'Pindah', 'address' => 'Alamat'])->assertForbidden();
         $this->assertSame($this->bankA->id, $customer->fresh()->bank_id);
