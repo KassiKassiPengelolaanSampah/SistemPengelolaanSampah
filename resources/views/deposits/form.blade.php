@@ -99,7 +99,11 @@
                 @endforeach
             </div>
             <p data-missing-price hidden>
-                <a class="text-link" href="{{ route('prices.index') }}" target="_blank" rel="noopener">Atur harga per kg untuk tanggal setoran ini ↗</a>
+                @can('manage-master')
+                    <a class="text-link" href="{{ route('prices.index') }}" target="_blank" rel="noopener">Atur harga per kg untuk tanggal setoran ini ↗</a>
+                @else
+                    Hubungi admin sistem untuk mengatur harga per kg pada tanggal setoran ini.
+                @endcan
             </p>
             <div class="deposit-summary"><span>Perkiraan total nilai sampah</span><strong data-total
                     aria-live="polite"></strong></div>
@@ -128,8 +132,7 @@
                 <p role="alert" data-type-feedback></p>
                 <div class="actions"><button class="button">Simpan dan pilih</button><button type="button"
                         class="button button-secondary" data-close-type>Batal</button></div>
-                <small>Untuk jenis bernilai jual, masukkan <a href="{{ route('prices.index') }}" target="_blank"
-                        rel="noopener" class="text-link">harga per bank</a> sebelum menyimpan setoran.</small>
+                <small>Untuk jenis bernilai jual, pastikan admin sistem sudah mengatur harga sebelum menyimpan setoran.</small>
             </form>
         </dialog>
     @endcan

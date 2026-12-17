@@ -65,7 +65,7 @@
                     </a>
                 @endforeach
 
-                @can('manage-catalog')
+                @can('manage-master')
                     <p class="sidebar-label">Katalog</p>
                     <a href="{{ route('waste-types.index') }}"
                         @if (request()->routeIs('waste-types.*')) class="active" aria-current="page" @endif>
@@ -84,8 +84,6 @@
                     </a>
                 @endcan
             </nav>
-            <a class="portal-public-link" href="{{ route('home') }}">Halaman publik <x-workspace-icon
-                    name="arrow" /></a>
         </aside>
     @endauth
 

@@ -29,7 +29,9 @@
             </div>
             <div class="actions">
                 <button class="button" @disabled($banks->isEmpty() || $types->isEmpty())>Simpan kegiatan</button>
-                <a class="text-link" href="{{ route('waste-types.create') }}">Tambah jenis sampah →</a>
+                @can('manage-master')
+                    <a class="text-link" href="{{ route('waste-types.create') }}">Tambah jenis sampah →</a>
+                @endcan
             </div>
         </form>
     @endif

@@ -32,13 +32,14 @@ class KassiErdTest extends TestCase
         $residue = $this->nonValue('residu');
         $plastic = $this->nonValue('plastik');
 
-        $this->actingAs($manager);
+        $this->actingAs(User::factory()->create(['role' => 'admin_sistem']));
         foreach ([['2026-12-01', 1500], ['2026-12-08', 2400], ['2026-12-05', 2000]] as [$start, $price]) {
             $this->post(route('prices.store'), [
                 'bank_id' => $bank->id, 'jenis_sampah_id' => $cardboard->id,
                 'berlaku_mulai' => $start, 'harga_per_kg' => $price,
             ])->assertRedirect(route('prices.index'));
         }
+        $this->actingAs($manager);
         $this->assertSame(['2026-12-04', '2026-12-07', null], WastePrice::orderBy('berlaku_mulai')->pluck('berlaku_sampai')->all());
         $this->getJson(route('prices.lookup', ['bank_id' => $bank->id, 'date' => '2026-12-04']))->assertJsonPath((string) $cardboard->id, '1500.00');
         $this->getJson(route('prices.lookup', ['bank_id' => $other->id, 'date' => '2026-12-04']))->assertForbidden();

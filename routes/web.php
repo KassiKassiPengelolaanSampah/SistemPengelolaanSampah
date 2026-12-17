@@ -34,9 +34,12 @@ Route::middleware('auth')->group(function (): void {
         Route::resource('managers', ManagerController::class)->except(['show', 'destroy']);
         Route::post('/customers/lookup', [DepositController::class, 'lookup'])->middleware('throttle:15,1')->name('customers.lookup');
         Route::resource('customers', CustomerController::class)->except(['show', 'destroy']);
-        Route::resource('waste-types', WasteTypeController::class)->except(['show', 'destroy']);
-        Route::get('/prices', [WastePriceController::class, 'index'])->name('prices.index');
-        Route::post('/prices', [WastePriceController::class, 'store'])->name('prices.store');
+        Route::post('/waste-types', [WasteTypeController::class, 'store'])->name('waste-types.store');
+        Route::middleware('can:manage-master')->group(function (): void {
+            Route::resource('waste-types', WasteTypeController::class)->except(['show', 'destroy', 'store']);
+            Route::get('/prices', [WastePriceController::class, 'index'])->name('prices.index');
+            Route::post('/prices', [WastePriceController::class, 'store'])->name('prices.store');
+        });
         Route::get('/prices/lookup', [WastePriceController::class, 'lookup'])->name('prices.lookup');
         Route::get('/book-b', [BookBController::class, 'index'])->name('book-b.index');
         Route::get('/book-b/export', [BookBController::class, 'export'])->name('book-b.export');

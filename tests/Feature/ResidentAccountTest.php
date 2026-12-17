@@ -140,12 +140,14 @@ class ResidentAccountTest extends TestCase
             'bernilai_jual' => 1, 'is_active' => 1,
         ];
         $id = $this->actingAs($manager)->postJson(route('waste-types.store'), $data)->assertCreated()->json('id');
-        $this->get(route('waste-types.edit', $id))->assertOk();
-        $this->actingAs($second)->get(route('waste-types.index'))->assertOk()->assertDontSee('PET bening');
+        $this->get(route('waste-types.edit', $id))->assertForbidden();
+        $this->actingAs($second)->get(route('waste-types.index'))->assertForbidden();
+        $this->get(route('prices.index'))->assertForbidden();
+        $this->get(route('dashboard'))->assertOk()->assertDontSeeText('Katalog')->assertDontSee(route('prices.index'))->assertDontSee(route('waste-types.index'));
         $this->get(route('waste-types.edit', $id))->assertForbidden();
         $this->postJson(route('prices.store'), [
             'bank_id' => $other->id, 'jenis_sampah_id' => $id, 'harga_per_kg' => '2500', 'berlaku_mulai' => today()->toDateString(),
-        ])->assertJsonValidationErrors('jenis_sampah_id');
+        ])->assertForbidden();
         $this->postJson(route('waste-types.store'), $data)->assertCreated();
         $this->assertDatabaseCount('jenis_sampah', 2);
     }
