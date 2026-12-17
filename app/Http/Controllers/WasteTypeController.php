@@ -34,11 +34,16 @@ class WasteTypeController extends Controller
         return new WasteTypeResource($wasteType);
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
         Gate::authorize('manage-catalog');
 
-        return $this->form(new WasteType(['is_active' => true]));
+        $type = new WasteType(['is_active' => true]);
+        if ($request->query('category') === 'residu') {
+            $type->kategori_id = WasteCategory::where('kode', 'residu')->sole()->id;
+        }
+
+        return $this->form($type);
     }
 
     public function store(WasteTypeRequest $request): RedirectResponse|JsonResponse

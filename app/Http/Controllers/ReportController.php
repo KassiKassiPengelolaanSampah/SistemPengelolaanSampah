@@ -44,11 +44,11 @@ class ReportController extends Controller
 
         return response()->streamDownload(function () use ($rows, $month): void {
             $stream = fopen('php://output', 'w');
-            fputcsv($stream, ['Bulan', 'Kode bank', 'Bank penerima', 'Setoran', 'Organik kg', 'Plastik kg', 'Nonplastik kg', 'Residu kg', 'Diterima kg', 'Nilai sampah Rp', 'Tunai Rp', 'Ditabung Rp', 'Pencairan Rp', 'Ke TPA kg', 'Kompos kg'], ';', '"', '');
+            fputcsv($stream, ['Bulan', 'Kode bank', 'Bank penerima', 'Setoran', 'Organik kg', 'Plastik kg', 'Nonplastik kg', 'Residu kg', 'Diterima kg', 'Nilai sampah Rp', 'Tunai Rp', 'Ditabung Rp', 'Pencairan Rp', 'Residu ke TPA kg'], ';', '"', '');
             foreach ($rows as $row) {
                 $safeName = preg_match('/^[=+@\-\t\r\n]/', $row['bank']->name) ? "'".$row['bank']->name : $row['bank']->name;
                 $safeCode = preg_match('/^[=+@\-\t\r\n]/', $row['bank']->code) ? "'".$row['bank']->code : $row['bank']->code;
-                fputcsv($stream, [$month, $safeCode, $safeName, $row['count'], $row['organik'], $row['plastik'], $row['non_plastik'], $row['residu'], $row['weight'], $row['amount'], $row['cash'], $row['saved'], $row['withdrawn'], $row['disposed'], $row['compost']], ';', '"', '');
+                fputcsv($stream, [$month, $safeCode, $safeName, $row['count'], $row['organik'], $row['plastik'], $row['non_plastik'], $row['residu'], $row['weight'], $row['amount'], $row['cash'], $row['saved'], $row['withdrawn'], $row['disposed']], ';', '"', '');
             }
             fclose($stream);
         }, 'rekap-kassi-kassi-'.$month.'.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);

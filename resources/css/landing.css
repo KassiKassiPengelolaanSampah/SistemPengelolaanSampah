@@ -115,6 +115,15 @@
 }
 .kk-header-entry {
     justify-self: end;
+    margin: 0;
+}
+
+.kk-header-entry button,
+.kk-footer button {
+    cursor: pointer;
+}
+.kk-footer form {
+    margin: 0;
 }
 
 .kk-landing .kk-pill {

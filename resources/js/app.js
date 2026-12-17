@@ -111,7 +111,7 @@ if (deposit) {
             caption.textContent = 'Perkiraan nilai';
             if (category === 'organik' || category === 'residu') {
                 caption.textContent = 'Tanpa nilai jual';
-                output.textContent = category === 'organik' ? 'Bahan kompos' : 'Residu ke TPA';
+                output.textContent = category === 'organik' ? 'Organik' : 'Residu ke TPA';
             } else if (type?.dataset.valued === '1' && price) {
                 caption.textContent = currency.format(price) + '/kg';
             } else if (type?.value && type.dataset.valued !== '1') {
@@ -258,36 +258,6 @@ if (deposit) {
     }
 }
 
-const operations = document.querySelector('[data-operation-form]');
-if (operations) {
-    const items = operations.querySelector('[data-operation-items]');
-    const template = items.firstElementChild.cloneNode(true);
-    const add = operations.querySelector('[data-operation-add]');
-    function reindex() {
-        [...items.children].forEach((row, index) => {
-            for (const input of row.querySelectorAll('[name]')) {
-                input.name = input.name.replace(/items\[[^\]]+\]/, 'items[' + index + ']');
-            }
-            row.querySelector('[data-operation-remove]').disabled = items.children.length <= 1;
-        });
-        add.disabled = items.children.length >= 50;
-    }
-    add.addEventListener('click', () => {
-        const row = template.cloneNode(true);
-        for (const input of row.querySelectorAll('[name]')) input.value = '';
-        items.append(row);
-        reindex();
-        row.querySelector('select').focus();
-    });
-    items.addEventListener('click', (event) => {
-        if (event.target.matches('[data-operation-remove]') && items.children.length > 1) {
-            event.target.closest('[data-operation-item]').remove();
-            reindex();
-        }
-    });
-    reindex();
-}
-
 for (const category of document.querySelectorAll('select[name="kategori_id"]')) {
     const value = category.form.elements.bernilai_jual;
     if (!value) continue;
@@ -298,25 +268,4 @@ for (const category of document.querySelectorAll('select[name="kategori_id"]')) 
     }
     category.addEventListener('change', syncValue);
     syncValue();
-}
-
-const processing = document.querySelector('[data-processing]');
-if (processing) {
-    const fields = processing.elements;
-    function syncProcess() {
-        const compost = fields.process.value === 'kompos';
-        fields.output.disabled = !compost;
-        fields.output.closest('label').hidden = !compost;
-        processing.querySelector('[data-destination-label]').textContent =
-            compost ? 'Penerima atau pemanfaatan kompos' : 'Nama TPA tujuan';
-        for (const option of fields.type_id.options) {
-            if (option.value) option.disabled = option.hidden = option.dataset.process !== fields.process.value;
-        }
-        if (fields.type_id.selectedOptions[0]?.disabled) fields.type_id.value = '';
-    }
-    fields.process.addEventListener('change', () => {
-        fields.destination.value = '';
-        syncProcess();
-    });
-    syncProcess();
 }

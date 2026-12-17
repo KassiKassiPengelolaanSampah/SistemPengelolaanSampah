@@ -6,8 +6,9 @@ use App\Http\Requests\ReportRequest;
 use App\Models\Bank;
 use App\Models\WasteType;
 use App\Services\BookB;
+use App\Services\BookBWorkbook;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class BookBController extends Controller
 {
@@ -24,24 +25,23 @@ class BookBController extends Controller
         ]);
     }
 
-    public function export(ReportRequest $request, BookB $book): StreamedResponse
+    public function export(ReportRequest $request, BookB $book, BookBWorkbook $workbook): Response
     {
         $data = $request->validated();
         $month = $data['month'] ?? now()->format('Y-m');
         $query = $book->query($request->user(), $month, $data['bank_id'] ?? null, $data['type_id'] ?? null);
 
-        return response()->streamDownload(function () use ($query): void {
-            $stream = fopen('php://output', 'w');
-            fputcsv($stream, ['Tanggal', 'Bank', 'Jenis', 'Berat kg', 'Harga per kg Rp', 'Subtotal Rp'], ';', '"', '');
-            foreach ($query->cursor() as $row) {
-                fputcsv($stream, [$row->tanggal, $this->csvText($row->nama_bank_sampah), $this->csvText($row->item_name), $row->berat_kg, $row->harga_per_kg, $row->subtotal], ';', '"', '');
-            }
-            fclose($stream);
-        }, "buku-b-$month.csv", ['Content-Type' => 'text/csv; charset=UTF-8']);
-    }
+        $bank = isset($data['bank_id'])
+            ? Bank::query()->accessibleTo($request->user())->findOrFail($data['bank_id'])->name
+            : 'Semua bank dalam akses';
+        $type = isset($data['type_id'])
+            ? WasteType::availableTo($request->user())->whereHas('wasteCategory', fn ($query) => $query->whereIn('kode', WasteType::INORGANIC))->findOrFail($data['type_id'])->name
+            : 'Semua jenis';
 
-    private function csvText(string $text): string
-    {
-        return preg_match('/^[=+@\-\t\r\n]/', $text) ? "'".$text : $text;
+        return response($workbook->render($query->cursor(), $month, $bank, $type), 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="buku-b-'.$month.'.xlsx"',
+            'Cache-Control' => 'private, no-store',
+        ]);
     }
 }

@@ -22,7 +22,7 @@
             };
             $workspaceMenu = [
                 ['Ringkasan', 'dashboard', 'dashboard', 'dashboard'],
-                ['Bank sampah', 'banks.index', 'banks.*', 'bank'],
+                [$workspaceUser->role === 'pengelola' ? 'Profil bank' : 'Bank sampah', 'banks.index', 'banks.*', 'bank'],
                 ['Nasabah', 'customers.index', 'customers.*', 'people'],
                 ['Setoran', 'deposits.index', 'deposits.*', 'box'],
                 ['Rekap bulanan', 'reports.index', 'reports.*', 'report'],
@@ -31,8 +31,7 @@
             if ($workspaceUser->role === 'pengelola') {
                 $workspaceMenu[] = ['Buku D · Tabungan', 'savings.index', 'savings.*', 'wallet'];
             }
-            $workspaceMenu[] = ['Penjualan ke Unit', 'sales.index', 'sales.*', 'tag'];
-            $workspaceMenu[] = ['Kompos & residu TPA', 'processing.index', 'processing.*', 'leaf'];
+            $workspaceMenu[] = ['Residu ke TPA', 'processing.index', 'processing.*', 'truck'];
             if ($workspaceUser->isResident()) {
                 $workspaceMenu = [
                     ['Ringkasan', 'dashboard', 'dashboard', 'dashboard'],
