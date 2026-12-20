@@ -119,8 +119,8 @@ class RecordDeposit
             $deposit->nonValueItems()->createMany($nonValue);
 
             if ($deposit->metode_pembayaran === 'tabungan') {
-                $balance = SavingsEntry::where('nasabah_id', $customer->id)->where('bank_sampah_id', $bank->id)
-                    ->where('status', 'berhasil')->lockForUpdate()->latest('id')->value('saldo') ?? '0.00';
+                $balance = SavingsEntry::query()->forAccount($customer->id, $bank->id)
+                    ->successful()->lockForUpdate()->latest('id')->value('saldo') ?? '0.00';
                 SavingsEntry::create([
                     'bank_sampah_id' => $bank->id, 'nasabah_id' => $customer->id, 'setoran_id' => $deposit->id,
                     'tanggal' => $deposit->deposited_at, 'jenis_mutasi' => 'setoran', 'kredit' => $deposit->total_amount,

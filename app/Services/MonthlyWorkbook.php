@@ -10,16 +10,18 @@ class MonthlyWorkbook extends ReportWorkbook
     public function render(Collection $rows, string $month, User $user): string
     {
         $columns = [
-            'count' => 'Setoran', 'organik' => 'Organik (kg)', 'plastik' => 'Plastik (kg)',
-            'non_plastik' => 'Nonplastik (kg)', 'residu' => 'Residu (kg)', 'weight' => 'Total (kg)',
-            'cash' => 'Tunai (Rp)', 'saved' => 'Ditabung (Rp)', 'amount' => 'Nilai (Rp)', 'withdrawn' => 'Pencairan (Rp)',
+            'count' => 'Jumlah Transaksi', 'organik' => 'Organik (kg)', 'plastik' => 'Plastik (kg)',
+            'non_plastik' => 'Nonplastik (kg)', 'residu' => 'Residu (kg)', 'weight' => 'Total Berat (kg)',
+            'cash' => 'Dibayar Tunai (Rp)', 'saved' => 'Masuk Tabungan (Rp)', 'amount' => 'Total Nilai Setoran (Rp)', 'withdrawn' => 'Pencairan (Rp)',
         ];
         if (! $user->isResident()) {
             $columns['disposed'] = 'Residu ke TPA (kg)';
         }
         $last = chr(66 + count($columns));
         $sheet = '<worksheet xmlns="'.self::NS.'"><sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
-            <cols><col min="1" max="1" width="16" customWidth="1"/><col min="2" max="2" width="36" customWidth="1"/><col min="3" max="14" width="20" customWidth="1"/></cols><sheetData>';
+            <cols><col min="1" max="1" width="16" customWidth="1"/><col min="2" max="2" width="36" customWidth="1"/>
+            <col min="3" max="8" width="20" customWidth="1"/><col min="9" max="11" width="27" customWidth="1"/>
+            <col min="12" max="13" width="20" customWidth="1"/></cols><sheetData>';
         $sheet .= $this->row(1, ['KASSI-KASSI    /    Laporan setoran bank sampah'], 1);
         $sheet .= $this->row(2, ['Periode '.$month.'    |    '.$user->name.'    |    '.count($rows).' titik layanan'], 2);
         $sheet .= $this->row(4, ['Kode', 'Bank penerima', ...array_values($columns)], 2);

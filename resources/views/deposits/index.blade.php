@@ -10,17 +10,24 @@
             <a class="button" href="{{ route('deposits.create') }}">+ Catat setoran</a>
         @endcan
     </div>
-    <form class="filter-bar" method="get">
-        <label>Bulan<input type="month" name="month"
-                value="{{ request('month') }}"></label>
-        @include('partials.bank-filter')
-        <div class="actions">
-            <button class="button">Tampilkan</button>
-            @if (request()->filled('month') || request()->filled('bank_id'))
-                <a class="button button-secondary" href="{{ route('deposits.index') }}">Reset</a>
-            @endif
-        </div>
-    </form>
+  <form class="filter-bar" method="get">
+      <label>Bulan
+          <input type="month" name="month" value="{{ request('month') }}">
+      </label>
+
+      @include('partials.bank-filter')
+
+      <div class="deposit-filter-actions">
+          <button class="button" type="submit">Tampilkan</button>
+
+          @if (request()->filled('month') || request()->filled('bank_id'))
+              <a class="button button-secondary deposit-filter-reset"
+                  href="{{ route('deposits.index') }}">
+                  <span aria-hidden="true">↺</span> Reset filter
+              </a>
+          @endif
+      </div>
+  </form>
     <section class="panel">@include('partials.deposit-table')<div class="pagination">{{ $deposits->links() }}</div>
     </section>
 @endsection

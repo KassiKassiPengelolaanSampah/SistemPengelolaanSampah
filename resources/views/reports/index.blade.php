@@ -1,21 +1,22 @@
 @extends('layouts.app')
-@section('title', 'Rekap bulanan')
+@section('title', auth()->user()->isResident() ? 'Laporan Saya' : 'Rekap bulanan')
 @section('content')
     <div class="page-heading">
         <div><span class="eyebrow">DAMPAK YANG TERUKUR</span>
-            <h1>Rekap bulanan</h1>
+            <h1>@yield('title')</h1>
             <p class="muted">
                 {{ auth()->user()->isResident() ? 'Setoran Anda di setiap bank penerima.' : 'Setoran, pembayaran, dan pembuangan residu ke TPA per bank.' }}
             </p>
         </div>
         <a class="button" href="{{ route('reports.excel', ['month' => $month, 'bank_id' => request('bank_id')]) }}">Unduh Excel ↓</a>
     </div>
-    <form class="filter-bar" method="get">
-        <label>Periode<input type="month" name="month"
-                value="{{ $month }}" required></label>
-        @include('partials.bank-filter')
-        <button class="button">Tampilkan rekap</button>
-    </form>
+    <form class="filter-bar" method="get"><label>Periode<input type="month" name="month"
+                value="{{ $month }}" required></label><label>Bank penerima<select name="bank_id">
+                <option value="">{{ auth()->user()->isResident() ? 'Semua Bank Penerima' : 'Semua bank dalam akses' }}</option>
+                @foreach ($banks as $bank)
+                    <option value="{{ $bank->id }}" @selected(request('bank_id') == $bank->id)>{{ $bank->name }}</option>
+                @endforeach
+            </select></label><button class="button">Tampilkan rekap</button></form>
     <section class="panel">
         <div class="section-heading">
             <h2>Penerimaan sampah · {{ $month }}</h2><span class="badge">{{ $rows->count() }} bank</span>

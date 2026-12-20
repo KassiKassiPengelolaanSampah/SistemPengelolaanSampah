@@ -22,7 +22,7 @@ class SavingsController extends Controller
     private function ledger(User $user): Builder
     {
         abort_unless($user->isResident() || $user->role === 'pengelola', 403);
-        $entries = SavingsEntry::query()->where('status', 'berhasil');
+        $entries = SavingsEntry::query()->successful();
         if ($user->isResident()) {
             return $entries->where('nasabah_id', $user->customer?->id ?? 0);
         }
@@ -36,7 +36,13 @@ class SavingsController extends Controller
         $query = $this->ledger($user);
         $data = $request->validate(['customer_id' => ['nullable', 'integer'], 'bank_id' => ['nullable', 'integer']]);
         $customers = Customer::query()->whereIn('id', (clone $query)->select('nasabah_id'))->orderBy('nama')->get();
-        $banks = Bank::query()->receivingFor($user)->orderBy('nama_bank_sampah')->get();
+        $banks = $user->isResident()
+            ? Bank::query()->whereIn('id', (clone $query)->select('bank_sampah_id'))
+            : Bank::query()->accessibleTo($user);
+        $banks = $banks->orderBy('nama_bank_sampah')->get();
+        $totalBalance = $user->isResident()
+            ? SavingsEntry::whereIn('id', (clone $query)->latestAccountIds())->sum('saldo')
+            : null;
         if (isset($data['customer_id'])) {
             abort_unless($customers->contains('id', $data['customer_id']), 403);
             $query->where('nasabah_id', $data['customer_id']);
@@ -46,14 +52,14 @@ class SavingsController extends Controller
             $query->where('bank_sampah_id', $data['bank_id']);
         }
 
-        $latest = (clone $query)->selectRaw('MAX(id)')->groupBy('nasabah_id', 'bank_sampah_id');
+        $latest = (clone $query)->latestAccountIds();
         $accounts = SavingsEntry::whereIn('id', $latest)->latest('id')->paginate(8, ['*'], 'accounts')->withQueryString();
         $entries = $query->with('confirmedBy:id,name')->latest('id')->paginate(20)->withQueryString();
         $deposits = Deposit::query()->accessibleTo($user)->with('items', 'nonValueItems')
             ->whereIn('id', $entries->pluck('setoran_id'))->get()->keyBy('id');
 
         return view('savings.index', [
-            'accounts' => $accounts, 'entries' => $entries, 'deposits' => $deposits,
+            'accounts' => $accounts, 'entries' => $entries, 'deposits' => $deposits, 'totalBalance' => $totalBalance,
             'customers' => $customers->keyBy('id'), 'banks' => $banks->keyBy('id'),
         ]);
     }
@@ -61,8 +67,8 @@ class SavingsController extends Controller
     public function pdf(Request $request, PassbookPdf $pdf): Response
     {
         $data = $request->validate(['bank_id' => ['required', 'integer'], 'customer_id' => ['required', 'integer']]);
-        $entries = $this->ledger($request->user())->where('bank_sampah_id', $data['bank_id'])
-            ->where('nasabah_id', $data['customer_id'])->oldest('id')->get();
+        $entries = $this->ledger($request->user())->forAccount((int) $data['customer_id'], (int) $data['bank_id'])
+            ->oldest('id')->get();
         abort_if($entries->isEmpty(), 403);
         $customer = Customer::findOrFail($data['customer_id']);
         $bank = Bank::findOrFail($data['bank_id']);
@@ -96,8 +102,8 @@ class SavingsController extends Controller
 
                 return;
             }
-            $entry = SavingsEntry::where('nasabah_id', $customer->id)->where('bank_sampah_id', $bankId)
-                ->where('status', 'berhasil')->latest('id')->lockForUpdate()->first();
+            $entry = SavingsEntry::query()->forAccount($customer->id, $bankId)
+                ->successful()->latest('id')->lockForUpdate()->first();
             $balance = RecordDeposit::scaledInteger($entry?->saldo ?? '0', 2);
             if ($amount > $balance) {
                 throw ValidationException::withMessages(['amount' => 'Saldo nasabah di bank ini tidak mencukupi.']);

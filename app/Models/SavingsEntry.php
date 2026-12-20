@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -22,5 +23,20 @@ class SavingsEntry extends Model
     public function confirmedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'dikonfirmasi_oleh');
+    }
+
+    public function scopeSuccessful(Builder $query): Builder
+    {
+        return $query->where('mutasi_tabungan.status', 'berhasil');
+    }
+
+    public function scopeForAccount(Builder $query, int $customerId, int $bankId): Builder
+    {
+        return $query->where('nasabah_id', $customerId)->where('bank_sampah_id', $bankId);
+    }
+
+    public function scopeLatestAccountIds(Builder $query): Builder
+    {
+        return $query->selectRaw('MAX(id)')->groupBy('nasabah_id', 'bank_sampah_id');
     }
 }

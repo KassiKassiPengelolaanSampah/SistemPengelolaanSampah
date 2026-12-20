@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Bank;
 use App\Models\Customer;
 use App\Models\Deposit;
+use App\Models\SavingsEntry;
 use App\Models\User;
 use App\Models\WasteCategory;
 use App\Models\WasteType;
@@ -67,7 +68,10 @@ class ResidentAccountTest extends TestCase
             'items' => [['waste_type_id' => $type->id, 'weight_kg' => '2.000']],
         ];
         $this->postJson(route('deposits.store'), $deposit)->assertJsonValidationErrors('sorted');
+        $this->postJson(route('deposits.store'), ['sorted' => true] + array_diff_key($deposit, ['bank_id' => true]))
+            ->assertJsonValidationErrors('bank_id');
         $this->post(route('deposits.store'), ['sorted' => true] + $deposit)->assertRedirect();
+        $this->assertDatabaseHas('setoran_sampah', ['nasabah_id' => $customer->id, 'bank_sampah_id' => $other->id]);
         $this->assertDatabaseHas('mutasi_tabungan', ['saldo' => 6000, 'bank_sampah_id' => $other->id]);
         $withdrawal = $account + ['amount' => '1500.25', 'request_key' => (string) Str::uuid()];
         $this->postJson(route('savings.withdraw'), ['bank_id' => $bank->id] + $withdrawal)->assertForbidden();
@@ -99,10 +103,43 @@ class ResidentAccountTest extends TestCase
             $this->assertStringContainsString('<v>6000</v>', $sheet);
             $this->assertStringNotContainsString('12000', $sheet);
             $this->assertStringContainsString('1500.25', $sheet);
+            $this->assertStringContainsString('Total Nilai Setoran (Rp)', $sheet);
             $zip->close();
         } finally {
             unlink($file);
         }
+
+        $homeManager = User::factory()->create();
+        $homeManager->banks()->attach($bank);
+        $lastMonth = today()->subMonthNoOverflow()->startOfMonth();
+        app(EffectiveWastePrice::class)->add($bank, $type, $lastMonth->toDateString(), '1250.00');
+        $this->actingAs($homeManager)->post(route('deposits.store'), [
+            'sorted' => true, 'bank_id' => $bank->id, 'deposited_at' => $lastMonth->toDateString(),
+            'request_key' => (string) Str::uuid(),
+        ] + $deposit)->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('mutasi_tabungan', [
+            'nasabah_id' => $customer->id, 'bank_sampah_id' => $bank->id, 'saldo' => 2500,
+        ]);
+        SavingsEntry::factory()->create([
+            'nasabah_id' => $customer->id, 'bank_sampah_id' => $bank->id, 'status' => 'gagal', 'saldo' => 9999,
+        ]);
+
+        $this->actingAs($manager)->postJson(route('savings.withdraw'), [
+            'amount' => '5000', 'request_key' => (string) Str::uuid(),
+        ] + $account)->assertJsonValidationErrors('amount');
+        $this->actingAs($resident)->get(route('savings.index'))->assertOk()
+            ->assertSeeTextInOrder(['Total saldo keseluruhan', '6.999,75', 'Rincian saldo per bank'])
+            ->assertSee('4.499,75')->assertSee('2.500,00')->assertDontSee('9.999,00');
+        $this->get(route('savings.index', ['bank_id' => $other->id]))->assertOk()
+            ->assertSee('6.999,75')->assertSee('4.499,75')->assertDontSee('2.500,00');
+
+        $report = $this->get(route('reports.index'))->assertOk()->assertSee('Laporan Saya')
+            ->assertSee('Semua Bank Penerima')->assertSee('Jumlah Transaksi')->assertSee('Total Berat (kg)')
+            ->assertSee('Dibayar Tunai (Rp)')->assertSee('Masuk Tabungan (Rp)')->assertSee('Total Nilai Setoran (Rp)');
+        $this->assertEqualsCanonicalizing([$bank->id, $other->id], $report->viewData('banks')->modelKeys());
+        $this->get(route('reports.index', ['bank_id' => $bank->id, 'month' => $lastMonth->format('Y-m')]))
+            ->assertOk()->assertSee('Rp 2.500,00')->assertDontSee('Rp 6.000,00');
+        $this->assertDatabaseHas('nasabah', ['id' => $customer->id, 'bank_sampah_id' => $bank->id]);
     }
 
     public function test_kelurahan_filters_cash_and_savings_by_receiving_bank_and_month(): void
@@ -140,6 +177,7 @@ class ResidentAccountTest extends TestCase
             ->assertDontSee('class="bank-column"', false)
             ->assertDontSee('conic-gradient', false);
         $this->get(route('reports.excel', ['bank_id' => $other->id]))->assertOk()->assertDownload();
+        $this->postJson(route('savings.withdraw'))->assertForbidden();
     }
 
     public function test_each_bank_can_enter_the_same_type_without_sharing_prices_or_catalog_changes(): void
