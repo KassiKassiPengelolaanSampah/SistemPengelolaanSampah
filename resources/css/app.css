@@ -659,7 +659,10 @@ dd {
 .deposit-info {
     overflow: visible;
     padding: 20px var(--section-inset);
-    gap: 14px;
+    gap: 16px;
+}
+[data-deposit-form] .panel label, .row-subtotal {
+    gap: 8px;
 }
 .deposit-fields {
     display: grid;
@@ -672,42 +675,44 @@ dd {
 .deposit-info textarea {
     min-height: 62px;
 }
-.deposit-info summary {
-    color: #326348;
-    font-size: 13px;
+.deposit-info summary.button {
+    padding: 10px 16px;
+    gap: 8px;
+    white-space: normal;
+    cursor: pointer;
+}
+.deposit-info summary::-webkit-details-marker {
+    display: none;
+}
+.deposit-info summary svg {
+    transform: rotate(90deg);
+}
+.deposit-info details[open] summary svg {
+    transform: rotate(-90deg);
+}
+.deposit-info details > :is(.form-grid, .actions) {
+    margin-top: 16px;
+    gap: 16px;
 }
 .customer-picker, .customer-search {
     position: relative;
 }
 .customer-search {
-    margin-top: 7px;
+    margin-top: 8px;
 }
 .customer-search input {
-    padding-inline: 36px 38px;
+    padding-left: 40px;
     font-size: 12px;
 }
-.customer-search > svg, .customer-search button {
+.customer-search > svg, .customer-search input::placeholder {
+    color: #717780;
+}
+.customer-search > svg {
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
-    color: #56705c;
-}
-.customer-search > svg {
     left: 12px;
     pointer-events: none;
-}
-.customer-search button {
-    right: 0;
-    width: 38px;
-    height: 100%;
-    display: grid;
-    place-items: center;
-}
-.customer-search button svg {
-    transform: rotate(90deg);
-}
-.customer-search [aria-expanded="true"] + button svg {
-    transform: rotate(-90deg);
 }
 .customer-menu {
     position: absolute;
@@ -755,8 +760,8 @@ dd {
     display: grid;
     grid-template-columns: minmax(130px, 1fr) minmax(170px, 1.55fr) minmax(100px, .7fr) minmax(135px, 1fr) auto;
     align-items: end;
-    gap: 12px 16px;
-    padding: 18px var(--section-inset);
+    gap: 16px;
+    padding: 16px var(--section-inset);
     border-bottom: 1px solid var(--portal-line);
 }
 .deposit-row [data-weight] {
@@ -765,7 +770,6 @@ dd {
 }
 .row-subtotal {
     display: grid;
-    gap: 7px;
     text-align: right;
     overflow-wrap: anywhere;
 }
@@ -783,10 +787,11 @@ dd {
     font-variant-numeric: tabular-nums;
 }
 .remove-item {
+    cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 6px;
+    gap: 8px;
     padding: 0 12px;
     min-height: 42px;
     border-radius: 7px;
@@ -801,6 +806,7 @@ dd {
     border-color: #c88d80;
 }
 .remove-item:disabled {
+    cursor: not-allowed;
     background: #f5f6f1;
     color: #758072;
     border-color: #dfe5da;
