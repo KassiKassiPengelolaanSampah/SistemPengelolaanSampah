@@ -15,10 +15,10 @@ class BookB
     {
         $start = CarbonImmutable::createFromFormat('!Y-m', $month);
 
-        return $this->between($user, $start, $start->addMonth(), $bankId, $typeId);
+        return $this->between($user, $start, $start->addMonth(), $bankId, $typeId, $search);
     }
 
-    public function between(User $user, CarbonImmutable $start, CarbonImmutable $end, ?int $bankId, ?int $typeId = null): Builder
+    public function between(User $user, CarbonImmutable $start, CarbonImmutable $end, ?int $bankId, ?int $typeId = null, ?string $search = null): Builder
     {
         $deposits = Deposit::query()->accessibleTo($user)->completedBetween($start, $end)
             ->when($bankId, fn ($query) => $query->where('bank_sampah_id', $bankId))->select('id');
