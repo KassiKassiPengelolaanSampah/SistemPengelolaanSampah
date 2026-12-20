@@ -85,6 +85,9 @@ class KassiErdTest extends TestCase
         $this->assertStringContainsString('Kardus', $sheet);
         $this->assertStringContainsString('<f>SUBTOTAL(109,D6:D7)</f><v>2.5</v>', $sheet);
         $this->assertStringContainsString('autoFilter ref="A5:F7"', $sheet);
+        $searched = $this->bookBSheet(['month' => '2026-12', 'search' => 'ardU']);
+        $this->assertStringContainsString('Kardus', $searched);
+        $this->assertStringContainsString('autoFilter ref="A5:F7"', $searched);
         $this->get(route('book-b.export', ['bank_id' => $other->id]))->assertForbidden();
     }
 
@@ -250,7 +253,7 @@ class KassiErdTest extends TestCase
         $this->assertGuest();
     }
 
-    /** @param array{month: string, bank_id?: int, type_id?: int} $filters */
+    /** @param array{month: string, bank_id?: int, type_id?: int, search?: string} $filters */
     private function bookBSheet(array $filters): string
     {
         $excel = $this->get(route('book-b.export', $filters))->assertOk()

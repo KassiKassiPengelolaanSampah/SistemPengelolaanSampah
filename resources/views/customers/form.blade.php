@@ -14,15 +14,8 @@
         @if ($customer->exists)
             @method('put')
         @endif
-        @if ($customer->exists || $banks->count() === 1)
-            <label>Bank sampah<input readonly value="{{ $banks->first()->name }}"></label>
-        @else
-            <label>Bank tempat registrasi<select name="bank_id" required>
-                <option value="">Pilih titik layanan</option>
-                @foreach ($banks as $bank)
-                    <option value="{{ $bank->id }}" @selected(old('bank_id') == $bank->id)>{{ $bank->name }}</option>
-                @endforeach
-            </select></label>
+        @if ($banks->count() !== 1)
+            <p class="notice">Hubungi admin untuk memastikan akun ini terhubung ke satu bank sampah.</p>
         @endif
         <div class="form-grid">
             <label>Nama lengkap<input name="name" value="{{ old('name', $customer->name) }}" required maxlength="255"></label>
@@ -44,7 +37,7 @@
             <label>Kata sandi<input name="password" type="password" autocomplete="new-password" minlength="8" maxlength="72" @required(!$customer->user_id)></label>
             <label>Ulangi kata sandi<input name="password_confirmation" type="password" autocomplete="new-password" @required(!$customer->user_id)></label>
         </div>
-        <div class="actions"><button class="button" @disabled(!$customer->exists && $banks->isEmpty())>Simpan nasabah</button><a
+        <div class="actions"><button class="button" @disabled($banks->count() !== 1)>Simpan nasabah</button><a
                 class="button button-secondary" href="{{ route('customers.index') }}">Kembali</a></div>
     </form>
 @endsection

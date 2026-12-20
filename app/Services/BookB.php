@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 
 class BookB
 {
-    public function query(User $user, string $month, ?int $bankId, ?int $typeId): Builder
+    public function query(User $user, string $month, ?int $bankId, ?int $typeId, ?string $search = null): Builder
     {
         $start = CarbonImmutable::createFromFormat('!Y-m', $month);
 
@@ -35,10 +35,14 @@ class BookB
 
         return DB::query()->fromSub($details('detail_setoran_sampah', true)->unionAll($details('detail_setoran_non_nilai', false)), 'rincian')
             ->join('bank_sampah', 'bank_sampah.id', '=', 'rincian.bank_sampah_id')
+            ->when($search !== null, fn (Builder $query) => $query->whereRaw(
+                "LOWER(rincian.item_name) LIKE LOWER(?) ESCAPE '!'",
+                ['%'.strtr($search, ['!' => '!!', '%' => '!%', '_' => '!_']).'%']
+            ))
             ->select('rincian.bank_sampah_id', 'bank_sampah.nama_bank_sampah', 'tanggal', 'jenis_sampah_id', 'harga_per_kg')
             ->addSelect('item_name')
             ->selectRaw('SUM(berat_kg) AS berat_kg, SUM(subtotal) AS subtotal')
             ->groupBy('category', 'item_name', 'rincian.bank_sampah_id', 'bank_sampah.nama_bank_sampah', 'tanggal', 'jenis_sampah_id', 'harga_per_kg')
-            ->orderBy('tanggal')->orderBy('rincian.bank_sampah_id')->orderBy('jenis_sampah_id')->orderBy('harga_per_kg');
+            ->orderBy('tanggal')->orderBy('rincian.bank_sampah_id')->orderBy('jenis_sampah_id')->orderBy('harga_per_kg')->orderBy('item_name')->orderBy('category');
     }
 }

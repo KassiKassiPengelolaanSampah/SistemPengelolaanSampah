@@ -1,4 +1,4 @@
-export function setupCustomerPicker(deposit, bank) {
+export function setupCustomerPicker(deposit) {
     const picker = deposit.querySelector('[data-customer-picker]');
     const search = picker.querySelector('[role="combobox"]');
     const menu = picker.querySelector('.customer-menu');
@@ -39,7 +39,7 @@ export function setupCustomerPicker(deposit, bank) {
         const query = customer.value ? '' : search.value.trim().toLowerCase();
         highlight(null);
         for (const option of options) {
-            option.hidden = option.dataset.bank !== bank.value || !labels.get(option).toLowerCase().includes(query);
+            option.hidden = !labels.get(option).toLowerCase().includes(query);
             option.setAttribute('aria-selected', String(option.dataset.id === customer.value));
         }
         menu.querySelector('[role="status"]').hidden = options.some(option => !option.hidden);
@@ -66,12 +66,10 @@ export function setupCustomerPicker(deposit, bank) {
         close();
     }
 
-    function syncBank() {
+    function restoreSelection() {
         resetLookup();
         close();
-        search.disabled = !bank.value;
-        search.placeholder = bank.value ? 'Cari nama atau nomor induk' : 'Pilih bank terlebih dahulu';
-        const selected = options.find(option => option.dataset.id === customer.value && option.dataset.bank === bank.value);
+        const selected = options.find(option => option.dataset.id === customer.value);
         if (selected) {
             choose(selected);
         } else {
@@ -117,15 +115,14 @@ export function setupCustomerPicker(deposit, bank) {
         const next = event.key === 'ArrowDown' ? index + 1 : index < 1 ? visible.length - 1 : index - 1;
         highlight(visible[next] ?? visible[0]);
     });
-    bank.addEventListener('change', syncBank);
-    syncBank();
+    restoreSelection();
 
     number.addEventListener('input', resetLookup);
     phone.addEventListener('input', resetLookup);
     lookup.addEventListener('click', async () => {
         resetLookup();
-        if (!number.value.trim() || !phone.value.trim() || !bank.value) {
-            result.textContent = 'Pilih bank penerima dan lengkapi nomor induk serta nomor HP.';
+        if (!number.value.trim() || !phone.value.trim()) {
+            result.textContent = 'Lengkapi nomor induk serta nomor HP.';
             return;
         }
         customer.value = search.value = '';

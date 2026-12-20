@@ -4,23 +4,12 @@
     <div class="page-heading">
         <h1>Residu ke TPA</h1>
     </div>
-    @if (auth()->user()->role === 'pengelola' && $banks->isNotEmpty())
+    @if (auth()->user()->role === 'pengelola' && $banks->count() === 1)
         <form class="panel form-panel form-stack" method="post" action="{{ route('processing.store') }}">
             @csrf
             <h2>Catat pembuangan residu</h2>
             <div class="form-grid">
-                @if ($banks->count() === 1)
-                    <input type="hidden" name="bank_id" value="{{ $banks->first()->id }}">
-                    <label>Bank sampah<input readonly value="{{ $banks->first()->name }}"></label>
-                @else
-                    <label>Bank sampah
-                        <select name="bank_id" required>
-                            @foreach ($banks as $bank)
-                                <option value="{{ $bank->id }}" @selected(old('bank_id') == $bank->id)>{{ $bank->name }}</option>
-                            @endforeach
-                        </select>
-                    </label>
-                @endif
+                <input type="hidden" name="bank_id" value="{{ $banks->first()->id }}">
                 <label>Tanggal pembuangan
                     <input type="date" name="date" value="{{ old('date', today()->toDateString()) }}"
                         max="{{ today()->toDateString() }}" required>

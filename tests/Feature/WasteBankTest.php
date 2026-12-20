@@ -104,6 +104,7 @@ class WasteBankTest extends TestCase
     public function test_manual_deposit_stores_names_without_registering_types(): void
     {
         $data = $this->payload();
+        unset($data['bank_id']);
         $data['items'] = [
             ['category_id' => $this->plastic->kategori_id, 'item_name' => 'Kresek', 'weight_kg' => '1.250', 'price_per_kg' => '4000'],
             ['category_id' => $this->plastic->kategori_id, 'item_name' => 'Botol PET', 'weight_kg' => '2', 'price_per_kg' => '4000'],
@@ -113,6 +114,11 @@ class WasteBankTest extends TestCase
         $deposit = Deposit::sole();
         $this->assertSame('13000.00', $deposit->total_amount);
         $rows = app(BookB::class)->query($this->manager, '2026-12', $this->bankA->id, null)->get();
+        $this->get(route('book-b.index', ['month' => '2026-12', 'search' => 'oToL']))
+            ->assertOk()->assertSee('Botol PET')->assertDontSee('Kresek')->assertSee('data-book-search');
+        $this->get(route('reports.index'))->assertSee('Unduh Excel')->assertDontSee('Unduh CSV');
+        $this->get(route('deposits.index'))->assertDontSee('>Reset</a>', false);
+        $this->get(route('deposits.index', ['month' => '2026-12']))->assertSee('>Reset</a>', false);
         $this->assertEqualsCanonicalizing(['Kresek', 'Botol PET'], $rows->pluck('item_name')->all());
         $this->assertSame('4000.00', $deposit->items->firstWhere('item_name', 'Botol PET')->price_per_kg);
         $this->assertCount(1, $deposit->nonValueItems);
@@ -130,8 +136,8 @@ class WasteBankTest extends TestCase
         $this->depositForBankB();
         app(RecordDeposit::class)->handle($this->manager, $this->payload());
         $this->actingAs($this->manager);
-        foreach (['dashboard', 'banks.index', 'customers.index', 'deposits.index', 'reports.index'] as $route) {
-            $this->get(route($route))->assertOk()->assertDontSee('Bank B Rahasia')->assertDontSee('Nasabah B Rahasia');
+        foreach (['dashboard', 'banks.index', 'customers.index', 'customers.create', 'deposits.create', 'deposits.index', 'reports.index', 'book-b.index', 'savings.index', 'processing.index'] as $route) {
+            $this->get(route($route))->assertOk()->assertDontSee('<select name="bank_id"', false)->assertDontSee('Bank B Rahasia')->assertDontSee('Nasabah B Rahasia');
         }
         $this->get(route('deposits.create'))->assertOk()->assertSee('Nasabah A')->assertDontSee('Nasabah B Rahasia');
     }

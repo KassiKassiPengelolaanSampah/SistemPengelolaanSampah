@@ -4,6 +4,9 @@
     <div class="page-heading">
         <h1>Buku catatan setoran</h1>
     </div>
+    @if ($banks->count() !== 1)
+        <p class="notice">Hubungi admin untuk memastikan akun ini terhubung ke satu bank sampah.</p>
+    @else
     <form class="form-stack" method="post" action="{{ route('deposits.store') }}" data-deposit-form
         data-customer-url="{{ route('customers.lookup') }}">
         @csrf
@@ -12,15 +15,6 @@
         <section class="panel form-stack deposit-info">
             <h2>Informasi setoran</h2>
             <div class="deposit-fields">
-                <label>Bank penerima
-                    <select name="bank_id" data-bank-select required>
-                        <option value="">Pilih bank</option>
-                        @foreach ($banks as $bank)
-                            <option value="{{ $bank->id }}" @selected(old('bank_id', $banks->count() === 1 ? $bank->id : null) == $bank->id)>{{ $bank->name }}
-                            </option>
-                        @endforeach
-                    </select>
-                </label>
                 <div class="customer-picker" data-customer-picker>
                     <label for="customer-search">Nasabah</label>
                     <input type="hidden" name="customer_id" value="{{ old('customer_id') }}">
@@ -33,7 +27,7 @@
                     <div class="customer-menu" hidden>
                         <ul id="customer-options" role="listbox" aria-label="Daftar nasabah">
                             @foreach ($customers as $customer)
-                                <li role="option" id="customer-{{ $customer->id }}" data-bank="{{ $customer->bank_id }}"
+                                <li role="option" id="customer-{{ $customer->id }}"
                                     data-id="{{ $customer->id }}" aria-selected="false">
                                     <span>{{ $customer->name }}</span><small>{{ $customer->no_induk }}</small>
                                 </li>
@@ -110,7 +104,8 @@
             </div>
         </section>
         <label class="notice sorted-confirm"><input type="checkbox" name="sorted" value="1" @checked(old('sorted')) required> Saya sudah memeriksa bahwa sampah dipilah per jenis.</label>
-        <div class="actions"><button class="button" @disabled($banks->isEmpty())>Simpan setoran</button><a
+        <div class="actions"><button class="button">Simpan setoran</button><a
                 class="button button-secondary" href="{{ route('deposits.index') }}">Kembali</a></div>
     </form>
+    @endif
 @endsection
