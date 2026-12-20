@@ -8,11 +8,14 @@
                     <span class="eyebrow">KODE BANK · {{ $bank->code }}</span>
                     <h1 id="bank-{{ $bank->id }}">{{ $bank->name }}</h1>
                 </div>
-                @can('update', $bank)
-                    <a class="button" href="{{ route('banks.edit', $bank) }}">
-                        Ubah data bank <x-workspace-icon name="arrow" />
-                    </a>
-                @endcan
+                <div class="actions">
+                    <a class="button button-secondary" href="{{ route('banks.show', $bank) }}">Lihat Detail</a>
+                    @can('update', $bank)
+                        <a class="button" href="{{ route('banks.edit', $bank) }}">
+                            Ubah data bank <x-workspace-icon name="arrow" />
+                        </a>
+                    @endcan
+                </div>
             </div>
             <div class="bank-profile-section">
                 <h2><x-workspace-icon name="bank" /> Lokasi dan kontak</h2>

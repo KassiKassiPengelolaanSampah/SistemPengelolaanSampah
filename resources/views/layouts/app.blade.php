@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Bank Sampah') · Kassi-Kassi</title>
+    <link rel="icon" type="image/svg+xml" sizes="any" href="{{ asset('images/recycle.svg') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
@@ -83,8 +84,6 @@
                     </a>
                 @endcan
             </nav>
-            <a class="portal-public-link" href="{{ route('home') }}">Halaman publik <x-workspace-icon
-                    name="arrow" /></a>
         </aside>
     @endauth
 

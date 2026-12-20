@@ -8,14 +8,18 @@
 <div class="table-wrap">
     <table>
         <thead><tr>
-            <th>Bank penerima</th><th>Setoran</th>
+            <th>{{ ($byMonth ?? false) ? 'Bulan' : 'Bank penerima' }}</th><th>Setoran</th>
             @foreach ($weights as $label)<th class="number">{{ $label }} (kg)</th>@endforeach
             @foreach ($money as $label)<th class="number">{{ $label }}</th>@endforeach
         </tr></thead>
         <tbody>
             @forelse ($rows as $row)
                 <tr>
-                    <td><strong>{{ $row['bank']->name }}</strong><small>{{ $row['bank']->code }}</small></td>
+                    @if ($byMonth ?? false)
+                        <td><strong>{{ Carbon\CarbonImmutable::createFromFormat('!Y-m', $row['month'])->locale('id')->translatedFormat('F Y') }}</strong></td>
+                    @else
+                        <td><strong>{{ $row['bank']->name }}</strong><small>{{ $row['bank']->code }}</small></td>
+                    @endif
                     <td>{{ $row['count'] }}</td>
                     @foreach ($weights as $key => $label)
                         <td class="number">{{ number_format((float) $row[$key], 3, ',', '.') }}</td>

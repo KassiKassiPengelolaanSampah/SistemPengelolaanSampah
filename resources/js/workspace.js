@@ -26,6 +26,29 @@ if (workspace) {
     compact.addEventListener('change', syncNavigation);
     syncNavigation();
 
+    const period = workspace.querySelector('[data-bank-period]');
+    if (period) {
+        const syncPeriod = () => {
+            for (const field of period.form.querySelectorAll('[data-period-field]')) {
+                field.hidden = field.dataset.periodField !== period.value;
+                field.querySelector('input').disabled = field.hidden;
+            }
+        };
+        period.addEventListener('change', syncPeriod);
+        window.addEventListener('pageshow', syncPeriod);
+        syncPeriod();
+    }
+
+    const hover = window.matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)');
+    for (const card of workspace.querySelectorAll('[data-bank-hover]')) {
+        card.addEventListener('pointermove', (event) => {
+            if (!hover.matches || event.pointerType === 'touch') return;
+            const rect = card.getBoundingClientRect();
+            card.style.setProperty('--hover-x', event.clientX - rect.left + 'px');
+            card.style.setProperty('--hover-y', event.clientY - rect.top + 'px');
+        });
+    }
+
     for (const table of workspace.querySelectorAll('.db-records .table-wrap')) {
         function syncTableScroll() {
             if (table.scrollWidth > table.clientWidth) {
