@@ -32,6 +32,7 @@ class DepositRequest extends FormRequest
         return [
             'bank_id' => ['required', 'integer', 'exists:bank_sampah,id'],
             'customer_id' => ['required', 'integer', 'exists:nasabah,id'],
+            'customer_token' => ['nullable', 'string', 'size:64'],
             'customer_number' => ['nullable', 'string', 'max:50'],
             'customer_phone' => ['nullable', 'string', 'max:25'],
             'sorted' => ['accepted'],

@@ -44,6 +44,37 @@ class AuthenticationTest extends TestCase
         $this->get(route('dashboard'))->assertRedirect(route('login'));
     }
 
+    public function test_manager_sidebar_groups_daily_tasks_before_reports_and_bank_data(): void
+    {
+        $manager = User::factory()->create(['role' => 'pengelola']);
+
+        $this->actingAs($manager)->get(route('deposits.index'))->assertOk()
+            ->assertSeeTextInOrder([
+                'Menu utama', 'Ringkasan', 'Setoran', 'Buku tabungan', 'Buku rekap anorganik',
+                'Rekap dan residu', 'Rekap bulanan', 'Residu ke TPA',
+                'Data bank', 'Profil bank', 'Nasabah',
+            ])
+            ->assertSee('aria-label="Ciutkan sidebar"', false)
+            ->assertSeeInOrder([route('deposits.index'), 'aria-current="page"', route('savings.index')], false)
+            ->assertDontSee(route('managers.index'));
+    }
+
+    public function test_sidebar_keeps_resident_and_administration_links_separate(): void
+    {
+        $resident = User::factory()->create(['role' => 'masyarakat']);
+        $district = User::factory()->create(['role' => 'kelurahan']);
+        $admin = User::factory()->create(['role' => 'admin_sistem']);
+
+        $this->actingAs($resident)->get(route('deposits.index'))->assertOk()
+            ->assertSeeTextInOrder(['Ruang warga', 'Ringkasan', 'Setoran saya', 'Tabungan saya', 'Laporan saya'])
+            ->assertDontSee(route('customers.index'))->assertDontSee(route('processing.index'));
+        $this->actingAs($district)->get(route('deposits.index'))->assertOk()
+            ->assertSeeText('Bank sampah')->assertDontSee(route('savings.index'))->assertDontSee(route('managers.index'));
+        $this->actingAs($admin)->get(route('deposits.index'))->assertOk()
+            ->assertSeeTextInOrder(['Katalog', 'Jenis sampah', 'Periode harga', 'Pengaturan', 'Pengelola & penugasan'])
+            ->assertDontSee(route('savings.index'));
+    }
+
     public function test_invalid_password_does_not_authenticate_user(): void
     {
         User::factory()->create(['email' => 'petugas@example.test']);

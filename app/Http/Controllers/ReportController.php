@@ -19,7 +19,9 @@ class ReportController extends Controller
         return view('reports.index', [
             'month' => $month,
             'rows' => $report->rows($request->user(), $month, isset($data['bank_id']) ? (int) $data['bank_id'] : null),
-            'banks' => Bank::query()->receivingFor($request->user())->orderBy('nomor_induk')->get(),
+            'banks' => $request->user()->isResident()
+                ? Bank::query()->receivingFor($request->user())->orderBy('nomor_induk')->get()
+                : collect(),
         ]);
     }
 

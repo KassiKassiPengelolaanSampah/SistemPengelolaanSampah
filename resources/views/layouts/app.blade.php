@@ -21,68 +21,75 @@
                 'admin_sistem' => 'Admin sistem',
                 default => ucfirst($workspaceUser->role),
             };
-            $workspaceMenu = [
-                ['Ringkasan', 'dashboard', 'dashboard', 'dashboard'],
-                [$workspaceUser->role === 'pengelola' ? 'Profil bank' : 'Bank sampah', 'banks.index', 'banks.*', 'bank'],
-                ['Nasabah', 'customers.index', 'customers.*', 'people'],
-                ['Setoran', 'deposits.index', 'deposits.*', 'box'],
-                ['Rekap bulanan', 'reports.index', 'reports.*', 'report'],
-                ['Buku rekap anorganik', 'book-b.index', 'book-b.*', 'book'],
-            ];
-            if ($workspaceUser->role === 'pengelola') {
-                $workspaceMenu[] = ['Buku tabungan', 'savings.index', 'savings.*', 'wallet'];
-            }
-            $workspaceMenu[] = ['Residu ke TPA', 'processing.index', 'processing.*', 'truck'];
             if ($workspaceUser->isResident()) {
-                $workspaceMenu = [
+                $menuGroups = ['Ruang warga' => [
                     ['Ringkasan', 'dashboard', 'dashboard', 'dashboard'],
                     ['Setoran saya', 'deposits.index', 'deposits.*', 'box'],
                     ['Tabungan saya', 'savings.index', 'savings.*', 'wallet'],
                     ['Laporan saya', 'reports.index', 'reports.*', 'report'],
+                ]];
+            } else {
+                $isManager = $workspaceUser->role === 'pengelola';
+                $mainMenu = [
+                    ['Ringkasan', 'dashboard', 'dashboard', 'dashboard'],
+                    ['Setoran', 'deposits.index', 'deposits.*', 'box'],
                 ];
+                if ($isManager) {
+                    $mainMenu[] = ['Buku tabungan', 'savings.index', 'savings.*', 'wallet'];
+                }
+                $mainMenu[] = ['Buku rekap anorganik', 'book-b.index', 'book-b.*', 'book'];
+                $menuGroups = [
+                    'Menu utama' => $mainMenu,
+                    'Rekap dan residu' => [
+                        ['Rekap bulanan', 'reports.index', 'reports.*', 'report'],
+                        ['Residu ke TPA', 'processing.index', 'processing.*', 'truck'],
+                    ],
+                    'Data bank' => [
+                        [$isManager ? 'Profil bank' : 'Bank sampah', 'banks.index', 'banks.*', 'bank'],
+                        ['Nasabah', 'customers.index', 'customers.*', 'people'],
+                    ],
+                ];
+                if ($workspaceUser->can('manage-master')) {
+                    $menuGroups['Katalog'] = [
+                        ['Jenis sampah', 'waste-types.index', 'waste-types.*', 'leaf'],
+                        ['Periode harga', 'prices.index', 'prices.*', 'tag'],
+                    ];
+                    $menuGroups['Pengaturan'] = [
+                        ['Pengelola & penugasan', 'managers.index', 'managers.*', 'manager'],
+                    ];
+                }
             }
         @endphp
 
         <a class="portal-skip" href="#main-content">Lewati ke isi halaman</a>
         <aside class="sidebar portal-sidebar">
             <div class="portal-sidebar-header">
-                <a class="brand portal-brand" href="{{ route('dashboard') }}">
+                <a class="brand portal-brand" href="{{ route('dashboard') }}" aria-label="Bank Sampah Kassi-Kassi">
                     <span class="brand-icon" aria-hidden="true">♻</span>
                     <span>KASSI-KASSI<small>BANK SAMPAH</small></span>
                 </a>
+                <button class="portal-sidebar-toggle" type="button" data-sidebar-toggle aria-controls="portal-nav"
+                    aria-label="Ciutkan sidebar" aria-expanded="true" title="Ciutkan sidebar" hidden>
+                    <x-workspace-icon name="sidebar" />
+                </button>
                 <button class="portal-menu-toggle" type="button" aria-controls="portal-nav" data-portal-menu
                     hidden>
                     <x-workspace-icon name="menu" /> <span>Menu</span>
                 </button>
             </div>
 
-            <nav class="portal-nav" id="portal-nav" aria-label="Navigasi ruang kelola">
-                <p class="sidebar-label">{{ $workspaceUser->isResident() ? 'Ruang warga' : 'Ruang kelola' }}</p>
-                @foreach ($workspaceMenu as [$label, $routeName, $pattern, $icon])
-                    <a href="{{ route($routeName) }}"
-                        @if (request()->routeIs($pattern)) class="active" aria-current="page" @endif>
-                        <x-workspace-icon :name="$icon" /> <span>{{ $label }}</span>
-                    </a>
+            <nav class="portal-nav" id="portal-nav" aria-label="Navigasi utama">
+                @foreach ($menuGroups as $group => $links)
+                    <div class="portal-nav-group" role="group" aria-label="{{ $group }}">
+                        <p class="sidebar-label" aria-hidden="true">{{ $group }}</p>
+                        @foreach ($links as [$label, $routeName, $pattern, $icon])
+                            <a href="{{ route($routeName) }}" aria-label="{{ $label }}"
+                                @if (request()->routeIs($pattern)) class="active" aria-current="page" @endif>
+                                <x-workspace-icon :name="$icon" /> <span>{{ $label }}</span>
+                            </a>
+                        @endforeach
+                    </div>
                 @endforeach
-
-                @can('manage-master')
-                    <p class="sidebar-label">Katalog</p>
-                    <a href="{{ route('waste-types.index') }}"
-                        @if (request()->routeIs('waste-types.*')) class="active" aria-current="page" @endif>
-                        <x-workspace-icon name="leaf" /> <span>Jenis sampah</span>
-                    </a>
-                    <a href="{{ route('prices.index') }}"
-                        @if (request()->routeIs('prices.*')) class="active" aria-current="page" @endif>
-                        <x-workspace-icon name="tag" /> <span>Periode harga</span>
-                    </a>
-                @endcan
-                @can('manage-master')
-                    <p class="sidebar-label">Pengaturan</p>
-                    <a href="{{ route('managers.index') }}"
-                        @if (request()->routeIs('managers.*')) class="active" aria-current="page" @endif>
-                        <x-workspace-icon name="people" /> <span>Pengelola & penugasan</span>
-                    </a>
-                @endcan
             </nav>
         </aside>
     @endauth

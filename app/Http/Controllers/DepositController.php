@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Models\WasteCategory;
 use App\Services\RecordDeposit;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -21,26 +22,79 @@ class DepositController extends Controller
     public function index(ReportRequest $request): View
     {
         $data = $request->validated();
-        $deposits = Deposit::query()->accessibleTo($request->user())->with(['bank', 'customer'])
+        $isManager = $request->user()->role === 'pengelola';
+        $deposits = Deposit::query()->accessibleTo($request->user())
+            ->with(['bank', $isManager ? 'customer.bank:id,nama_bank_sampah' : 'customer'])
             ->when($data['bank_id'] ?? null, fn ($query, $bankId) => $query->where('bank_sampah_id', $bankId))
+            ->when($data['customer_origin'] ?? null, function (Builder $query, string $origin): void {
+                $query->whereHas('customer', fn (Builder $customer): Builder => $customer->whereColumn(
+                    'nasabah.bank_sampah_id', $origin === 'external' ? '!=' : '=', 'setoran_sampah.bank_sampah_id'
+                ));
+            })
             ->when($data['month'] ?? null, function ($query, $month): void {
                 $start = CarbonImmutable::createFromFormat('!Y-m', $month);
                 $query->where('tanggal', '>=', $start)->where('tanggal', '<', $start->addMonth());
             })
             ->latest('tanggal')->latest('id')->paginate(20)->withQueryString();
 
-        return view('deposits.index', ['deposits' => $deposits, 'banks' => Bank::query()->receivingFor($request->user())->orderBy('nomor_induk')->get()]);
+        return view('deposits.index', [
+            'deposits' => $deposits,
+            'banks' => Bank::query()->receivingFor($request->user())->orderBy('nomor_induk')->get(),
+            'isManager' => $isManager,
+        ]);
     }
 
     public function create(Request $request): View
     {
         Gate::authorize('create', Deposit::class);
 
+        $manager = $request->user();
+        $banks = Bank::query()->accessibleTo($manager)->orderBy('nomor_induk')->get();
+        $selected = null;
+        $oldId = filter_var($request->old('customer_id'), FILTER_VALIDATE_INT);
+        $token = $request->old('customer_token');
+        if ($banks->count() === 1 && $oldId && is_string($token)) {
+            $customer = Customer::with('bank')->find($oldId);
+            if ($customer && hash_equals($customer->depositSelectionToken($manager), $token)) {
+                $selected = $this->customerOption($customer, $manager);
+            }
+        }
+
         return view('deposits.form', [
-            'banks' => Bank::query()->accessibleTo($request->user())->orderBy('nomor_induk')->get(),
-            'customers' => Customer::query()->accessibleTo($request->user())->orderBy('nama')->get(),
+            'banks' => $banks,
+            'selected' => $selected,
+            'customers' => Customer::query()->accessibleTo($manager)->with('bank:id,nama_bank_sampah')
+                ->orderBy('nama')->limit(10)->get(['id', 'nama', 'bank_sampah_id'])
+                ->map(fn (Customer $customer): array => $this->customerOption($customer, $manager)),
             'categories' => WasteCategory::orderBy('id')->get(),
         ]);
+    }
+
+    public function searchCustomers(Request $request): array
+    {
+        Gate::authorize('create', Deposit::class);
+        $manager = $request->user();
+        abort_unless($manager->banks()->count() === 1, 403);
+        $name = $request->validate(['name' => ['required', 'string', 'min:2', 'max:255', 'not_regex:/[%_\\\\]/']])['name'];
+
+        return Customer::query()->with('bank:id,nama_bank_sampah')
+            ->whereLike('nama', '%'.$name.'%')
+            ->orderByRaw('case when nama = ? then 0 else 1 end', [$name])
+            ->orderBy('nama')->orderBy('id')->limit(15)
+            ->get(['id', 'nama', 'bank_sampah_id'])
+            ->map(fn (Customer $customer): array => $this->customerOption($customer, $manager))->all();
+    }
+
+    /** @return array{id: int, name: string, bank: string, bankId: int, token: string} */
+    private function customerOption(Customer $customer, User $manager): array
+    {
+        return [
+            'id' => $customer->id,
+            'name' => $customer->name,
+            'bank' => $customer->bank->name,
+            'bankId' => $customer->bank_id,
+            'token' => $customer->depositSelectionToken($manager),
+        ];
     }
 
     public function lookup(Request $request): array

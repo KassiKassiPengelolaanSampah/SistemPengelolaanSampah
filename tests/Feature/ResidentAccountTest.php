@@ -165,6 +165,53 @@ class ResidentAccountTest extends TestCase
             ->assertDontSeeText('Bank Penerima Lain')->assertDontSeeText('Total saldo keseluruhan');
     }
 
+    public function test_manager_passbook_shows_outstanding_balances_and_monthly_flows_for_all_managed_accounts(): void
+    {
+        $this->travelTo(now()->setDate(2026, 12, 20));
+        $bank = Bank::factory()->create();
+        $otherBank = Bank::factory()->create();
+        $manager = User::factory()->create();
+        $manager->banks()->attach($bank);
+        $customer = Customer::factory()->for($bank)->create();
+        $visitor = Customer::factory()->for($otherBank)->create();
+        $account = ['nasabah_id' => $customer->id, 'bank_sampah_id' => $bank->id];
+        SavingsEntry::factory()->create($account + [
+            'tanggal' => '2026-11-30 23:59:59', 'kredit' => 10000, 'saldo' => 10000,
+        ]);
+        SavingsEntry::factory()->create($account + [
+            'tanggal' => '2026-12-01 00:00:00', 'kredit' => 1500.75, 'saldo' => 11500.75,
+        ]);
+        SavingsEntry::factory()->create($account + [
+            'jenis_mutasi' => 'pencairan', 'kredit' => 0, 'debit' => 2000.25, 'saldo' => 9500.50,
+        ]);
+        SavingsEntry::factory()->create($account + ['status' => 'gagal', 'saldo' => 99999]);
+        SavingsEntry::factory()->create([
+            'nasabah_id' => $visitor->id, 'bank_sampah_id' => $bank->id, 'kredit' => 3000, 'saldo' => 3000,
+        ]);
+        SavingsEntry::factory()->create([
+            'nasabah_id' => $customer->id, 'bank_sampah_id' => $otherBank->id, 'kredit' => 9000, 'saldo' => 9000,
+        ]);
+
+        $response = $this->actingAs($manager)->get(route('savings.index', ['customer_id' => $customer->id]));
+
+        $response->assertOk()->assertSeeTextInOrder([
+            'Saldo tabungan warga', 'Rp 12.500,50', 'Total yang belum dicairkan',
+            'Dana masuk bulan ini', 'Rp 4.500,75', 'Desember 2026',
+            'Dana keluar bulan ini', 'Rp 2.000,25', 'Buku tabungan per nasabah', 'Rp 9.500,50',
+        ])->assertDontSeeText('Rp 9.000,00')->assertDontSeeText('Rp 3.000,00');
+    }
+
+    public function test_manager_passbook_shows_zero_totals_without_transactions(): void
+    {
+        $manager = User::factory()->create();
+        $manager->banks()->attach(Bank::factory()->create());
+
+        $this->actingAs($manager)->get(route('savings.index'))->assertOk()->assertSeeTextInOrder([
+            'Saldo tabungan warga', 'Rp 0,00', 'Dana masuk bulan ini', 'Rp 0,00', 'Dana keluar bulan ini', 'Rp 0,00',
+            'Semua nasabah', 'Tampilkan', 'Belum ada rekening tabungan untuk pilihan ini.',
+        ]);
+    }
+
     public function test_kelurahan_filters_cash_and_savings_by_receiving_bank_and_month(): void
     {
         $this->freezeTime();

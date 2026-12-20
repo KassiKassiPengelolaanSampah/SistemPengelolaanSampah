@@ -7,7 +7,7 @@
     --portal-wash: #e9efde;
     --portal-sidebar: 240px;
     min-height: 100vh;
-    background: #f5f5ed;
+    background: #fff;
     color: var(--portal-ink);
 }
 
@@ -46,15 +46,20 @@
     border-radius: 20px;
     background: var(--portal-deep);
     color: #f3f7eb;
+    scrollbar-width: thin;
+    scrollbar-color: #70917b transparent;
 }
 .kk-workspace .portal-sidebar-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    gap: 8px;
+    gap: 6px;
+    margin-bottom: 18px;
 }
 .kk-workspace .portal-brand {
-    padding: 7px 9px 17px;
+    padding: 2px 0 2px 5px;
+    gap: 9px;
+    white-space: nowrap;
     color: #f8faf0;
     font-size: 15px;
     font-weight: 800;
@@ -75,10 +80,34 @@
     color: #193d2e;
     font-size: 23px;
 }
+.kk-workspace .portal-sidebar-toggle {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 34px;
+    height: 34px;
+    border: 1px solid #d5e8b63d;
+    border-radius: 9px;
+    color: #e1efcf;
+    background: #ffffff08;
+}
+.kk-workspace .portal-sidebar-toggle:hover {
+    background: #325941;
+    color: #fff;
+}
+.kk-workspace .portal-sidebar-toggle svg {
+    width: 19px;
+    height: 19px;
+}
+.kk-workspace .portal-nav-group + .portal-nav-group {
+    border-top: 1px solid #d5e8b633;
+    margin-top: 14px;
+    padding-top: 14px;
+}
 .kk-workspace .portal-nav .sidebar-label {
-    margin: 10px 9px 8px;
+    margin: 0 10px 7px;
     color: #bacdb4;
-    font-size: 9px;
+    font-size: 10px;
     font-weight: 760;
     letter-spacing: 0.15em;
     text-transform: uppercase;
@@ -103,8 +132,7 @@
     color: #183c29;
     font-weight: 750;
 }
-.kk-workspace .portal-nav a:focus-visible,
-.kk-workspace .portal-brand:focus-visible {
+.kk-workspace .portal-sidebar :is(a, button):focus-visible {
     outline-color: #e1efc9;
     outline-offset: 1px;
 }
@@ -133,7 +161,7 @@
     margin: 12px 12px 0 0;
     border: 1px solid var(--portal-line);
     border-radius: 17px;
-    background: #fcfcf4;
+    background: #fff;
 }
 .kk-workspace .portal-breadcrumb {
     display: flex;
@@ -755,8 +783,68 @@
     .kk-workspace {
         --portal-sidebar: 207px;
     }
+    .kk-workspace .portal-brand {
+        gap: 7px;
+        padding-left: 0;
+        font-size: 13px;
+    }
+    .kk-workspace .portal-brand .brand-icon {
+        width: 36px;
+        height: 36px;
+    }
     .db-insights {
         grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    }
+}
+@media (min-width: 901px) {
+    .kk-workspace.sidebar-collapsed {
+        --portal-sidebar: 76px;
+    }
+    .sidebar-collapsed .portal-sidebar {
+        padding-inline: 9px;
+    }
+    .sidebar-collapsed .portal-sidebar-header {
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 12px;
+    }
+    .sidebar-collapsed .portal-brand {
+        padding: 0;
+    }
+    .sidebar-collapsed .portal-brand > span:not(.brand-icon),
+    .sidebar-collapsed .portal-nav .sidebar-label {
+        display: none;
+    }
+    .sidebar-collapsed .portal-sidebar-toggle svg {
+        transform: scaleX(-1);
+    }
+    .sidebar-collapsed .portal-nav-group + .portal-nav-group {
+        margin-top: 10px;
+        padding-top: 10px;
+    }
+    .sidebar-collapsed .portal-nav a {
+        justify-content: center;
+        min-height: 42px;
+        padding-inline: 0;
+    }
+    .sidebar-collapsed .portal-nav a svg {
+        width: 20px;
+        height: 20px;
+    }
+    .sidebar-collapsed .portal-nav a span {
+        display: none;
+        position: fixed;
+        left: calc(var(--portal-sidebar) + 20px);
+        padding: 6px 11px;
+        border-radius: 8px;
+        background: var(--portal-deep);
+        box-shadow: 0 3px 12px #17382b26;
+        color: #fff;
+        white-space: nowrap;
+        pointer-events: none;
+    }
+    .sidebar-collapsed .portal-nav a:is(:hover, :focus-visible) span {
+        display: block;
     }
 }
 @media (max-width: 900px) {
@@ -769,19 +857,30 @@
     .kk-workspace .portal-brand {
         padding: 0;
     }
+    .kk-workspace .portal-sidebar-header {
+        margin-bottom: 0;
+    }
     .kk-workspace .portal-brand .brand-icon {
         width: 35px;
         height: 35px;
         font-size: 19px;
     }
     .kk-workspace .portal-nav {
+        display: block;
+        margin-top: 14px;
+    }
+    .kk-workspace .portal-nav-group {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 5px;
-        margin-top: 6px;
+    }
+    .kk-workspace .portal-nav-group + .portal-nav-group {
+        margin-top: 9px;
+        padding-top: 9px;
     }
     .kk-workspace .portal-nav .sidebar-label {
         display: block;
+        margin-bottom: 0;
         grid-column: 1 / -1;
     }
     .kk-workspace .portal-nav a {
@@ -905,6 +1004,13 @@
 .passbook-heading {
     align-items: center;
     flex-wrap: wrap;
+    margin-bottom: 18px;
+}
+.passbook-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 28px;
 }
 .passbook-total {
     display: flex;
@@ -916,6 +1022,35 @@
     background: #e7efd8;
     min-width: min(100%, 245px);
     color: var(--portal-ink);
+}
+.passbook-summary .passbook-total {
+    min-width: 0;
+    padding: clamp(14px, 1.4vw, 22px);
+}
+.passbook-summary .passbook-total > div {
+    min-width: 0;
+}
+.passbook-summary .db-metric-icon {
+    align-self: flex-start;
+    border-radius: 50%;
+}
+.passbook-balance-total .db-metric-icon {
+    color: #fff;
+    background: var(--portal-deep);
+}
+.passbook-incoming-total, .passbook-outgoing-total {
+    background: #fff;
+    border-color: var(--portal-line);
+}
+.passbook-incoming-total svg {
+    transform: rotate(135deg);
+}
+.passbook-outgoing-total .db-metric-icon {
+    color: #91472e;
+    background: #fbece4;
+}
+.passbook-outgoing-total svg {
+    transform: rotate(-45deg);
 }
 .passbook-total p,
 .passbook-balance > span {
@@ -940,6 +1075,7 @@
 }
 .passbook-section {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 14px;
     margin-bottom: 22px;
 }
@@ -947,21 +1083,38 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
-    align-items: end;
+    align-items: center;
     gap: 12px 20px;
 }
 .passbook-section-bar h2 {
     font-size: clamp(17px, 1.9vw, 24px);
     letter-spacing: -0.035em;
-    padding-bottom: 5px;
 }
 .passbook-section-bar .filter-bar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
     margin: 0;
-    gap: 8px;
-    max-width: 100%;
+    gap: 10px;
+    width: min(100%, 450px);
+}
+.passbook-section-bar .filter-bar label {
+    min-width: 0;
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+}
+.passbook-section-bar label span {
+    white-space: nowrap;
+}
+.passbook-section-bar :is(select, .button) {
+    min-width: 0;
+    height: 42px;
+    padding-block: 0;
 }
 .passbook-section-bar select {
-    max-width: min(360px, 84vw);
+    text-overflow: ellipsis;
+    border-radius: 9px;
 }
 .passbook-grid {
     display: grid;
@@ -1113,10 +1266,20 @@ form.passbook-disclosure-body {
         grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
     }
 }
-@media (max-width: 560px) {
-    .passbook-section-bar { align-items: start; }
+@media (max-width: 745px), (min-width: 901px) and (max-width: 1050px) {
+    .passbook-summary {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+        margin-bottom: 20px;
+    }
     .passbook-section-bar .filter-bar { width: 100%; }
-    .passbook-section-bar select { max-width: none; }
+}
+@media (max-width: 560px) {
+    .passbook-section-bar .filter-bar label {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 5px;
+    }
     .passbook-total { width: 100%; }
     form.passbook-disclosure-body { grid-template-columns: minmax(0, 1fr); }
 }
@@ -1124,7 +1287,6 @@ form.passbook-disclosure-body {
 .kk-workspace summary { cursor: pointer; font-weight: 650; padding: 10px 0; }
 .kk-workspace .sorted-confirm { display: flex; flex-direction: row; align-items: center; gap: 8px; cursor: pointer; }
 .kk-workspace .sorted-confirm input { flex: 0 0 16px; width: 16px; height: 16px; min-height: 0; padding: 0; accent-color: #1a513a; cursor: pointer; }
-.kk-workspace [data-external] .actions { margin-top: 12px; }
 @media (max-width: 550px) {
     .db-period-form { width: 100%; }
 }
@@ -1378,6 +1540,37 @@ form.passbook-disclosure-body {
     height: 10px;
     margin-right: 6px;
     border-radius: 50%;
+}
+.report-heading { margin-bottom: 16px; }
+.report-categories { margin-bottom: 20px; }
+.report-categories .db-metric {
+    padding: 16px 18px;
+    background: #fff;
+}
+.report-categories .db-metric-label {
+    margin-right: 0;
+    font-size: 13px;
+}
+.report-filters, .report-actions {
+    gap: 10px;
+}
+.report-actions {
+    display: flex;
+    flex-wrap: wrap;
+}
+.report-filters :is(input, select, .button) {
+    height: 42px;
+    padding-block: 0;
+    gap: 7px;
+}
+@media (max-width: 560px) {
+    .report-categories .db-metric { padding: 13px; }
+    .report-categories .db-metric > strong { font-size: 21px; }
+    .report-filters label, .report-actions { width: 100%; }
+    .report-actions .button {
+        flex: 1 1 auto;
+        padding-inline: 10px;
+    }
 }
 .bank-detail .section-heading { flex-wrap: wrap; }
 .bank-trend .bank-plot { min-width: 430px; }

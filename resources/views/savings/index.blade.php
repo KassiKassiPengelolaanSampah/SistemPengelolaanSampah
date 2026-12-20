@@ -8,7 +8,7 @@
     <div class="page-heading passbook-heading">
         <div>
             <h1>@yield('title')</h1>
-            <p class="muted">{{ $resident ? 'Lihat saldo dan riwayat tabungan di setiap bank penerima.' : 'Lihat saldo, riwayat mutasi, dan pencairan tabungan nasabah.' }}</p>
+            <p class="muted">{{ $resident ? 'Lihat saldo dan riwayat tabungan di setiap bank penerima.' : 'Ringkasan tabungan seluruh nasabah di bank yang Anda kelola.' }}</p>
         </div>
         @if ($resident)
             <div class="passbook-total">
@@ -22,12 +22,34 @@
         @endif
     </div>
 
+    @unless ($resident)
+        @php
+            $summary = [
+                ['Saldo tabungan warga', $totalBalance, 'Total yang belum dicairkan', 'wallet', 'balance'],
+                ['Dana masuk bulan ini', $monthlyTotals->incoming, 'Kredit tabungan · '.$monthLabel, 'arrow', 'incoming'],
+                ['Dana keluar bulan ini', $monthlyTotals->outgoing, 'Debit tabungan · '.$monthLabel, 'arrow', 'outgoing'],
+            ];
+        @endphp
+        <section class="passbook-summary" aria-label="Ringkasan tabungan seluruh nasabah">
+            @foreach ($summary as [$label, $amount, $description, $icon, $type])
+                <div class="passbook-total passbook-{{ $type }}-total">
+                    <span class="db-metric-icon"><x-workspace-icon :name="$icon" /></span>
+                    <div>
+                        <p>{{ $label }}</p>
+                        <strong>Rp {{ number_format((float) $amount, 2, ',', '.') }}</strong>
+                        <small>{{ $description }}</small>
+                    </div>
+                </div>
+            @endforeach
+        </section>
+    @endunless
+
     <section class="passbook-section" aria-labelledby="passbook-balances">
         <div class="passbook-section-bar">
             <h2 id="passbook-balances">{{ $resident ? 'Rincian saldo per bank' : 'Buku tabungan per nasabah' }}</h2>
             <form class="filter-bar" method="get">
                 @unless ($resident)
-                    <label>Nasabah
+                    <label><span>Nasabah</span>
                         <select name="customer_id">
                             <option value="">Semua nasabah</option>
                             @foreach ($customers as $customer)

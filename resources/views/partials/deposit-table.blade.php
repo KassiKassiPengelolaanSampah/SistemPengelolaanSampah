@@ -16,7 +16,12 @@
                 <tr>
                     <td><strong>#{{ str_pad($deposit->id, 6, '0', STR_PAD_LEFT) }}</strong><small>{{ $deposit->deposited_at->format('d/m/Y') }}</small>
                     </td>
-                    <td>{{ $deposit->customer->name }}</td>
+                    <td>
+                        {{ $deposit->customer->name }}
+                        @if (($showCustomerOrigin ?? false) && $deposit->customer->bank_id !== $deposit->bank_id)
+                            <small>Asal {{ $deposit->customer->bank->name }}</small>
+                        @endif
+                    </td>
                     <td>{{ $deposit->bank->name }}</td>
                     <td>{{ $deposit->metode_pembayaran ? ucfirst($deposit->metode_pembayaran) : '—' }}</td>
                     <td class="number">{{ number_format((float) $deposit->total_weight, 3, ',', '.') }}</td>

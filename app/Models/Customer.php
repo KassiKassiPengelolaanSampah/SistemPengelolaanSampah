@@ -28,6 +28,11 @@ class Customer extends Model
         return $this->hasMany(Deposit::class, 'nasabah_id');
     }
 
+    public function depositSelectionToken(User $manager): string
+    {
+        return hash_hmac('sha256', "deposit:{$manager->id}:{$this->id}:{$this->bank_id}:{$this->name}", config('app.key'));
+    }
+
     public function scopeAccessibleTo(Builder $query, User $user): Builder
     {
         return $query->whereIn('bank_sampah_id', Bank::query()->accessibleTo($user)->select('bank_sampah.id'));

@@ -9,6 +9,7 @@ use App\Models\SavingsEntry;
 use App\Models\User;
 use App\Services\PassbookPdf;
 use App\Services\RecordDeposit;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -40,9 +41,13 @@ class SavingsController extends Controller
             ? Bank::query()->whereIn('id', (clone $query)->select('bank_sampah_id'))
             : Bank::query()->accessibleTo($user);
         $banks = $banks->orderBy('nama_bank_sampah')->get();
-        $totalBalance = $user->isResident()
-            ? SavingsEntry::whereIn('id', (clone $query)->latestAccountIds())->sum('saldo')
-            : null;
+        $totalBalance = SavingsEntry::whereIn('id', (clone $query)->latestAccountIds())->sum('saldo');
+        $monthStart = CarbonImmutable::now()->startOfMonth();
+        $monthlyTotals = $user->isResident() ? null : (clone $query)
+            ->where('tanggal', '>=', $monthStart)->where('tanggal', '<', $monthStart->addMonth())
+            ->selectRaw('COALESCE(SUM(kredit), 0) AS incoming, COALESCE(SUM(debit), 0) AS outgoing')
+            ->first();
+
         if (isset($data['customer_id'])) {
             abort_unless($customers->contains('id', $data['customer_id']), 403);
             $query->where('nasabah_id', $data['customer_id']);
@@ -60,6 +65,7 @@ class SavingsController extends Controller
 
         return view('savings.index', [
             'accounts' => $accounts, 'entries' => $entries, 'deposits' => $deposits, 'totalBalance' => $totalBalance,
+            'monthlyTotals' => $monthlyTotals, 'monthLabel' => $monthStart->locale('id')->translatedFormat('F Y'),
             'customers' => $customers->keyBy('id'), 'banks' => $banks->keyBy('id'),
         ]);
     }

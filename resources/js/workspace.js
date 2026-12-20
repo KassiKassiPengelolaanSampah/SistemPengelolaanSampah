@@ -2,8 +2,29 @@ const workspace = document.querySelector('[data-kk-workspace]');
 
 if (workspace) {
     const menu = workspace.querySelector('[data-portal-menu]');
+    const sidebarToggle = workspace.querySelector('[data-sidebar-toggle]');
     const nav = workspace.querySelector('#portal-nav');
     const compact = window.matchMedia('(max-width: 900px)');
+    const sidebarKey = 'kassi-kassi.sidebar.collapsed';
+    let collapsed = false;
+
+    function updateSidebar() {
+        const iconOnly = collapsed && !compact.matches;
+        workspace.classList.toggle('sidebar-collapsed', iconOnly);
+        sidebarToggle.setAttribute('aria-expanded', String(!iconOnly));
+        sidebarToggle.title = iconOnly ? 'Perluas sidebar' : 'Ciutkan sidebar';
+        sidebarToggle.setAttribute('aria-label', sidebarToggle.title);
+    }
+
+    sidebarToggle.addEventListener('click', () => {
+        collapsed = !collapsed;
+        updateSidebar();
+        try {
+            localStorage.setItem(sidebarKey, collapsed ? '1' : '0');
+        } catch {
+            // The toggle still works for this page.
+        }
+    });
 
     function showNavigation(open) {
         menu.setAttribute('aria-expanded', String(open));
@@ -11,8 +32,15 @@ if (workspace) {
     }
 
     function syncNavigation() {
+        try {
+            collapsed = localStorage.getItem(sidebarKey) === '1';
+        } catch {
+            // Keep the current layout when the browser blocks storage.
+        }
         menu.hidden = !compact.matches;
+        sidebarToggle.hidden = compact.matches;
         showNavigation(!compact.matches);
+        updateSidebar();
     }
 
     menu.addEventListener('click', () => showNavigation(nav.hidden));
@@ -24,6 +52,9 @@ if (workspace) {
         }
     });
     compact.addEventListener('change', syncNavigation);
+    window.addEventListener('pageshow', event => {
+        if (event.persisted) syncNavigation();
+    });
     syncNavigation();
 
     const period = workspace.querySelector('[data-bank-period]');

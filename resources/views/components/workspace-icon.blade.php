@@ -67,6 +67,10 @@
             <path d="M12 5v14M5 12h14" />
         @break
 
+        @case('download')
+            <path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4" />
+        @break
+
         @case('arrow')
             <path d="M4 12h15m-6-6 6 6-6 6" />
         @break
@@ -77,6 +81,16 @@
 
         @case('next')
             <path d="m10 6 6 6-6 6" />
+        @break
+
+        @case('sidebar')
+            <rect x="2.5" y="4" width="19" height="16" rx="3" />
+            <path d="M9 4v16m7.5-11-3 3 3 3" />
+        @break
+
+        @case('manager')
+            <circle cx="9" cy="8" r="3.5" />
+            <path d="M2 20v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 4 1.5m1 3 2.5 2.5 5-6" />
         @break
 
         @case('menu')
