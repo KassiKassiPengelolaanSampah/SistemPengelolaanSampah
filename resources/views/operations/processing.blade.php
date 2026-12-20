@@ -43,8 +43,10 @@
                 <label>Catatan (opsional)<input name="notes" maxlength="2000" value="{{ old('notes') }}"></label>
             </div>
             <div class="actions">
-                <button class="button" @disabled($types->isEmpty())>Simpan catatan</button>
-                <a class="text-link" href="{{ route('waste-types.create', ['category' => 'residu']) }}">Tambah jenis residu →</a>
+                <button type="submit" class="button" @disabled($types->isEmpty())>Simpan catatan</button>
+                @if ($types->isEmpty())
+                    <small>Hubungi admin sistem untuk menambahkan jenis residu terlebih dahulu.</small>
+                @endif
             </div>
         </form>
     @endif

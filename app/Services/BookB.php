@@ -28,7 +28,7 @@ class BookB
                 ->whereIn('setoran_sampah.id', $deposits)
                 ->whereIn("$table.category", WasteType::INORGANIC)
                 ->when($typeId, fn (Builder $query) => $query->where("$table.jenis_sampah_id", $typeId))
-                ->select('setoran_sampah.bank_sampah_id', "$table.jenis_sampah_id", "$table.item_name", "$table.berat_kg")
+                ->select('setoran_sampah.bank_sampah_id', "$table.jenis_sampah_id", "$table.category", "$table.item_name", "$table.berat_kg")
                 ->selectRaw('DATE(setoran_sampah.tanggal) AS tanggal')
                 ->selectRaw($priced ? "$table.harga_per_kg, $table.subtotal" : 'NULL AS harga_per_kg, 0 AS subtotal');
         };
@@ -36,8 +36,9 @@ class BookB
         return DB::query()->fromSub($details('detail_setoran_sampah', true)->unionAll($details('detail_setoran_non_nilai', false)), 'rincian')
             ->join('bank_sampah', 'bank_sampah.id', '=', 'rincian.bank_sampah_id')
             ->select('rincian.bank_sampah_id', 'bank_sampah.nama_bank_sampah', 'tanggal', 'jenis_sampah_id', 'harga_per_kg')
-            ->selectRaw('MIN(item_name) AS item_name, SUM(berat_kg) AS berat_kg, SUM(subtotal) AS subtotal')
-            ->groupBy('rincian.bank_sampah_id', 'bank_sampah.nama_bank_sampah', 'tanggal', 'jenis_sampah_id', 'harga_per_kg')
+            ->addSelect('item_name')
+            ->selectRaw('SUM(berat_kg) AS berat_kg, SUM(subtotal) AS subtotal')
+            ->groupBy('category', 'item_name', 'rincian.bank_sampah_id', 'bank_sampah.nama_bank_sampah', 'tanggal', 'jenis_sampah_id', 'harga_per_kg')
             ->orderBy('tanggal')->orderBy('rincian.bank_sampah_id')->orderBy('jenis_sampah_id')->orderBy('harga_per_kg');
     }
 }

@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\Deposit;
 use App\Models\SavingsEntry;
 use App\Models\User;
+use App\Models\WasteCategory;
 use App\Models\WasteType;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -27,7 +28,12 @@ class RecordDeposit
             $hash = hash('sha256', json_encode([
                 $bank->id, (int) $data['customer_id'], $data['deposited_at'],
                 $data['notes'] ?? null, $data['metode_pembayaran'] ?? null,
-                array_values(array_map(fn (array $item): array => [(int) $item['waste_type_id'], self::scaledInteger((string) $item['weight_kg'], 3)], $data['items'])),
+                array_values(array_map(fn (array $item): array => [
+                    isset($item['waste_type_id']) ? (int) $item['waste_type_id'] : [
+                        (int) $item['category_id'], $item['item_name'], self::scaledInteger((string) $item['price_per_kg'], 2),
+                    ],
+                    self::scaledInteger((string) $item['weight_kg'], 3),
+                ], $data['items'])),
             ], JSON_THROW_ON_ERROR));
             if ($requestKey !== null) {
                 $existing = Deposit::query()->where('recorded_by', $user->id)->where('request_key', $requestKey)->first();
@@ -48,40 +54,53 @@ class RecordDeposit
                 throw ValidationException::withMessages(['customer_id' => 'Periksa nomor induk nasabah lintas bank.']);
             }
 
-            $types = WasteType::with('wasteCategory')->whereIn('id', array_column($data['items'], 'waste_type_id'))
-                ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
-            $prices = $this->prices->onDate($bank->id, $data['deposited_at'])
-                ->whereIn('jenis_sampah_id', $types->modelKeys())->get()->keyBy('jenis_sampah_id');
+            $categories = WasteCategory::whereIn('id', array_column($data['items'], 'category_id'))->pluck('kode', 'id');
+            $typeIds = array_column($data['items'], 'waste_type_id');
+            if ($typeIds) {
+                $types = WasteType::with('wasteCategory')->whereIn('id', $typeIds)
+                    ->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+                $prices = $this->prices->onDate($bank->id, $data['deposited_at'])
+                    ->whereIn('jenis_sampah_id', $typeIds)->get()->keyBy('jenis_sampah_id');
+            }
             $valued = [];
             $nonValue = [];
             $totalGrams = 0;
             $totalCents = 0;
             foreach ($data['items'] as $index => $item) {
-                $type = $types->get($item['waste_type_id']);
-                if (! $type || ! $type->usableAt($bank->id) || ! $type->is_active) {
-                    throw ValidationException::withMessages(["items.$index.waste_type_id" => 'Jenis sampah tidak tersedia.']);
-                }
                 $grams = self::scaledInteger((string) $item['weight_kg'], 3);
                 $totalGrams += $grams;
-                $detail = [
-                    'waste_type_id' => $type->id, 'item_name' => $type->name, 'category' => $type->category,
-                    'weight_kg' => self::decimal($grams, 3),
-                ];
-                if (! $type->bernilai_jual || ! in_array($type->category, WasteType::INORGANIC, true)) {
+                $detail = ['weight_kg' => self::decimal($grams, 3)];
+                if (isset($item['category_id'])) {
+                    $category = $categories->get($item['category_id']);
+                    if (! $category) {
+                        throw ValidationException::withMessages(["items.$index.category_id" => 'Kategori tidak tersedia.']);
+                    }
+                    $detail += ['item_name' => $item['item_name'], 'category' => $category];
+                    $price = (string) $item['price_per_kg'];
+                    $hasValue = self::scaledInteger($price, 2) > 0;
+                } else {
+                    $type = $types->get($item['waste_type_id']);
+                    if (! $type || ! $type->usableAt($bank->id) || ! $type->is_active) {
+                        throw ValidationException::withMessages(["items.$index.waste_type_id" => 'Jenis sampah tidak tersedia.']);
+                    }
+                    $detail += ['waste_type_id' => $type->id, 'item_name' => $type->name, 'category' => $type->category];
+                    $hasValue = $type->bernilai_jual && in_array($type->category, WasteType::INORGANIC, true);
+                    $price = $prices->get($type->id)?->harga_per_kg;
+                }
+                if (! $hasValue) {
                     $nonValue[] = $detail;
 
                     continue;
                 }
-                $price = $prices->get($type->id);
                 if (! $price) {
                     throw ValidationException::withMessages(["items.$index.waste_type_id" => 'Belum ada harga untuk bank, jenis, dan tanggal setoran ini.']);
                 }
-                $subtotal = self::subtotal($grams, $price->harga_per_kg);
+                $subtotal = self::subtotal($grams, $price);
                 if ($subtotal === 0) {
                     throw ValidationException::withMessages(["items.$index.weight_kg" => 'Berat terlalu kecil untuk menghasilkan nilai transaksi pada harga ini.']);
                 }
                 $totalCents += $subtotal;
-                $valued[] = $detail + ['price_per_kg' => $price->harga_per_kg, 'subtotal' => self::decimal($subtotal, 2)];
+                $valued[] = $detail + ['price_per_kg' => $price, 'subtotal' => self::decimal($subtotal, 2)];
             }
 
             $method = $data['metode_pembayaran'] ?? null;

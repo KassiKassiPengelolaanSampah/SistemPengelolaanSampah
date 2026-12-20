@@ -15,7 +15,7 @@
                         <th>Pengelola</th>
                         <th>Email</th>
                         <th>Bank yang ditugaskan</th>
-                        <th></th>
+                        <th class="actions-column">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
