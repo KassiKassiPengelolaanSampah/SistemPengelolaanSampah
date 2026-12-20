@@ -420,13 +420,15 @@ tfoot th {
 }
 .filter-bar {
     display: flex;
-    gap: 15px;
+    gap: 16px;
     align-items: flex-end;
     margin-bottom: 22px;
     flex-wrap: wrap;
 }
 .filter-bar label {
-    min-width: 180px;
+    gap: 8px;
+    min-width: min(200px, 100%);
+    max-width: 100%;
 }
 label {
     display: flex;
@@ -666,7 +668,7 @@ dd {
 }
 .deposit-fields {
     display: grid;
-    grid-template-columns: 1fr 1.2fr minmax(165px, .65fr);
+    grid-template-columns: minmax(0, 2fr) minmax(190px, 1fr);
     gap: 16px;
 }
 .deposit-fields > *, .deposit-row > * {

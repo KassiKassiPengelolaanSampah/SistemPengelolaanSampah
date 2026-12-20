@@ -19,9 +19,9 @@ class BookBController extends Controller
 
         return view('reports.book-b', [
             'month' => $month,
-            'rows' => $book->query($request->user(), $month, $data['bank_id'] ?? null, $data['type_id'] ?? null)->paginate(30)->withQueryString(),
+            'rows' => $book->query($request->user(), $month, $data['bank_id'] ?? null, $data['type_id'] ?? null, $data['search'] ?? null)->paginate(30)->withQueryString(),
             'banks' => Bank::query()->accessibleTo($request->user())->orderBy('nomor_induk')->get(),
-            'types' => WasteType::availableTo($request->user())->whereHas('wasteCategory', fn ($query) => $query->whereIn('kode', WasteType::INORGANIC))->orderBy('nama_jenis')->get(),
+            'types' => $request->user()->role === 'pengelola' ? null : WasteType::availableTo($request->user())->whereHas('wasteCategory', fn ($query) => $query->whereIn('kode', WasteType::INORGANIC))->orderBy('nama_jenis')->get(),
         ]);
     }
 
@@ -29,14 +29,14 @@ class BookBController extends Controller
     {
         $data = $request->validated();
         $month = $data['month'] ?? now()->format('Y-m');
-        $query = $book->query($request->user(), $month, $data['bank_id'] ?? null, $data['type_id'] ?? null);
+        $query = $book->query($request->user(), $month, $data['bank_id'] ?? null, $data['type_id'] ?? null, $data['search'] ?? null);
 
         $bank = isset($data['bank_id'])
             ? Bank::query()->accessibleTo($request->user())->findOrFail($data['bank_id'])->name
             : 'Semua bank dalam akses';
         $type = isset($data['type_id'])
             ? WasteType::availableTo($request->user())->whereHas('wasteCategory', fn ($query) => $query->whereIn('kode', WasteType::INORGANIC))->findOrFail($data['type_id'])->name
-            : 'Semua jenis';
+            : ($data['search'] ?? 'Semua jenis');
 
         return response($workbook->render($query->cursor(), $month, $bank, $type), 200, [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',

@@ -10,14 +10,17 @@
             <a class="button" href="{{ route('deposits.create') }}">+ Catat setoran</a>
         @endcan
     </div>
-    <form class="filter-bar" method="get"><label>Bulan<input type="month" name="month"
-                value="{{ request('month') }}"></label><label>Bank penerima<select name="bank_id">
-                <option value="">Semua bank dalam akses</option>
-                @foreach ($banks as $bank)
-                    <option value="{{ $bank->id }}" @selected(request('bank_id') == $bank->id)>{{ $bank->name }}</option>
-                @endforeach
-            </select></label><button class="button button-secondary">Tampilkan</button><a class="text-link"
-            href="{{ route('deposits.index') }}">Reset</a></form>
+    <form class="filter-bar" method="get">
+        <label>Bulan<input type="month" name="month"
+                value="{{ request('month') }}"></label>
+        @include('partials.bank-filter')
+        <div class="actions">
+            <button class="button">Tampilkan</button>
+            @if (request()->filled('month') || request()->filled('bank_id'))
+                <a class="button button-secondary" href="{{ route('deposits.index') }}">Reset</a>
+            @endif
+        </div>
+    </form>
     <section class="panel">@include('partials.deposit-table')<div class="pagination">{{ $deposits->links() }}</div>
     </section>
 @endsection

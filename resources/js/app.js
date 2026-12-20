@@ -13,11 +13,10 @@ const deposit = document.querySelector('[data-deposit-form]');
 
 if (deposit) {
     const items = deposit.querySelector('[data-items]');
-    const bank = deposit.querySelector('[data-bank-select]');
     const add = deposit.querySelector('[data-add-item]');
     const template = items.firstElementChild.cloneNode(true);
     const payment = deposit.elements.metode_pembayaran;
-    setupCustomerPicker(deposit, bank);
+    setupCustomerPicker(deposit);
 
     function renderTotal() {
         let cents = 0;
@@ -74,4 +73,40 @@ for (const category of document.querySelectorAll('select[name="kategori_id"]')) 
     }
     category.addEventListener('change', syncValue);
     syncValue();
+}
+
+const bookSearch = document.querySelector('[data-book-search]');
+if (bookSearch) {
+    const results = document.querySelector('#book-results');
+    const download = document.querySelector('[data-book-export]');
+    let timer;
+    let pending;
+
+    bookSearch.addEventListener('input', () => {
+        clearTimeout(timer);
+        pending?.abort();
+        results.setAttribute('aria-busy', 'true');
+        download.removeAttribute('href');
+        timer = setTimeout(async () => {
+            const url = new URL(location.href);
+            url.search = new URLSearchParams(new FormData(bookSearch.form));
+            const controller = new AbortController();
+            pending = controller;
+            try {
+                const response = await fetch(url, { signal: controller.signal });
+                if (!response.ok || response.redirected) throw new Error();
+                const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+                if (controller.signal.aborted) return;
+                results.replaceChildren(...page.querySelector('#book-results').childNodes);
+                download.href = page.querySelector('[data-book-export]').href;
+                history.replaceState(null, '', url);
+            } catch {
+                if (!controller.signal.aborted) {
+                    results.textContent = 'Pencarian gagal. Klik Tampilkan untuk mencoba lagi.';
+                }
+            } finally {
+                if (!controller.signal.aborted) results.removeAttribute('aria-busy');
+            }
+        }, 300);
+    });
 }

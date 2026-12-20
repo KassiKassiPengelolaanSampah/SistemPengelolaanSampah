@@ -9,6 +9,16 @@ use Illuminate\Validation\Rule;
 
 class DepositRequest extends FormRequest
 {
+    protected function prepareForValidation(): void
+    {
+        if (! $this->has('bank_id')) {
+            $banks = $this->user()->banks()->limit(2)->get();
+            if ($banks->count() === 1) {
+                $this->merge(['bank_id' => $banks->first()->id]);
+            }
+        }
+    }
+
     public function authorize(): bool
     {
         $bankId = filter_var($this->input('bank_id'), FILTER_VALIDATE_INT);
