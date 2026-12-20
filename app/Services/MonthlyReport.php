@@ -43,7 +43,7 @@ class MonthlyReport
             ->groupBy('report_key', 'detail.category')->get()->groupBy('report_key');
         $withdrawals = SavingsEntry::whereIn('bank_sampah_id', $banks->modelKeys())
             ->when($user->isResident(), fn ($query) => $query->where('nasabah_id', $user->customer?->id ?? 0))
-            ->where('jenis_mutasi', 'pencairan')->where('status', 'berhasil')
+            ->where('jenis_mutasi', 'pencairan')->successful()
             ->where('tanggal', '>=', $start)->where('tanggal', '<', $end)
             ->selectRaw($key.' AS report_key')->selectRaw('SUM(debit) AS withdrawn')->groupBy('report_key')->pluck('withdrawn', 'report_key');
         $disposed = $user->isResident() ? collect() : DB::table('pengolahan_sampah')

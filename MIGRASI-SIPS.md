@@ -35,8 +35,9 @@ Inventaris Git pada SHA di atas mencakup 40 berkas `app`, 34 `database` (24 migr
 - Tiga desimal berat, kolom audit pencatat, nama/kategori snapshot, flag jenis aktif, dan RT/RW dipertahankan supaya data lama terbaca utuh. Item anorganik lama dipetakan ke Plastik jika namanya menunjukkan plastik/PET/HDPE/PP, selebihnya ke Nonplastik. Tinjau hasil klasifikasi dengan pengelola.
 - Harga global terakhir disalin per bank mulai tanggal migrasi karena tabel lama tidak memiliki riwayat periode. Harga transaksi lama disalin dari detailnya. Setoran lama tampil sebagai selesai dengan metode kosong dan tanpa kredit, karena metode aktual tidak tercatat.
 - ERD meminta satu bank per pengelola. Penugasan baru dibatasi satu bank; pivot mempertahankan akses lama bila ada beberapa penugasan. `users.bank_sampah_id` terisi pada penugasan tunggal.
-- Asumsi sementara: bank pendaftaran, penerima setoran, dan lokasi tabungan sama. Admin sistem mengelola master dan penugasan. Pengelola yang ditugaskan dapat menambah katalog bersama, mengatur harga banknya, dan mencatat transaksi banknya. Kelurahan memiliki akses baca lintas bank. Kredit Buku D diposting sekali pada transaksi yang sama; saldo berjalan mengikuti urutan pencatatan untuk setoran bertanggal mundur.
-- Poin/leaderboard, iuran, paraf digital, penjemputan, akun nasabah, dan perpindahan/setoran lintas bank menunggu validasi. Penjualan aktual masih berupa pencatatan, tanpa asumsi pengurangan stok otomatis.
+- `nasabah.bank_sampah_id` menyimpan bank pendaftaran, dan `setoran_sampah.bank_sampah_id` wajib menunjuk bank penerima. Satu identitas nasabah dapat digunakan untuk setoran di semua bank. Migrasi akun nasabah sudah menambahkan kunci unik nomor KK dan akun warga.
+- Buku D menyimpan mutasi berdasarkan pasangan `nasabah_id` dan `bank_sampah_id`. Kredit setoran diposting sekali, lalu saldo tersedia mengikuti mutasi berhasil terakhir sesuai urutan pencatatan. Pencairan hanya dicatat oleh pengelola bank yang menyimpan saldo dan dibatasi oleh saldo bank tersebut. Kelurahan memonitor seluruh bank melalui laporan dan detail bank dengan akses baca.
+- Poin/leaderboard, iuran, paraf digital, dan penjemputan berada di luar aturan setoran dan tabungan ini.
 
 ## Verifikasi
 

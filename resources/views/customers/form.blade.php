@@ -4,6 +4,9 @@
     <div class="page-heading">
         <div><span class="eyebrow">NASABAH BANK SAMPAH</span>
             <h1>{{ $customer->exists ? 'Ubah data nasabah' : 'Daftarkan nasabah' }}</h1>
+            @unless ($customer->exists)
+                <p class="muted">Satu nomor induk nasabah berlaku untuk setoran di semua bank sampah Kassi-Kassi.</p>
+            @endunless
         </div>
     </div>
     <form class="panel form-stack form-panel" method="post"

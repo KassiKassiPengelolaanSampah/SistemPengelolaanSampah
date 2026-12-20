@@ -48,6 +48,7 @@
             </div>
             <details data-external>
                 <summary class="button button-secondary">Cari nasabah dari bank lain <x-workspace-icon name="next" /></summary>
+                <p class="muted">Gunakan nomor induk dan nomor HP yang sudah terdaftar untuk setoran lintas bank.</p>
                 <div class="form-grid">
                     <label>Nomor induk nasabah<input name="customer_number" maxlength="50" autocomplete="off"></label>
                     <label>Nomor HP terdaftar<input name="customer_phone" type="tel" maxlength="25" autocomplete="off"></label>

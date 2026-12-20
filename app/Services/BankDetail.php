@@ -19,7 +19,7 @@ class BankDetail
     {
         $deposits = Deposit::query()->where('bank_sampah_id', $bank->id)->completedBetween($start, $end);
         $ledger = SavingsEntry::query()->where('mutasi_tabungan.bank_sampah_id', $bank->id)
-            ->where('status', 'berhasil')->where('tanggal', '<', $end);
+            ->successful()->where('tanggal', '<', $end);
 
         return match ($tab) {
             'customers' => ['customers' => $bank->customers()
@@ -48,7 +48,7 @@ class BankDetail
 
     private function balance(Builder $ledger): float
     {
-        $latest = (clone $ledger)->selectRaw('MAX(id)')->groupBy('nasabah_id');
+        $latest = (clone $ledger)->latestAccountIds();
 
         return (float) SavingsEntry::whereIn('id', $latest)->sum('saldo');
     }

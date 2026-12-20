@@ -5,6 +5,13 @@
         <div><h1>@yield('title')</h1>
         <p class="muted">Saldo terpisah di tiap bank. Pencairan dilakukan langsung di bank penerima setoran.</p></div>
     </div>
+    @if (auth()->user()->isResident())
+        <div class="financial-summary">
+            <span>Total saldo keseluruhan <strong>Rp {{ number_format((float) $totalBalance, 2, ',', '.') }}</strong></span>
+            <small>Gabungan saldo dari semua bank sampah.</small>
+        </div>
+        <h2 class="savings-balances-title">Rincian saldo per bank</h2>
+    @endif
     <form class="filter-bar" method="get">
         @unless(auth()->user()->isResident())
             <label>Nasabah<select name="customer_id">
@@ -22,7 +29,7 @@
         </select></label><button class="button">Tampilkan</button>
     </form>
     <div class="account-grid">
-        @foreach ($accounts as $account)
+        @forelse ($accounts as $account)
             @php($owner = $customers[$account->nasabah_id])
             <article class="panel form-stack">
                 <div><p class="eyebrow">{{ $banks[$account->bank_sampah_id]->name }}</p>
@@ -49,7 +56,9 @@
                     </details>
                 @endif
             </article>
-        @endforeach
+        @empty
+            <p class="muted">Belum ada rekening tabungan untuk pilihan ini.</p>
+        @endforelse
     </div>
     {{ $accounts->links() }}
     <section class="panel">

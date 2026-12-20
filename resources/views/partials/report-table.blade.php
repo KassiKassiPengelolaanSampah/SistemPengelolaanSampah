@@ -1,14 +1,14 @@
 @php
-    $weights = ['organik' => 'Organik', 'plastik' => 'Plastik', 'non_plastik' => 'Nonplastik', 'residu' => 'Residu', 'weight' => 'Total'];
+    $weights = ['organik' => 'Organik', 'plastik' => 'Plastik', 'non_plastik' => 'Nonplastik', 'residu' => 'Residu', 'weight' => 'Total Berat'];
     if (!auth()->user()->isResident()) {
         $weights['disposed'] = 'Residu ke TPA';
     }
-    $money = ['cash' => 'Tunai', 'saved' => 'Ditabung', 'amount' => 'Nilai setoran', 'withdrawn' => 'Pencairan'];
+    $money = ['cash' => 'Dibayar Tunai (Rp)', 'saved' => 'Masuk Tabungan (Rp)', 'amount' => 'Total Nilai Setoran (Rp)', 'withdrawn' => 'Pencairan'];
 @endphp
 <div class="table-wrap">
     <table>
         <thead><tr>
-            <th>{{ ($byMonth ?? false) ? 'Bulan' : 'Bank penerima' }}</th><th class="number">Setoran</th>
+            <th>{{ ($byMonth ?? false) ? 'Bulan' : 'Bank penerima' }}</th><th class="number">Jumlah Transaksi</th>
             @foreach ($weights as $label)<th class="number">{{ $label }} (kg)</th>@endforeach
             @foreach ($money as $label)<th class="number">{{ $label }}</th>@endforeach
         </tr></thead>

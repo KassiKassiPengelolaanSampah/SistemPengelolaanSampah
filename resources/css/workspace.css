@@ -214,6 +214,26 @@
 .kk-workspace .portal-workspace .button {
     border-radius: 999px;
 }
+.deposit-filter-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.deposit-filter-actions .deposit-filter-reset {
+    gap: 7px;
+}
+.deposit-filter-reset span {
+    font-size: 17px;
+    line-height: 1;
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) {
+    .deposit-filter-reset span {
+        transition: transform 160ms ease;
+    }
+    .deposit-filter-reset:hover span {
+        transform: rotate(-25deg);
+    }
+}
 .kk-workspace .portal-workspace th {
     background: #eaf0df;
     color: #3b5644;
@@ -895,6 +915,7 @@
     overflow-wrap: anywhere;
 }
 .balance { display: block; font-size: 1.6rem; letter-spacing: -0.04em; }
+.savings-balances-title { margin-block: 20px 10px; }
 .kk-workspace summary { cursor: pointer; font-weight: 650; padding: 10px 0; }
 .kk-workspace .sorted-confirm { display: flex; flex-direction: row; align-items: center; gap: 8px; cursor: pointer; }
 .kk-workspace .sorted-confirm input { flex: 0 0 16px; width: 16px; height: 16px; min-height: 0; padding: 0; accent-color: #1a513a; cursor: pointer; }
