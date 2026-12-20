@@ -30,8 +30,11 @@ class DepositRequest extends FormRequest
             'request_key' => ['required', 'uuid'],
             'metode_pembayaran' => ['nullable', Rule::in(['tunai', 'tabungan'])],
             'items' => ['required', 'array', 'min:1', 'max:50'],
-            'items.*' => ['required', 'array:waste_type_id,weight_kg'],
-            'items.*.waste_type_id' => ['required', 'integer', Rule::exists('jenis_sampah', 'id')],
+            'items.*' => ['required', 'array:waste_type_id,weight_kg,category_id,item_name,price_per_kg'],
+            'items.*.category_id' => ['required_without:items.*.waste_type_id', 'integer', 'exists:kategori_sampah,id'],
+            'items.*.item_name' => ['required_without:items.*.waste_type_id', 'string', 'max:100'],
+            'items.*.price_per_kg' => ['required_without:items.*.waste_type_id', 'numeric', 'decimal:0,2', 'min:0', 'max:9999999'],
+            'items.*.waste_type_id' => ['sometimes', 'prohibits:items.*.category_id,items.*.item_name,items.*.price_per_kg', 'integer', Rule::exists('jenis_sampah', 'id')],
             'items.*.weight_kg' => ['required', 'numeric', 'decimal:0,3', 'min:0.001', 'max:100000'],
         ];
     }

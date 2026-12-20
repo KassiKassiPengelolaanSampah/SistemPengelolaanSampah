@@ -661,7 +661,7 @@ dd {
     padding: 20px var(--section-inset);
     gap: 16px;
 }
-[data-deposit-form] .panel label, .row-subtotal {
+[data-deposit-form] .panel label {
     gap: 8px;
 }
 .deposit-fields {
@@ -758,7 +758,7 @@ dd {
 }
 .deposit-row {
     display: grid;
-    grid-template-columns: minmax(130px, 1fr) minmax(170px, 1.55fr) minmax(100px, .7fr) minmax(135px, 1fr) auto;
+    grid-template-columns: minmax(130px, 1fr) minmax(170px, 1.55fr) minmax(100px, .7fr) minmax(130px, 1fr) auto;
     align-items: end;
     gap: 16px;
     padding: 16px var(--section-inset);
@@ -766,24 +766,6 @@ dd {
 }
 .deposit-row [data-weight] {
     text-align: right;
-    font-variant-numeric: tabular-nums;
-}
-.row-subtotal {
-    display: grid;
-    text-align: right;
-    overflow-wrap: anywhere;
-}
-.row-subtotal small {
-    color: #526954;
-    font-weight: 600;
-}
-.row-subtotal output {
-    display: grid;
-    align-content: center;
-    min-height: 42px;
-    color: #285b3e;
-    font-size: 14px;
-    font-weight: 700;
     font-variant-numeric: tabular-nums;
 }
 .remove-item {
@@ -811,31 +793,6 @@ dd {
     color: #758072;
     border-color: #dfe5da;
     opacity: 1;
-}
-.type-hints, [data-matches] {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 10px;
-    align-items: center;
-    font-size: 12px;
-}
-.type-hints {
-    grid-column: 2 / -1;
-}
-[data-choose-type] {
-    padding: 4px 10px;
-    border-radius: 6px;
-    background: #eaf2df;
-    overflow-wrap: anywhere;
-}
-[data-choose-type]:hover {
-    background: #dceac9;
-}
-[data-missing-price] {
-    padding: 10px var(--section-inset);
-}
-[data-missing-price] a {
-    white-space: normal;
 }
 .deposit-summary {
     display: flex;
@@ -867,10 +824,6 @@ dd {
     .deposit-row .type-field {
         grid-column: 2 / -1;
     }
-    .type-hints {
-        grid-column: 1 / -1;
-        grid-row: 2;
-    }
 }
 @container (max-width: 630px) {
     .deposit-fields {
@@ -884,16 +837,6 @@ dd {
     .deposit-row > label, .deposit-row .type-field, .deposit-summary label {
         grid-column: 1 / -1;
         width: 100%;
-    }
-    .type-hints {
-        grid-row: 3;
-    }
-    .row-subtotal {
-        text-align: left;
-        gap: 0;
-    }
-    .row-subtotal output {
-        min-height: 0;
     }
     .deposit-row [data-weight] {
         text-align: left;

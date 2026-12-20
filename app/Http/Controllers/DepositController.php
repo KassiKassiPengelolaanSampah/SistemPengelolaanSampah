@@ -9,7 +9,6 @@ use App\Models\Customer;
 use App\Models\Deposit;
 use App\Models\User;
 use App\Models\WasteCategory;
-use App\Models\WasteType;
 use App\Services\RecordDeposit;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -41,7 +40,6 @@ class DepositController extends Controller
             'banks' => Bank::query()->accessibleTo($request->user())->orderBy('nomor_induk')->get(),
             'customers' => Customer::query()->accessibleTo($request->user())->orderBy('nama')->get(),
             'categories' => WasteCategory::orderBy('id')->get(),
-            'types' => WasteType::query()->availableTo($request->user())->where('is_active', true)->with('wasteCategory')->orderBy('nama_jenis')->get(),
         ]);
     }
 
