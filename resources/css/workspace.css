@@ -1062,7 +1062,7 @@
     }
 }
 
-.bank-card[data-bank-hover] {
+.bank-card[data-card-hover] {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -1176,12 +1176,12 @@
 .bank-detail .district-legend li:hover { background: #eaf3e2; }
 .bank-detail .db-empty { padding: 72px 10px; text-align: center; }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
-    [data-bank-hover] {
+    [data-card-hover] {
         position: relative;
         isolation: isolate;
-        transition: transform 180ms, box-shadow 180ms, border-color 180ms;
+        transition: transform 180ms, box-shadow 180ms, border-color 180ms, background-color 180ms;
     }
-    [data-bank-hover]::before {
+    [data-card-hover]::before {
         content: '';
         position: absolute;
         inset: 0;
@@ -1192,14 +1192,20 @@
         opacity: 0;
         transition: opacity 180ms;
     }
-    [data-bank-hover]:hover::before { opacity: 1; }
-    :is(.bank-card, .db-metric)[data-bank-hover]:is(:hover, :focus-within) {
+    [data-card-hover]:hover::before { opacity: 1; }
+    :is(.bank-card, .db-metric)[data-card-hover]:is(:hover, :focus-within) {
         transform: translateY(-3px);
         box-shadow: 0 9px 20px #193d2e12;
         border-color: #a3be8e;
     }
-    .bank-card .button svg { transition: transform 180ms; }
-    .bank-card:hover .button svg { transform: translateX(3px); }
+    [data-card-hover] :is(.db-metric-arrow, .db-action-arrow),
+    .bank-card .button svg {
+        transition: transform 180ms;
+    }
+    [data-card-hover]:is(:hover, :focus-within) :is(.db-metric-arrow, .db-action-arrow),
+    .bank-card:hover .button svg {
+        transform: translateX(3px);
+    }
 }
 @media (max-width: 1190px) {
     .bank-totals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
