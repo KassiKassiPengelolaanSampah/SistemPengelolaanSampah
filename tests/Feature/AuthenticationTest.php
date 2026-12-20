@@ -12,7 +12,7 @@ class AuthenticationTest extends TestCase
 
     public function test_guests_are_redirected_to_login_for_protected_pages(): void
     {
-        foreach (['dashboard', 'banks.index', 'customers.index', 'deposits.index', 'reports.index', 'reports.export', 'managers.index'] as $route) {
+        foreach (['dashboard', 'banks.index', 'customers.index', 'deposits.index', 'reports.index', 'reports.excel', 'managers.index'] as $route) {
             $this->get(route($route))->assertRedirect(route('login'));
         }
     }
@@ -38,6 +38,7 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
         $this->get(route('login'))->assertOk()->assertSee('Nomor HP atau email')->assertSee('Kata sandi');
         $this->get(route('home'))->assertOk()
+            ->assertSee(asset('images/recycle.svg'))
             ->assertSeeInOrder(['<header', route('login'), 'Login', '</header>'], false)
             ->assertDontSee(route('dashboard'))->assertDontSee(route('logout'));
         $this->get(route('dashboard'))->assertRedirect(route('login'));

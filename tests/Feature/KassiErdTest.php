@@ -14,7 +14,6 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\TestCase;
-use ZipArchive;
 
 class KassiErdTest extends TestCase
 {
@@ -158,9 +157,10 @@ class KassiErdTest extends TestCase
         $this->actingAs($kelurahan)->get(route('processing.index'))->assertOk()
             ->assertSee('TPA Contoh')->assertDontSee('Kebun lama')->assertDontSee('Simpan catatan')
             ->assertDontSee('Penjualan ke Unit')->assertDontSee('Kompos');
-        $csv = $this->get(route('reports.export', ['month' => '2026-12']))->assertOk()->streamedContent();
-        $this->assertStringContainsString('Residu ke TPA kg', $csv);
-        $this->assertStringNotContainsString('Kompos', $csv);
+        $excel = $this->get(route('reports.excel', ['month' => '2026-12']))->assertOk()->getContent();
+        $sheet = $this->firstWorksheet($excel, 'Setoran');
+        $this->assertStringContainsString('Residu ke TPA (kg)', $sheet);
+        $this->assertStringNotContainsString('Kompos', $sheet);
         $november = $this->get(route('reports.index', ['month' => '2026-11']))->assertOk()->viewData('rows');
         $december = $this->get(route('reports.index', ['month' => '2026-12']))->assertOk()->viewData('rows');
         $this->assertCount(2, $december);
@@ -256,27 +256,10 @@ class KassiErdTest extends TestCase
         $excel = $this->get(route('book-b.export', $filters))->assertOk()
             ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
             ->assertDownload('buku-b-'.$filters['month'].'.xlsx')->getContent();
-        $file = tempnam(sys_get_temp_dir(), 'book-b');
-        try {
-            file_put_contents($file, $excel);
-            $zip = new ZipArchive;
-            $this->assertTrue($zip->open($file));
-            $sheet = $zip->getFromName('xl/worksheets/sheet1.xml');
-            $styles = $zip->getFromName('xl/styles.xml');
-            $workbook = $zip->getFromName('xl/workbook.xml');
-            $zip->close();
+        $sheet = $this->firstWorksheet($excel, 'Buku B');
+        $this->assertStringContainsString('Rekap anorganik', $sheet);
 
-            foreach ([$sheet, $styles, $workbook] as $xml) {
-                $this->assertNotFalse(simplexml_load_string($xml));
-            }
-            $this->assertStringContainsString('sheet name="Buku B"', $workbook);
-            $this->assertStringContainsString('Rekap anorganik', $sheet);
-            $this->assertStringContainsString('Rp ', $styles);
-
-            return $sheet;
-        } finally {
-            unlink($file);
-        }
+        return $sheet;
     }
 
     private function nonValue(string $category): WasteType

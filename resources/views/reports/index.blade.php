@@ -7,11 +7,8 @@
             <p class="muted">
                 {{ auth()->user()->isResident() ? 'Setoran Anda di setiap bank penerima.' : 'Setoran, pembayaran, dan pembuangan residu ke TPA per bank.' }}
             </p>
-        </div><div class="actions">
+        </div>
         <a class="button" href="{{ route('reports.excel', ['month' => $month, 'bank_id' => request('bank_id')]) }}">Unduh Excel ↓</a>
-        <a class="button button-secondary"
-            href="{{ route('reports.export', ['month' => $month, 'bank_id' => request('bank_id')]) }}">Unduh CSV
-            ↓</a></div>
     </div>
     <form class="filter-bar" method="get"><label>Periode<input type="month" name="month"
                 value="{{ $month }}" required></label><label>Bank penerima<select name="bank_id">

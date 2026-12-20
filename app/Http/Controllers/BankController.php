@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\BankDetailRequest;
 use App\Http\Requests\BankRequest;
 use App\Models\Bank;
+use App\Services\BankDetail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -25,6 +27,19 @@ class BankController extends Controller
             ->orderBy('nomor_induk')->get();
 
         return view($user->role === 'pengelola' ? 'banks.profile' : 'banks.index', compact('banks'));
+    }
+
+    public function show(BankDetailRequest $request, Bank $bank, BankDetail $detail): View
+    {
+        $tab = $request->validated('tab', 'summary');
+        $period = $request->period();
+        $bank->load('managers')->loadCount('customers');
+
+        return view('banks.show', [
+            'bank' => $bank, 'tab' => $tab, 'tabs' => BankDetailRequest::TABS,
+            ...$period,
+            ...$detail->data($bank, $request->user(), $tab, $period['start'], $period['end']),
+        ]);
     }
 
     public function create(): View

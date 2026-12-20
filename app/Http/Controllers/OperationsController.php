@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Bank;
 use App\Models\WasteCategory;
 use App\Models\WasteType;
+use App\Services\ResidueReport;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,17 +14,13 @@ use Illuminate\View\View;
 
 class OperationsController extends Controller
 {
-    public function processing(Request $request): View
+    public function processing(Request $request, ResidueReport $report): View
     {
         $banks = Bank::query()->accessibleTo($request->user())->orderBy('nomor_induk')->get();
         $types = WasteType::availableTo($request->user())->where('is_active', true)
             ->whereHas('wasteCategory', fn ($query) => $query->where('kode', 'residu'))
             ->orderBy('nama_jenis')->get();
-        $records = DB::table('pengolahan_sampah as p')->join('jenis_sampah as j', 'j.id', '=', 'p.jenis_sampah_id')
-            ->join('bank_sampah as b', 'b.id', '=', 'p.bank_sampah_id')
-            ->where('p.proses', 'tpa')->whereIn('p.bank_sampah_id', $banks->modelKeys())
-            ->select('p.tanggal', 'p.berat_kg', 'p.tujuan', 'p.keterangan', 'b.nama_bank_sampah', 'j.nama_jenis')
-            ->latest('p.tanggal')->latest('p.id')->paginate(20);
+        $records = $report->query($banks->modelKeys())->paginate(20);
 
         return view('operations.processing', compact('banks', 'types', 'records'));
     }

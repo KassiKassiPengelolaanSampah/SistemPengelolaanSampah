@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -55,6 +56,11 @@ class Deposit extends Model
     public function allItems(): Collection
     {
         return $this->items->toBase()->concat($this->nonValueItems);
+    }
+
+    public function scopeCompletedBetween(Builder $query, CarbonImmutable $start, CarbonImmutable $end): Builder
+    {
+        return $query->where('status', 'selesai')->where('tanggal', '>=', $start)->where('tanggal', '<', $end);
     }
 
     public function scopeAccessibleTo(Builder $query, User $user): Builder
