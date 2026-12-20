@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\WasteCategory;
 use App\Models\WastePrice;
 use App\Models\WasteType;
+use App\Services\BookB;
 use App\Services\EffectiveWastePrice;
 use App\Services\RecordDeposit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -98,6 +99,30 @@ class WasteBankTest extends TestCase
         $this->assertSame('3000.00', $deposit->items[0]->price_per_kg);
         $this->assertCount(2, $deposit->nonValueItems);
         $this->get(route('deposits.show', $deposit))->assertOk()->assertSee('Bank A')->assertSee('3.750,00');
+    }
+
+    public function test_manual_deposit_stores_names_without_registering_types(): void
+    {
+        $data = $this->payload();
+        $data['items'] = [
+            ['category_id' => $this->plastic->kategori_id, 'item_name' => 'Kresek', 'weight_kg' => '1.250', 'price_per_kg' => '4000'],
+            ['category_id' => $this->plastic->kategori_id, 'item_name' => 'Botol PET', 'weight_kg' => '2', 'price_per_kg' => '4000'],
+            ['category_id' => $this->residue->kategori_id, 'item_name' => 'Sisa', 'weight_kg' => '1', 'price_per_kg' => '0'],
+        ];
+        $this->actingAs($this->manager)->post(route('deposits.store'), $data)->assertSessionHasNoErrors();
+        $deposit = Deposit::sole();
+        $this->assertSame('13000.00', $deposit->total_amount);
+        $rows = app(BookB::class)->query($this->manager, '2026-12', $this->bankA->id, null)->get();
+        $this->assertEqualsCanonicalizing(['Kresek', 'Botol PET'], $rows->pluck('item_name')->all());
+        $this->assertSame('4000.00', $deposit->items->firstWhere('item_name', 'Botol PET')->price_per_kg);
+        $this->assertCount(1, $deposit->nonValueItems);
+        $this->assertDatabaseMissing('jenis_sampah', ['nama_jenis' => 'Kresek']);
+        $this->assertDatabaseMissing('jenis_sampah', ['nama_jenis' => 'Sisa']);
+        $this->assertNull($deposit->items->firstWhere('item_name', 'Botol PET')->jenis_sampah_id);
+        $this->assertSame('Sisa', $deposit->nonValueItems->sole()->item_name);
+        $this->get(route('deposits.create'))->assertDontSee('Tambah jenis sampah')->assertDontSee('Daftarkan jenis baru');
+        $data['items'][0]['price_per_kg'] = '5000';
+        $this->postJson(route('deposits.store'), $data)->assertJsonValidationErrors('request_key');
     }
 
     public function test_manager_lists_and_dashboard_do_not_disclose_other_banks(): void

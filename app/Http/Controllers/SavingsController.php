@@ -48,7 +48,7 @@ class SavingsController extends Controller
 
         $latest = (clone $query)->selectRaw('MAX(id)')->groupBy('nasabah_id', 'bank_sampah_id');
         $accounts = SavingsEntry::whereIn('id', $latest)->latest('id')->paginate(8, ['*'], 'accounts')->withQueryString();
-        $entries = $query->latest('id')->paginate(20)->withQueryString();
+        $entries = $query->with('confirmedBy:id,name')->latest('id')->paginate(20)->withQueryString();
         $deposits = Deposit::query()->accessibleTo($user)->with('items', 'nonValueItems')
             ->whereIn('id', $entries->pluck('setoran_id'))->get()->keyBy('id');
 

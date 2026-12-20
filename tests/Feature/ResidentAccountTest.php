@@ -80,7 +80,9 @@ class ResidentAccountTest extends TestCase
         $this->post(route('deposits.store'), ['sorted' => true, 'customer_id' => $foreign->id, 'request_key' => (string) Str::uuid()] + $deposit)->assertRedirect();
         $this->actingAs($resident)->get(route('dashboard'))->assertOk()->assertSee('Bank B')->assertSee('6.000,00')->assertDontSee('Warga Rahasia');
         $this->get(route('deposits.show', Deposit::latest('id')->first()))->assertForbidden();
-        $this->get(route('savings.index'))->assertOk()->assertSee('4.499,75')->assertDontSee('Warga Rahasia');
+        $this->get(route('savings.index'))->assertOk()->assertSee('4.499,75')->assertDontSee('Warga Rahasia')
+            ->assertSeeInOrder(['>Kredit</th>', '>Debit</th>', '>Saldo</th>', '>Penarikan</th>'], false)
+            ->assertSeeText('Penarikan tercatat')->assertSeeText($manager->name)->assertSeeText(now()->format('d/m/Y H:i'));
         $this->get(route('savings.pdf', ['customer_id' => $foreign->id] + $account))->assertForbidden();
         $pdf = $this->get(route('savings.pdf', $account))->assertOk()->assertDownload()->getContent();
         $this->assertStringStartsWith('%PDF-1.4', $pdf);
@@ -153,12 +155,14 @@ class ResidentAccountTest extends TestCase
             'bernilai_jual' => 1, 'is_active' => 1,
         ];
         $id = $this->actingAs($manager)->postJson(route('waste-types.store'), $data)->assertCreated()->json('id');
-        $this->get(route('waste-types.edit', $id))->assertOk();
-        $this->actingAs($second)->get(route('waste-types.index'))->assertOk()->assertDontSee('PET bening');
+        $this->get(route('waste-types.edit', $id))->assertForbidden();
+        $this->actingAs($second)->get(route('waste-types.index'))->assertForbidden();
+        $this->get(route('prices.index'))->assertForbidden();
+        $this->get(route('dashboard'))->assertOk()->assertDontSeeText('Katalog')->assertDontSee(route('prices.index'))->assertDontSee(route('waste-types.index'));
         $this->get(route('waste-types.edit', $id))->assertForbidden();
         $this->postJson(route('prices.store'), [
             'bank_id' => $other->id, 'jenis_sampah_id' => $id, 'harga_per_kg' => '2500', 'berlaku_mulai' => today()->toDateString(),
-        ])->assertJsonValidationErrors('jenis_sampah_id');
+        ])->assertForbidden();
         $this->postJson(route('waste-types.store'), $data)->assertCreated();
         $this->assertDatabaseCount('jenis_sampah', 2);
     }
@@ -177,9 +181,10 @@ class ResidentAccountTest extends TestCase
             ->assertSee('Jenis residu')->assertDontSee($organic->name)->assertDontSee('Kompos');
         $this->postJson(route('processing.store'), $form)->assertJsonValidationErrors(['type_id', 'output', 'process']);
         $this->assertDatabaseCount('pengolahan_sampah', 0);
-        $this->get(route('waste-types.create', ['category' => 'residu']))->assertOk()
+        $this->get(route('waste-types.create', ['category' => 'residu']))->assertForbidden();
+        $this->actingAs(User::factory()->create(['role' => 'admin_sistem']))->get(route('waste-types.create', ['category' => 'residu']))->assertOk()
             ->assertViewHas('type', fn (WasteType $type) => $type->category === 'residu');
-        $this->get(route('dashboard'))->assertOk()->assertSee('Residu ke TPA')->assertDontSee('Penjualan ke Unit')->assertDontSee('Kompos');
+        $this->actingAs($manager)->get(route('dashboard'))->assertOk()->assertSee('Residu ke TPA')->assertDontSee('Penjualan ke Unit')->assertDontSee('Kompos');
         $this->get('/sales')->assertNotFound();
         $this->postJson('/sales', [])->assertNotFound();
         $this->get('/transports')->assertNotFound();

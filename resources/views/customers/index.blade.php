@@ -22,7 +22,7 @@
                         <th>Bank terdaftar</th>
                         <th>Alamat</th>
                         <th>Kontak</th>
-                        <th></th>
+                        <th class="actions-column">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
