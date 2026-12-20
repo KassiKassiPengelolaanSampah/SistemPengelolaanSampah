@@ -142,6 +142,29 @@ class ResidentAccountTest extends TestCase
         $this->assertDatabaseHas('nasabah', ['id' => $customer->id, 'bank_sampah_id' => $bank->id]);
     }
 
+    public function test_passbook_displays_balances_and_actions_for_the_current_role(): void
+    {
+        $bank = Bank::factory()->create(['name' => 'Bank Pendaftaran']);
+        $otherBank = Bank::factory()->create(['name' => 'Bank Penerima Lain']);
+        $manager = User::factory()->create();
+        $manager->banks()->attach($bank);
+        $resident = User::factory()->create(['role' => 'masyarakat']);
+        $customer = Customer::factory()->for($bank)->create(['user_id' => $resident->id, 'name' => 'Warga Contoh']);
+        SavingsEntry::factory()->create(['nasabah_id' => $customer->id, 'bank_sampah_id' => $bank->id, 'saldo' => 2500]);
+        SavingsEntry::factory()->create(['nasabah_id' => $customer->id, 'bank_sampah_id' => $otherBank->id, 'saldo' => 1250]);
+
+        $this->actingAs($resident)->get(route('savings.index'))->assertOk()
+            ->assertSeeTextInOrder(['Total saldo keseluruhan', 'Rp 3.750,00', 'Rincian saldo per bank'])
+            ->assertSeeText('Bank Pendaftaran')->assertSeeText('Bank Penerima Lain')
+            ->assertSeeText('Unduh buku PDF')->assertSeeText('Cara mencairkan saldo')
+            ->assertSeeText('Riwayat mutasi')->assertDontSeeText('Catat pencairan');
+        $this->actingAs($manager)->get(route('savings.index'))->assertOk()
+            ->assertSeeText('Buku tabungan nasabah')->assertSeeText('Warga Contoh')
+            ->assertSeeText('Bank Pendaftaran')->assertSeeText('Rp 2.500,00')
+            ->assertSeeText('Catat pencairan')->assertSee('max="2500.00"', false)
+            ->assertDontSeeText('Bank Penerima Lain')->assertDontSeeText('Total saldo keseluruhan');
+    }
+
     public function test_kelurahan_filters_cash_and_savings_by_receiving_bank_and_month(): void
     {
         $this->freezeTime();
