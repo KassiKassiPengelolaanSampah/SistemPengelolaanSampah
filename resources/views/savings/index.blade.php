@@ -3,7 +3,7 @@
 @section('content')
     <div class="page-heading">
         <div><h1>@yield('title')</h1>
-        <p class="muted">Saldo terpisah di tiap bank. Pencairan dilakukan langsung di bank penerima setoran.</p></div>
+        <p class="muted">{{ auth()->user()->isResident() ? 'Saldo terpisah di tiap bank. Pencairan dilakukan langsung di bank penerima setoran.' : 'Lihat saldo, riwayat mutasi, dan pencairan tabungan nasabah.' }}</p></div>
     </div>
     <form class="filter-bar" method="get">
         @unless(auth()->user()->isResident())
@@ -14,12 +14,9 @@
                 @endforeach
             </select></label>
         @endunless
-        <label>Bank penerima<select name="bank_id">
-            <option value="">Semua bank</option>
-            @foreach ($banks as $bank)
-                <option value="{{ $bank->id }}" @selected(request('bank_id') == $bank->id)>{{ $bank->name }}</option>
-            @endforeach
-        </select></label><button class="button">Tampilkan</button>
+
+        @include('partials.bank-filter')
+        <button class="button">Tampilkan</button>
     </form>
     <div class="account-grid">
         @foreach ($accounts as $account)

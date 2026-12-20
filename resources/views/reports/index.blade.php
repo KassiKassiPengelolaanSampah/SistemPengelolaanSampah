@@ -10,13 +10,12 @@
         </div>
         <a class="button" href="{{ route('reports.excel', ['month' => $month, 'bank_id' => request('bank_id')]) }}">Unduh Excel ↓</a>
     </div>
-    <form class="filter-bar" method="get"><label>Periode<input type="month" name="month"
-                value="{{ $month }}" required></label><label>Bank penerima<select name="bank_id">
-                <option value="">Semua bank dalam akses</option>
-                @foreach ($banks as $bank)
-                    <option value="{{ $bank->id }}" @selected(request('bank_id') == $bank->id)>{{ $bank->name }}</option>
-                @endforeach
-            </select></label><button class="button">Tampilkan rekap</button></form>
+    <form class="filter-bar" method="get">
+        <label>Periode<input type="month" name="month"
+                value="{{ $month }}" required></label>
+        @include('partials.bank-filter')
+        <button class="button">Tampilkan rekap</button>
+    </form>
     <section class="panel">
         <div class="section-heading">
             <h2>Penerimaan sampah · {{ $month }}</h2><span class="badge">{{ $rows->count() }} bank</span>

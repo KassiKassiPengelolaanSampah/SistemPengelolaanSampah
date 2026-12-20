@@ -16,6 +16,7 @@ class ReportRequest extends FormRequest
     {
         return [
             'month' => ['nullable', 'date_format:Y-m'],
+            'search' => ['nullable', 'string', 'max:100'],
             'type_id' => ['nullable', 'integer', 'exists:jenis_sampah,id'],
             'bank_id' => ['nullable', 'integer', 'exists:bank_sampah,id'],
         ];

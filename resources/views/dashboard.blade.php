@@ -18,10 +18,10 @@
         ];
         $actions = [
             ['Riwayat setoran', 'Buka rincian timbangan per transaksi.', route('deposits.index', $filters), 'box'],
-            ['Unduh Excel', 'Rekap sesuai bulan dan bank terpilih.', route('reports.excel', $filters), 'report'],
+            ['Unduh Excel', 'Rekap sesuai bulan yang dipilih.', route('reports.excel', $filters), 'report'],
         ];
         if ($resident || $isManager) {
-            $actions[] = ['Buku tabungan', 'Lihat saldo per bank dan unduh PDF.', route('savings.index', ['bank_id' => request('bank_id')]), 'wallet'];
+            $actions[] = ['Buku tabungan', 'Lihat saldo dan unduh PDF.', route('savings.index', ['bank_id' => request('bank_id')]), 'wallet'];
         }
         if ($isManager) {
             $actions[] = ['Daftarkan nasabah', 'Buat akun warga di titik layanan.', route('customers.create'), 'people'];
@@ -79,14 +79,7 @@
                 @endif
             </div>
             <form class="db-period-form" method="get" action="{{ route('dashboard') }}">
-                <label class="bank-filter"><span class="sr-only">Bank penerima</span>
-                    <select name="bank_id">
-                        <option value="">Semua bank</option>
-                        @foreach($banks as $bank)
-                            <option value="{{ $bank->id }}" @selected(request('bank_id') == $bank->id)>{{ $bank->name }}</option>
-                        @endforeach
-                    </select>
-                </label>
+                @include('partials.bank-filter', ['compact' => true])
                 <div class="db-month-step">
                     <a href="{{ route('dashboard', ['bank_id' => request('bank_id'), 'month' => $period->subMonth()->format('Y-m')]) }}"
                         aria-label="Bulan sebelumnya" title="Bulan sebelumnya"><x-workspace-icon
