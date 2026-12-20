@@ -12,7 +12,7 @@
     </div>
     <div class="bank-grid">
         @forelse($banks as $bank)
-            <section class="panel bank-card" data-bank-hover><span class="badge">{{ $bank->code }}</span>
+            <section class="panel bank-card" data-card-hover><span class="badge">{{ $bank->code }}</span>
                 <h2>{{ $bank->name }}</h2>
                 <p class="muted">{{ $bank->address }}</p>
                 <dl>

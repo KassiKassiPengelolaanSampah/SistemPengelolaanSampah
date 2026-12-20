@@ -12,7 +12,7 @@
         <a class="text-link bank-back" href="{{ route('banks.index') }}">
             <x-workspace-icon name="previous" /> {{ auth()->user()->role === 'pengelola' ? 'Profil bank' : 'Daftar bank sampah' }}
         </a>
-        <section class="bank-identity db-card" data-bank-hover aria-labelledby="bank-name">
+        <section class="bank-identity db-card" data-card-hover aria-labelledby="bank-name">
             <div>
                 <p class="db-kicker"><i></i> {{ $bank->code ?: 'Bank sampah' }} · RW {{ $bank->rw ?: '—' }}</p>
                 <h1 id="bank-name">{{ $bank->name }}</h1>

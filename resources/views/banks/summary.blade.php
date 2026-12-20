@@ -20,7 +20,7 @@
 
 <div class="db-metrics bank-totals">
     @foreach ($cards as [$label, $value, $note, $icon, $destination])
-        <a class="db-metric {{ $loop->first ? 'db-metric-accent' : '' }}" data-bank-hover href="{{ $detailUrl($destination) }}">
+        <a class="db-metric {{ $loop->first ? 'db-metric-accent' : '' }}" data-card-hover href="{{ $detailUrl($destination) }}">
             <span class="db-metric-icon"><x-workspace-icon :name="$icon" /></span>
             <span class="db-metric-label">{{ $label }}</span>
             <strong>{{ $value }}</strong>
@@ -88,7 +88,7 @@
 
 <div class="db-metrics bank-categories">
     @foreach ($composition as [$label, $amount, $tone])
-        <a class="db-metric" data-bank-hover href="{{ $detailUrl('reports') }}">
+        <a class="db-metric" data-card-hover href="{{ $detailUrl('reports') }}">
             <span class="db-metric-label"><i style="background: var(--slice-{{ $tone }})" aria-hidden="true"></i>Total {{ strtolower($label) }}</span>
             <strong>{{ $formatKg($amount) }} <em>kg</em></strong>
             <x-workspace-icon class="db-metric-arrow" name="arrow" />

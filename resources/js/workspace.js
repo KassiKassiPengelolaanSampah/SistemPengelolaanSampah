@@ -40,7 +40,7 @@ if (workspace) {
     }
 
     const hover = window.matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)');
-    for (const card of workspace.querySelectorAll('[data-bank-hover]')) {
+    for (const card of workspace.querySelectorAll('[data-card-hover]')) {
         card.addEventListener('pointermove', (event) => {
             if (!hover.matches || event.pointerType === 'touch') return;
             const rect = card.getBoundingClientRect();
