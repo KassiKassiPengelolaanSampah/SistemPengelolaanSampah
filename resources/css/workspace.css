@@ -917,8 +917,8 @@
 }
 .balance { display: block; font-size: 1.6rem; letter-spacing: -0.04em; }
 .kk-workspace summary { cursor: pointer; font-weight: 650; padding: 10px 0; }
-.kk-workspace .sorted-confirm { flex-direction: row; align-items: center; gap: 10px; }
-.kk-workspace .sorted-confirm input { flex: 0 0 18px; width: 18px; min-height: 18px; accent-color: #1a513a; }
+.kk-workspace .sorted-confirm { display: flex; flex-direction: row; align-items: center; gap: 8px; cursor: pointer; }
+.kk-workspace .sorted-confirm input { flex: 0 0 16px; width: 16px; height: 16px; min-height: 0; padding: 0; accent-color: #1a513a; cursor: pointer; }
 .kk-workspace [data-external] .actions { margin-top: 12px; }
 @media (max-width: 550px) {
     .db-period-form { width: 100%; }

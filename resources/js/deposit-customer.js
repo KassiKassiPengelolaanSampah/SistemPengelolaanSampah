@@ -92,13 +92,8 @@ export function setupCustomerPicker(deposit, bank) {
         if (customer.value) search.select();
         if (menu.hidden) open();
     });
-    picker.querySelector('[data-customer-toggle]').addEventListener('click', () => {
-        if (!menu.hidden) return close();
-        search.focus();
-        open();
-    });
     picker.addEventListener('mousedown', event => {
-        if (event.target.closest('button, [role="option"]')) event.preventDefault();
+        if (event.target.closest('[role="option"]')) event.preventDefault();
     });
     picker.addEventListener('focusout', event => {
         if (!picker.contains(event.relatedTarget)) close();

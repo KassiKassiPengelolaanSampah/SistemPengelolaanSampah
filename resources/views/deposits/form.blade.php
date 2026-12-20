@@ -29,8 +29,6 @@
                         <input type="text" id="customer-search" role="combobox" aria-expanded="false"
                             aria-controls="customer-options" aria-autocomplete="list" autocomplete="off"
                             placeholder="Cari nama atau nomor induk" required>
-                        <button type="button" aria-label="Tampilkan daftar nasabah" aria-controls="customer-options"
-                            tabindex="-1" data-customer-toggle><x-workspace-icon name="next" /></button>
                     </div>
                     <div class="customer-menu" hidden>
                         <ul id="customer-options" role="listbox" aria-label="Daftar nasabah">
@@ -49,7 +47,7 @@
                         max="{{ today()->toDateString() }}" required></label>
             </div>
             <details data-external>
-                <summary>Nasabah dari bank lain</summary>
+                <summary class="button button-secondary">Cari nasabah dari bank lain <x-workspace-icon name="next" /></summary>
                 <div class="form-grid">
                     <label>Nomor induk nasabah<input name="customer_number" maxlength="50" autocomplete="off"></label>
                     <label>Nomor HP terdaftar<input name="customer_phone" type="tel" maxlength="25" autocomplete="off"></label>
