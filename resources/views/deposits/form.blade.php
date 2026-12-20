@@ -5,7 +5,7 @@
         <h1>Buku catatan setoran</h1>
     </div>
     <form class="form-stack" method="post" action="{{ route('deposits.store') }}" data-deposit-form
-        data-customer-url="{{ route('customers.lookup') }}" data-price-url="{{ route('prices.lookup') }}">
+        data-customer-url="{{ route('customers.lookup') }}">
         @csrf
         <input type="hidden" name="request_key"
             value="{{ old('request_key', (string) Illuminate\Support\Str::uuid()) }}">
@@ -68,53 +68,35 @@
                     <x-workspace-icon name="plus" />Tambah item
                 </button>
             </div>
-            <div hidden data-type-catalog>
-                @foreach ($types as $type)
-                    <span data-id="{{ $type->id }}" data-bank="{{ $type->bank_sampah_id }}"
-                        data-category="{{ $type->category }}" data-valued="{{ (int) $type->bernilai_jual }}">{{ $type->name }}</span>
-                @endforeach
-            </div>
             <div data-items>
                 @foreach ((array) old('items', [[]]) ?: [[]] as $index => $item)
-                    @php($selectedType = $types->firstWhere('id', $item['waste_type_id'] ?? null))
                     <div class="deposit-row" data-item-row>
                         <label>Kategori
-                            <select data-category required>
+                            <select name="items[{{ $index }}][category_id]" required>
                                 <option value="">Pilih kategori</option>
                                 @foreach ($categories as $category)
-                                    <option value="{{ $category->kode }}" @selected($selectedType?->kategori_id === $category->id)>{{ $category->nama_kategori }}</option>
+                                    <option value="{{ $category->id }}" @selected(($item['category_id'] ?? '') == $category->id)>{{ $category->nama_kategori }}</option>
                                 @endforeach
                             </select>
                         </label>
                         <label class="type-field">Jenis sampah
-                            <input type="text" data-type-name value="{{ $selectedType?->name }}" autocomplete="off"
+                            <input type="text" name="items[{{ $index }}][item_name]" value="{{ $item['item_name'] ?? '' }}" autocomplete="off"
                                 placeholder="Ketik jenis sampah" maxlength="100" required>
-                            <input type="hidden" name="items[{{ $index }}][waste_type_id]" data-type-id value="{{ $selectedType?->id }}">
                         </label>
                         <label>Berat (kg) <input type="number" name="items[{{ $index }}][weight_kg]"
                                 data-weight value="{{ $item['weight_kg'] ?? '' }}" min="0.001" max="100000"
                                 placeholder="0,000" step="0.001" required></label>
-                        <div class="row-subtotal"><small data-caption>Perkiraan nilai</small><output data-subtotal></output>
-                        </div>
+                        <label>Harga per kg (Rp)
+                            <input type="number" name="items[{{ $index }}][price_per_kg]" data-price
+                                value="{{ $item['price_per_kg'] ?? '' }}" min="0" max="9999999" step="0.01"
+                                placeholder="0" required>
+                        </label>
                         <button type="button" class="remove-item" data-remove-item>
                             <x-workspace-icon name="trash" />Hapus
                         </button>
-                        <div class="type-hints" data-type-hints hidden>
-                            <span data-matches></span>
-                            @can('manage-catalog')
-                                <button type="button" class="text-link" data-create-type>Daftarkan jenis baru</button>
-                            @endcan
-                        </div>
                     </div>
                 @endforeach
             </div>
-            <p data-missing-price hidden>
-                @can('manage-master')
-                    <a class="text-link" href="{{ route('prices.index') }}" target="_blank" rel="noopener">Atur harga per kg untuk tanggal setoran ini ↗</a>
-                @else
-                    Hubungi admin sistem untuk mengatur harga per kg pada tanggal setoran ini.
-                @endcan
-            </p>
             <div class="deposit-summary">
                 <label data-payment hidden>Pembayaran
                     <select name="metode_pembayaran">
@@ -123,35 +105,11 @@
                         <option value="tabungan" @selected(old('metode_pembayaran') === 'tabungan')>Tabungan</option>
                     </select>
                 </label>
-                <div>Perkiraan total nilai sampah<strong data-total aria-live="polite"></strong></div>
+                <div>Total nilai sampah<strong data-total aria-live="polite"></strong></div>
             </div>
         </section>
         <label class="notice sorted-confirm"><input type="checkbox" name="sorted" value="1" @checked(old('sorted')) required> Saya sudah memeriksa bahwa sampah dipilah per jenis.</label>
         <div class="actions"><button class="button" @disabled($banks->isEmpty())>Simpan setoran</button><a
                 class="button button-secondary" href="{{ route('deposits.index') }}">Kembali</a></div>
     </form>
-    @can('manage-catalog')
-        <dialog class="panel form-panel" data-type-dialog>
-            <form class="form-stack" method="post" action="{{ route('waste-types.store') }}" data-inline-type>
-                @csrf
-                <h2>Tambah jenis sampah</h2>
-                <input type="hidden" name="bank_sampah_id">
-                <label>Nama jenis <input name="name" maxlength="100" required></label>
-                <label>Kategori <select name="kategori_id" required>
-                        @foreach ($categories as $category)
-                            <option data-code="{{ $category->kode }}" value="{{ $category->id }}">{{ $category->nama_kategori }}</option>
-                        @endforeach
-                    </select></label>
-                <label>Nilai jual <select name="bernilai_jual">
-                        <option value="0">Tanpa nilai jual</option>
-                        <option value="1">Bernilai jual (plastik/nonplastik)</option>
-                    </select></label>
-                <input type="hidden" name="is_active" value="1">
-                <p role="alert" data-type-feedback></p>
-                <div class="actions"><button class="button">Simpan dan pilih</button><button type="button"
-                        class="button button-secondary" data-close-type>Batal</button></div>
-                <small>Untuk jenis bernilai jual, pastikan admin sistem sudah mengatur harga sebelum menyimpan setoran.</small>
-            </form>
-        </dialog>
-    @endcan
 @endsection
