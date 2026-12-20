@@ -33,6 +33,7 @@ Route::middleware('auth')->group(function (): void {
         Route::resource('banks', BankController::class)->except('destroy');
         Route::resource('managers', ManagerController::class)->except(['show', 'destroy']);
         Route::post('/customers/lookup', [DepositController::class, 'lookup'])->middleware('throttle:15,1')->name('customers.lookup');
+        Route::post('/customers/search', [DepositController::class, 'searchCustomers'])->middleware('throttle:60,1')->name('customers.search');
         Route::resource('customers', CustomerController::class)->except(['show', 'destroy']);
         Route::post('/waste-types', [WasteTypeController::class, 'store'])->name('waste-types.store');
         Route::middleware('can:manage-master')->group(function (): void {

@@ -47,11 +47,8 @@ class RecordDeposit
             }
 
             $customer = Customer::query()->lockForUpdate()->find($data['customer_id']);
-            if (! $customer || ($customer->bank_id !== $bank->id && (
-                ! hash_equals($customer->no_induk, $data['customer_number'] ?? '')
-                || ! $customer->phone || $customer->phone !== User::normalizePhone($data['customer_phone'] ?? '')
-            ))) {
-                throw ValidationException::withMessages(['customer_id' => 'Periksa nomor induk nasabah lintas bank.']);
+            if (! $customer || ! $this->validCustomerSelection($customer, $bank, $user, $data)) {
+                throw ValidationException::withMessages(['customer_id' => 'Pilih kembali nasabah dari hasil pencarian.']);
             }
 
             $categories = WasteCategory::whereIn('id', array_column($data['items'], 'category_id'))->pluck('kode', 'id');
@@ -131,6 +128,18 @@ class RecordDeposit
 
             return $deposit;
         }, 3);
+    }
+
+    private function validCustomerSelection(Customer $customer, Bank $bank, User $manager, array $data): bool
+    {
+        if (isset($data['customer_token'])) {
+            return hash_equals($customer->depositSelectionToken($manager), $data['customer_token']);
+        }
+
+        return $customer->bank_id === $bank->id || (
+            hash_equals($customer->no_induk, $data['customer_number'] ?? '')
+            && $customer->phone && $customer->phone === User::normalizePhone($data['customer_phone'] ?? '')
+        );
     }
 
     public static function subtotal(int $grams, string $price): int

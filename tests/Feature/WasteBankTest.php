@@ -230,6 +230,50 @@ class WasteBankTest extends TestCase
             ->assertViewHas('rows', fn ($rows) => $rows->count() === 12 && $rows->sum('count') === 2);
     }
 
+    public function test_deposit_history_filters_customer_origin_within_the_receiving_bank(): void
+    {
+        $received = ['bank_id' => $this->bankA->id, 'recorded_by' => $this->manager->id];
+        Deposit::factory()->create(['customer_id' => $this->customerA->id] + $received);
+        Deposit::factory()->create(['customer_id' => $this->customerB->id] + $received);
+        Deposit::factory()->create(['customer_id' => $this->customerA->id, 'bank_id' => $this->bankB->id]);
+
+        $this->actingAs($this->manager)->get(route('deposits.index'))->assertOk()
+            ->assertSeeText('Asal nasabah')->assertSeeText('Semua nasabah')
+            ->assertSeeText('Nasabah A')->assertSeeText('Nasabah B Rahasia')
+            ->assertDontSeeText('Reset');
+
+        $this->get(route('deposits.index', ['customer_origin' => 'external']))->assertOk()
+            ->assertSeeText('Nasabah B Rahasia')->assertSeeText('Asal Bank B Rahasia')
+            ->assertDontSeeText('Nasabah A')->assertSeeText('Reset');
+
+        $this->get(route('deposits.index', ['customer_origin' => 'internal']))->assertOk()
+            ->assertSeeText('Nasabah A')->assertDontSeeText('Nasabah B Rahasia');
+    }
+
+    public function test_deposit_history_preserves_month_and_origin_across_pages(): void
+    {
+        $received = ['bank_id' => $this->bankA->id, 'customer_id' => $this->customerB->id, 'recorded_by' => $this->manager->id];
+        Deposit::factory()->count(21)->create(['deposited_at' => '2026-12-01'] + $received);
+        Deposit::factory()->create(['deposited_at' => '2026-11-30'] + $received);
+        Deposit::factory()->create(['customer_id' => $this->customerA->id, 'deposited_at' => '2026-12-01'] + $received);
+        $filters = ['month' => '2026-12', 'customer_origin' => 'external'];
+
+        $page = $this->actingAs($this->manager)->get(route('deposits.index', $filters))->assertOk()
+            ->viewData('deposits');
+
+        $this->assertSame(21, $page->total());
+        $this->get($page->nextPageUrl())->assertOk()->assertSeeText('Nasabah B Rahasia')
+            ->assertDontSeeText('Nasabah A')->assertDontSeeText('30/11/2026');
+    }
+
+    public function test_deposit_history_validates_origin_only_for_managers(): void
+    {
+        $url = route('deposits.index', ['customer_origin' => 'unknown']);
+
+        $this->actingAs($this->manager)->getJson($url)->assertUnprocessable()->assertJsonValidationErrors('customer_origin');
+        $this->actingAs($this->kelurahan)->get($url)->assertOk()->assertDontSeeText('Asal nasabah');
+    }
+
     public function test_direct_foreign_record_reads_and_writes_are_forbidden(): void
     {
         $depositB = $this->depositForBankB();
@@ -250,6 +294,65 @@ class WasteBankTest extends TestCase
         $this->postJson(route('customers.store'), ['bank_id' => $this->bankB->id, 'name' => 'Serangan', 'address' => 'Alamat'])->assertForbidden();
         $this->assertDatabaseCount('setoran_sampah', 0);
         $this->assertDatabaseCount('nasabah', 2);
+    }
+
+    public function test_name_search_distinguishes_customers_by_bank_without_exposing_contact_details(): void
+    {
+        $this->customerB->update(['name' => $this->customerA->name]);
+        Customer::factory()->for($this->bankB)->create(['name' => 'Warga Lain']);
+
+        $response = $this->actingAs($this->manager)->postJson(route('customers.search'), ['name' => 'SaBaH']);
+
+        $response->assertOk()->assertJsonCount(2)
+            ->assertJsonPath('0.name', 'Nasabah A')->assertJsonPath('0.bank', 'Bank A')
+            ->assertJsonPath('1.name', 'Nasabah A')->assertJsonPath('1.bank', 'Bank B Rahasia')
+            ->assertExactJsonStructure([['id', 'name', 'bank', 'bankId', 'token'], ['id', 'name', 'bank', 'bankId', 'token']]);
+    }
+
+    public function test_only_an_assigned_manager_can_search_for_deposit_customers(): void
+    {
+        $url = route('customers.search');
+        $query = ['name' => 'Nasabah'];
+
+        $this->postJson($url, $query)->assertUnauthorized();
+        $this->actingAs($this->kelurahan)->postJson($url, $query)->assertForbidden();
+        $this->actingAs(User::factory()->create(['role' => 'pengelola']))->postJson($url, $query)->assertForbidden();
+        $this->actingAs($this->manager)->postJson($url, ['name' => 'N'])->assertJsonValidationErrors('name');
+        $this->postJson($url, ['name' => '%%'])->assertJsonValidationErrors('name');
+        $this->postJson($url, ['name' => 'Tidak Ada'])->assertOk()->assertExactJson([]);
+    }
+
+    public function test_selecting_a_name_from_another_bank_records_the_deposit_at_the_receiving_bank(): void
+    {
+        $this->customerB->update(['phone' => null]);
+        $match = $this->actingAs($this->manager)->postJson(route('customers.search'), ['name' => 'Nasabah B'])
+            ->assertOk()->assertJsonCount(1)->json('0');
+        $data = $this->payload();
+        unset($data['bank_id']);
+        $data['customer_id'] = $match['id'];
+        $data['customer_token'] = $match['token'];
+
+        $this->post(route('deposits.store'), $data)->assertSessionHasNoErrors()->assertRedirect();
+
+        $this->assertDatabaseHas('setoran_sampah', ['nasabah_id' => $this->customerB->id, 'bank_sampah_id' => $this->bankA->id]);
+        $this->assertDatabaseHas('nasabah', ['id' => $this->customerB->id, 'bank_sampah_id' => $this->bankB->id]);
+    }
+
+    public function test_invalid_deposit_restores_only_the_verified_customer_selection(): void
+    {
+        $this->customerB->update(['name' => 'Warga <contoh>']);
+        $match = $this->actingAs($this->manager)->postJson(route('customers.search'), ['name' => 'Warga'])
+            ->assertOk()->json('0');
+        $data = ['customer_id' => $match['id'], 'customer_token' => $match['token']];
+
+        $this->from(route('deposits.create'))->post(route('deposits.store'), $data)->assertSessionHasErrors('items');
+        $this->get(route('deposits.create'))->assertOk()->assertSee('Warga <contoh>')->assertDontSee('<contoh>', false)
+            ->assertSee('Bank B Rahasia')->assertDontSee('Nomor HP terdaftar');
+
+        $data['customer_token'] = str_repeat('0', 64);
+        $this->post(route('deposits.store'), $data + $this->payload())->assertSessionHasErrors('customer_id');
+        $this->get(route('deposits.create'))->assertOk()->assertDontSee('Bank B Rahasia');
+        $this->assertDatabaseCount('setoran_sampah', 0);
     }
 
     public function test_foreign_customer_id_alone_cannot_authorize_a_cross_bank_deposit(): void
@@ -303,6 +406,39 @@ class WasteBankTest extends TestCase
             ])
             ->assertDontSee('Belum terinci');
         $this->get(route('deposits.show', Deposit::first()))->assertOk();
+    }
+
+    public function test_monthly_report_summarizes_categories_above_the_period_and_export_controls(): void
+    {
+        $recorder = app(RecordDeposit::class);
+        $recorder->handle($this->manager, $this->payload());
+        $recorder->handle($this->manager, array_replace($this->payload(), ['deposited_at' => '2026-11-30']));
+        $data = $this->payload();
+        $data['items'][] = [
+            'category_id' => WasteCategory::where('kode', 'non_plastik')->sole()->id,
+            'item_name' => 'Kardus', 'price_per_kg' => '1500', 'weight_kg' => '0.375',
+        ];
+        $recorder->handle($this->manager, $data);
+        $this->depositForBankB();
+
+        $this->actingAs($this->manager)->get(route('reports.index', ['month' => '2026-12']))
+            ->assertOk()->assertDontSee('name="bank_id"', false)
+            ->assertSeeTextInOrder([
+                'Desember 2026', 'Plastik', '2,500 kg', 'Nonplastik', '0,375 kg',
+                'Residu', '1,000 kg', 'Organik', '4,000 kg',
+                'Periode', 'Tampilkan rekap', 'Unduh Excel', 'Penerimaan sampah',
+            ]);
+    }
+
+    public function test_monthly_report_shows_zero_weight_for_each_category_in_an_empty_month(): void
+    {
+        app(RecordDeposit::class)->handle($this->manager, $this->payload());
+
+        $this->actingAs($this->manager)->get(route('reports.index', ['month' => '2026-11']))
+            ->assertOk()->assertSeeTextInOrder([
+                'November 2026', 'Plastik', '0,000 kg', 'Nonplastik', '0,000 kg',
+                'Residu', '0,000 kg', 'Organik', '0,000 kg', 'Periode',
+            ])->assertSee(route('reports.excel', ['month' => '2026-11']));
     }
 
     public function test_excel_export_obeys_bank_scope_and_contains_category_totals(): void

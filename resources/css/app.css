@@ -9,7 +9,7 @@
 }
 :root {
     color: #233a31;
-    background: #f4f6f3;
+    background: #fff;
     font-family: var(--font-sans);
     font-synthesis: none;
 }
@@ -651,8 +651,12 @@ dd {
     color: #82917c;
     max-width: 390px;
 }
+.deposit-heading {
+    margin-bottom: 12px;
+}
 [data-deposit-form] {
     container-type: inline-size;
+    --portal-surface: #fff;
     --section-inset: clamp(16px, 2vw, 24px);
 }
 [data-deposit-form] > :is(.panel, .notice) {
@@ -668,7 +672,8 @@ dd {
 }
 .deposit-fields {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(190px, 1fr);
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(175px, .7fr);
+    align-items: start;
     gap: 16px;
 }
 .deposit-fields > *, .deposit-row > * {
@@ -677,39 +682,32 @@ dd {
 .deposit-info textarea {
     min-height: 62px;
 }
-.deposit-info summary.button {
-    padding: 10px 16px;
-    gap: 8px;
-    white-space: normal;
-    cursor: pointer;
-}
-.deposit-info summary::-webkit-details-marker {
-    display: none;
-}
-.deposit-info summary svg {
-    transform: rotate(90deg);
-}
-.deposit-info details[open] summary svg {
-    transform: rotate(-90deg);
-}
-.deposit-info details > :is(.form-grid, .actions) {
-    margin-top: 16px;
-    gap: 16px;
-}
-.customer-picker, .customer-search {
+.customer-picker, .customer-search, .bank-display {
     position: relative;
 }
-.customer-search {
+.customer-search, .bank-display {
     margin-top: 8px;
 }
-.customer-search input {
-    padding-left: 40px;
+[data-deposit-form] :is(input:not([type="checkbox"]), select, textarea) {
+    font-size: 13px;
+    padding-block: 9px;
+    border-radius: 8px;
+}
+.customer-search input, .bank-display input {
+    padding-left: 38px;
+}
+.bank-display input {
+    background: #f7f9f7;
+    text-overflow: ellipsis;
+}
+#bank-warning {
+    color: #935310;
     font-size: 12px;
+    margin-top: 6px;
+    line-height: 1.4;
 }
-.customer-search > svg, .customer-search input::placeholder {
-    color: #717780;
-}
-.customer-search > svg {
+.customer-search > svg, .bank-display > svg {
+    color: var(--portal-muted);
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
@@ -735,13 +733,14 @@ dd {
     border-radius: 6px;
 }
 .customer-menu li {
-    display: flex;
-    gap: 4px 12px;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
     overflow-wrap: anywhere;
     cursor: pointer;
+}
+.customer-menu li span {
+    font-weight: 600;
+}
+.customer-menu li small {
+    color: var(--portal-muted);
 }
 .customer-menu li[aria-selected="true"] {
     font-weight: 700;
@@ -827,7 +826,7 @@ dd {
         grid-column: 2 / -1;
     }
 }
-@container (max-width: 630px) {
+@container (max-width: 710px) {
     .deposit-fields {
         grid-template-columns: minmax(0, 1fr);
     }

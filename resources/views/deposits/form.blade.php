@@ -1,57 +1,49 @@
 @extends('layouts.app')
 @section('title', 'Buku catatan setoran')
 @section('content')
-    <div class="page-heading">
+    <div class="page-heading deposit-heading">
         <h1>Buku catatan setoran</h1>
     </div>
     @if ($banks->count() !== 1)
         <p class="notice">Hubungi admin untuk memastikan akun ini terhubung ke satu bank sampah.</p>
     @else
     <form class="form-stack" method="post" action="{{ route('deposits.store') }}" data-deposit-form
-        data-customer-url="{{ route('customers.lookup') }}">
+        data-customer-url="{{ route('customers.search') }}" data-bank-id="{{ $banks->first()->id }}">
         @csrf
         <input type="hidden" name="request_key"
             value="{{ old('request_key', (string) Illuminate\Support\Str::uuid()) }}">
         <section class="panel form-stack deposit-info">
             <h2>Informasi setoran</h2>
             <div class="deposit-fields">
-                <div class="customer-picker" data-customer-picker>
-                    <label for="customer-search">Nasabah</label>
-                    <input type="hidden" name="customer_id" value="{{ old('customer_id') }}">
+                <div class="customer-picker" data-customer-picker data-customers="{{ $customers->toJson() }}">
+                    <label for="customer-search">Nama nasabah</label>
+                    <input type="hidden" name="customer_id" value="{{ $selected['id'] ?? '' }}">
+                    <input type="hidden" name="customer_token" value="{{ $selected['token'] ?? '' }}">
                     <div class="customer-search">
                         <x-workspace-icon name="search" />
                         <input type="text" id="customer-search" role="combobox" aria-expanded="false"
                             aria-controls="customer-options" aria-autocomplete="list" autocomplete="off"
-                            placeholder="Cari nama atau nomor induk" required>
+                            value="{{ $selected['name'] ?? '' }}" placeholder="Cari nama nasabah" maxlength="255" required>
                     </div>
                     <div class="customer-menu" hidden>
-                        <ul id="customer-options" role="listbox" aria-label="Daftar nasabah">
-                            @foreach ($customers as $customer)
-                                <li role="option" id="customer-{{ $customer->id }}"
-                                    data-id="{{ $customer->id }}" aria-selected="false">
-                                    <span>{{ $customer->name }}</span><small>{{ $customer->no_induk }}</small>
-                                </li>
-                            @endforeach
-                        </ul>
-                        <p role="status" hidden>Nasabah tidak ditemukan di bank ini.</p>
+                        <ul id="customer-options" role="listbox" aria-label="Daftar nasabah"></ul>
+                        <p role="status" hidden></p>
                     </div>
+                </div>
+                <div class="customer-bank">
+                    <label for="customer-bank">Bank sampah asal</label>
+                    <div class="bank-display">
+                        <x-workspace-icon name="bank" />
+                        <input id="customer-bank" value="{{ $selected['bank'] ?? '' }}" readonly placeholder="Terisi otomatis">
+                    </div>
+                    <p id="bank-warning" role="status" @if (($selected['bankId'] ?? $banks->first()->id) === $banks->first()->id) hidden @endif>
+                        Nasabah ini terdaftar di bank sampah lain.
+                    </p>
                 </div>
                 <label>Tanggal penerimaan <input type="date" name="deposited_at"
                         value="{{ old('deposited_at', today()->toDateString()) }}"
                         max="{{ today()->toDateString() }}" required></label>
             </div>
-            <details data-external>
-                <summary class="button button-secondary">Cari nasabah dari bank lain <x-workspace-icon name="next" /></summary>
-                <p class="muted">Gunakan nomor induk dan nomor HP yang sudah terdaftar untuk setoran lintas bank.</p>
-                <div class="form-grid">
-                    <label>Nomor induk nasabah<input name="customer_number" maxlength="50" autocomplete="off"></label>
-                    <label>Nomor HP terdaftar<input name="customer_phone" type="tel" maxlength="25" autocomplete="off"></label>
-                </div>
-                <div class="actions">
-                    <button class="button button-secondary" type="button" data-find-customer>Cari dan pilih nasabah</button>
-                    <output data-customer-result aria-live="polite"></output>
-                </div>
-            </details>
             <label>Catatan (opsional)
                 <textarea name="notes" rows="2" maxlength="2000">{{ old('notes') }}</textarea>
             </label>
