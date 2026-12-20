@@ -8,7 +8,7 @@
 <div class="table-wrap">
     <table>
         <thead><tr>
-            <th>{{ ($byMonth ?? false) ? 'Bulan' : 'Bank penerima' }}</th><th>Setoran</th>
+            <th>{{ ($byMonth ?? false) ? 'Bulan' : 'Bank penerima' }}</th><th class="number">Setoran</th>
             @foreach ($weights as $label)<th class="number">{{ $label }} (kg)</th>@endforeach
             @foreach ($money as $label)<th class="number">{{ $label }}</th>@endforeach
         </tr></thead>
@@ -20,7 +20,7 @@
                     @else
                         <td><strong>{{ $row['bank']->name }}</strong><small>{{ $row['bank']->code }}</small></td>
                     @endif
-                    <td>{{ $row['count'] }}</td>
+                    <td class="number">{{ $row['count'] }}</td>
                     @foreach ($weights as $key => $label)
                         <td class="number">{{ number_format((float) $row[$key], 3, ',', '.') }}</td>
                     @endforeach
@@ -33,7 +33,7 @@
             @endforelse
         </tbody>
         <tfoot><tr>
-            <th>Total</th><th>{{ $rows->sum('count') }}</th>
+            <th>Total</th><th class="number">{{ $rows->sum('count') }}</th>
             @foreach ($weights as $key => $label)
                 <th class="number">{{ number_format($rows->sum($key), 3, ',', '.') }}</th>
             @endforeach
