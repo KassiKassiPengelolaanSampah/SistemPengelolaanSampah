@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Bank;
 use App\Models\Customer;
 use App\Models\Deposit;
+use App\Models\SavingsEntry;
 use App\Models\User;
 use App\Models\WasteCategory;
 use App\Models\WastePrice;
@@ -150,7 +151,83 @@ class WasteBankTest extends TestCase
             ->assertSee(route('banks.edit', $this->bankA))->assertDontSee('Bank B Rahasia');
 
         $this->actingAs($this->kelurahan)->get(route('banks.index'))->assertOk()
-            ->assertViewIs('banks.index')->assertSee('Bank A')->assertSee('Bank B Rahasia');
+            ->assertViewIs('banks.index')->assertSee('Bank A')->assertSee('Bank B Rahasia')
+            ->assertSee('Lihat Detail')->assertSee(route('banks.show', $this->bankA))->assertSee(route('banks.show', $this->bankB));
+    }
+
+    public function test_bank_detail_is_read_only_and_checks_assignments_before_loading_any_tab(): void
+    {
+        $url = route('banks.show', $this->bankA);
+        $this->get($url)->assertRedirect(route('login'));
+        $this->actingAs(User::factory()->create(['role' => 'masyarakat']))->get($url)->assertForbidden();
+        $this->actingAs($this->manager)->get($url)->assertOk();
+        $this->get(route('banks.show', [$this->bankB, 'tab' => 'savings']))->assertForbidden();
+        $this->actingAs($this->kelurahan)->get($url)->assertOk()
+            ->assertDontSee(route('banks.edit', $this->bankA))->assertDontSee('Lihat lokasi di peta')
+            ->assertSee('Belum ada setoran selesai');
+        $this->get(route('banks.show', $this->bankB))->assertOk();
+        $this->put($url, ['name' => 'Tidak boleh'])->assertForbidden();
+        $this->post(route('savings.withdraw'))->assertForbidden();
+        $this->post(route('processing.store'))->assertForbidden();
+        $this->getJson($url.'?date=2026-02-30')->assertJsonValidationErrors('date');
+        $this->getJson($url.'?month=2026-12&year=2026')->assertJsonValidationErrors('month');
+        $this->getJson($url.'?tab=invalid')->assertJsonValidationErrors('tab');
+    }
+
+    public function test_bank_detail_scopes_all_tabs_and_aggregates_valid_activity_by_period(): void
+    {
+        $this->depositForBankB();
+        $this->customerB->update(['name' => 'Nasabah lintas bank']);
+        $this->bankA->update(['rw' => '003', 'no_telepon' => '081234567890']);
+        $service = app(RecordDeposit::class);
+        $service->handle($this->manager, array_replace($this->payload(), ['deposited_at' => '2026-11-30']));
+        $service->handle($this->manager, array_replace($this->payload(), [
+            'customer_id' => $this->customerB->id, 'customer_number' => $this->customerB->no_induk,
+            'customer_phone' => $this->customerB->phone,
+        ]));
+        Deposit::factory()->create([
+            'bank_id' => $this->bankA->id, 'customer_id' => $this->customerA->id, 'recorded_by' => $this->manager->id,
+            'deposited_at' => '2026-12-01', 'status' => 'pending', 'total_weight' => 99,
+        ]);
+        foreach ([['2026-11-30', 500, 'berhasil'], ['2026-12-01', 800, 'berhasil'], ['2026-12-02', 999, 'gagal'], ['2027-01-01', 1200, 'berhasil']] as [$date, $balance, $status]) {
+            SavingsEntry::factory()->create(['nasabah_id' => $this->customerA->id, 'tanggal' => $date, 'saldo' => $balance, 'status' => $status]);
+        }
+        SavingsEntry::factory()->create(['nasabah_id' => $this->customerB->id, 'tanggal' => '2026-12-02', 'saldo' => 5000]);
+        $this->actingAs($this->manager)->post(route('processing.store'), [
+            'bank_id' => $this->bankA->id, 'type_id' => $this->residue->id, 'date' => '2026-12-02', 'weight' => '0.500', 'destination' => 'TPA Uji',
+        ])->assertSessionHasNoErrors();
+        $url = route('banks.show', $this->bankA);
+        $this->actingAs($this->kelurahan);
+        $summary = $this->get($url.'?month=2026-12')->assertOk()->assertSee('003')->assertSee('081234567890')
+            ->assertSee('Tren setoran')->assertSee('Komposisi sampah')->assertSee('Rp 3.750,00')->assertSee('Rp 800,00')
+            ->assertDontSee('Bank B Rahasia')->assertViewHas('balance', 800);
+        $this->assertSame(1, $summary->viewData('bank')->customers_count);
+        $month = $summary->viewData('rows')->sole();
+        $this->assertSame(1, $month['count']);
+        $this->assertEquals(3.75, $month['weight']);
+        $this->assertEquals(2, $month['organik']);
+        $this->assertEquals(1.25, $month['plastik']);
+        $this->assertEquals(0, $month['non_plastik']);
+        $this->assertEquals(0.5, $month['residu']);
+        $this->assertEquals(0.5, $month['disposed']);
+        $this->assertCount(31, $summary->viewData('trend'));
+        $this->assertEquals(3.75, $summary->viewData('trend')->first()['weight']);
+        $day = $this->get($url.'?date=2026-11-30')->assertOk()->assertViewHas('balance', 500);
+        $this->assertCount(24, $day->viewData('trend'));
+        $this->assertEquals(1, $day->viewData('trend')->sum('count'));
+        $year = $this->get($url.'?year=2026')->assertOk();
+        $this->assertCount(12, $year->viewData('trend'));
+        $this->assertEquals(7.5, $year->viewData('trend')->sum('weight'));
+        $this->get($url.'?tab=customers&month=2026-12')->assertOk()->assertSee($this->customerA->name)->assertDontSee('Nasabah lintas bank');
+        $this->get($url.'?tab=deposits&month=2026-12')->assertOk()->assertSee('Nasabah lintas bank')->assertDontSee('Bank B Rahasia')
+            ->assertViewHas('deposits', fn ($deposits) => $deposits->total() === 1);
+        $this->get($url.'?tab=book-b&date=2026-12-01')->assertOk()->assertSee('Botol PET')->assertDontSee('Bank B Rahasia');
+        $this->get($url.'?tab=savings&month=2026-12')->assertOk()->assertSee('Rp 800,00')->assertDontSee('Rp 999,00')
+            ->assertDontSee('Nasabah lintas bank')->assertViewHas('entries', fn ($entries) => $entries->total() === 1);
+        $this->get($url.'?tab=residue&month=2026-12')->assertOk()->assertSee('TPA Uji')->assertDontSee('Simpan catatan');
+        $this->get($url.'?tab=residue&month=2026-11')->assertOk()->assertDontSee('TPA Uji');
+        $this->get($url.'?tab=reports&year=2026')->assertOk()->assertSee('November 2026')->assertSee('Desember 2026')
+            ->assertViewHas('rows', fn ($rows) => $rows->count() === 12 && $rows->sum('count') === 2);
     }
 
     public function test_direct_foreign_record_reads_and_writes_are_forbidden(): void
@@ -161,7 +238,7 @@ class WasteBankTest extends TestCase
         $this->get(route('customers.edit', $this->customerB))->assertForbidden();
         $this->put(route('customers.update', $this->customerB), ['name' => 'Serangan', 'address' => 'Alamat'])->assertForbidden();
         $this->get(route('banks.edit', $this->bankB))->assertForbidden();
-        foreach (['reports.index', 'reports.export', 'deposits.index'] as $route) {
+        foreach (['reports.index', 'reports.excel', 'deposits.index'] as $route) {
             $this->get(route($route, ['bank_id' => $this->bankB->id]))->assertForbidden();
         }
         $this->assertSame('Nasabah B Rahasia', $this->customerB->fresh()->name);
@@ -228,16 +305,24 @@ class WasteBankTest extends TestCase
         $this->get(route('deposits.show', Deposit::first()))->assertOk();
     }
 
-    public function test_csv_export_obeys_bank_scope_and_contains_category_totals(): void
+    public function test_excel_export_obeys_bank_scope_and_contains_category_totals(): void
     {
         app(RecordDeposit::class)->handle($this->manager, $this->payload());
         $this->depositForBankB();
-        $response = $this->actingAs($this->manager)->get(route('reports.export', ['month' => '2026-12']));
-        $response->assertOk()->assertDownload('rekap-kassi-kassi-2026-12.csv');
-        $csv = $response->streamedContent();
-        $this->assertStringContainsString('Bank A', $csv);
-        $this->assertStringNotContainsString('Bank B Rahasia', $csv);
-        $this->assertStringContainsString('3750', $csv);
+        $filters = ['month' => '2026-12'];
+        $this->actingAs($this->manager)->get(route('reports.index', $filters))->assertOk()
+            ->assertSee(asset('images/recycle.svg'))
+            ->assertDontSee('Halaman publik')
+            ->assertSee(route('reports.excel', $filters))
+            ->assertDontSee('Unduh CSV');
+        $this->get('/reports/export')->assertNotFound();
+
+        $excel = $this->get(route('reports.excel', $filters))
+            ->assertOk()->assertDownload('rekap-kassi-kassi-2026-12.xlsx')->getContent();
+        $sheet = $this->firstWorksheet($excel, 'Setoran');
+        $this->assertStringContainsString('Bank A', $sheet);
+        $this->assertStringNotContainsString('Bank B Rahasia', $sheet);
+        $this->assertStringContainsString('<v>3750</v>', $sheet);
     }
 
     public function test_price_name_and_category_snapshots_survive_catalog_changes(): void

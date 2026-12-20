@@ -97,14 +97,15 @@
         @includeWhen($kelurahan, 'partials.kelurahan-charts')
 
         <div class="db-metrics">
-            <a class="db-metric db-metric-accent" href="{{ route('deposits.index', $filters) }}">
+            <a class="db-metric db-metric-accent" @if ($resident) data-card-hover @endif
+                href="{{ route('deposits.index', $filters) }}">
                 <span class="db-metric-icon"><x-workspace-icon name="box" /></span>
                 <span class="db-metric-label">Sampah diterima</span>
                 <strong>{{ number_format($weight, 3, ',', '.') }} <em>kg</em></strong>
                 <small>{{ $rows->sum('count') }} setoran selesai</small>
             </a>
             @foreach (['cash' => 'Dibayar tunai saat setor', 'saved' => 'Masuk tabungan', 'withdrawn' => 'Pencairan tabungan'] as $key => $label)
-                <a class="db-metric" href="{{ route('reports.index', $filters) }}">
+                <a class="db-metric" @if ($resident) data-card-hover @endif href="{{ route('reports.index', $filters) }}">
                     <span class="db-metric-icon"><x-workspace-icon name="wallet" /></span>
                     <span class="db-metric-label">{{ $label }}</span>
                     <strong class="db-metric-money">Rp {{ number_format($rows->sum($key), 2, ',', '.') }}</strong>
@@ -175,7 +176,7 @@
                 <h2 id="db-shortcuts-title">Akses cepat</h2>
                 <div class="db-action-list">
                     @foreach ($actions as [$label, $copy, $url, $icon])
-                        <a href="{{ $url }}">
+                        <a @if ($resident) data-card-hover @endif href="{{ $url }}">
                             <span class="db-action-icon"><x-workspace-icon :name="$icon" /></span>
                             <span><strong>{{ $label }}</strong><small>{{ $copy }}</small></span>
                             <x-workspace-icon class="db-action-arrow" name="arrow" />
