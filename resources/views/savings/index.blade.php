@@ -1,65 +1,124 @@
 @extends('layouts.app')
 @section('title', auth()->user()->isResident() ? 'Tabungan saya' : 'Buku tabungan nasabah')
 @section('content')
-    <div class="page-heading">
-        <div><h1>@yield('title')</h1>
-        <p class="muted">{{ auth()->user()->isResident() ? 'Saldo terpisah di tiap bank. Pencairan dilakukan langsung di bank penerima setoran.' : 'Lihat saldo, riwayat mutasi, dan pencairan tabungan nasabah.' }}</p></div>
-    </div>
-    @if (auth()->user()->isResident())
-        <div class="financial-summary">
-            <span>Total saldo keseluruhan <strong>Rp {{ number_format((float) $totalBalance, 2, ',', '.') }}</strong></span>
-            <small>Gabungan saldo dari semua bank sampah.</small>
-        </div>
-        <h2 class="savings-balances-title">Rincian saldo per bank</h2>
-    @endif
-    <form class="filter-bar" method="get">
-        @unless(auth()->user()->isResident())
-            <label>Nasabah<select name="customer_id">
-                <option value="">Semua nasabah</option>
-                @foreach ($customers as $customer)
-                    <option value="{{ $customer->id }}" @selected(request('customer_id') == $customer->id)>{{ $customer->name }} · {{ $customer->no_induk }}</option>
-                @endforeach
-            </select></label>
-        @endunless
+    @php
+        $resident = auth()->user()->isResident();
+    @endphp
 
-        @include('partials.bank-filter')
-        <button class="button">Tampilkan</button>
-    </form>
-    <div class="account-grid">
-        @forelse ($accounts as $account)
-            @php($owner = $customers[$account->nasabah_id])
-            <article class="panel form-stack">
-                <div><p class="eyebrow">{{ $banks[$account->bank_sampah_id]->name }}</p>
-                    <h2>{{ $owner->name }}</h2><small>{{ $owner->no_induk }}</small></div>
-                <div>Saldo tersedia<strong class="balance">Rp {{ number_format((float) $account->saldo, 2, ',', '.') }}</strong></div>
-                <a class="button button-secondary" href="{{ route('savings.pdf', ['bank_id' => $account->bank_sampah_id, 'customer_id' => $owner->id]) }}">Unduh buku PDF ↓</a>
-                @if(auth()->user()->isResident() && $account->saldo > 0)
-                    <details>
-                        <summary>Cara mencairkan saldo</summary>
-                        <p>Tunjukkan nomor induk {{ $owner->no_induk }} kepada pengelola {{ $banks[$account->bank_sampah_id]->name }} dan sebutkan jumlah yang ingin dicairkan.</p>
-                        <p class="muted">{{ $banks[$account->bank_sampah_id]->address }}</p>
-                    </details>
-                @endif
-                @if(auth()->user()->role === 'pengelola' && $account->saldo > 0)
-                    <details><summary>Catat pencairan</summary>
-                        <form class="form-stack" action="{{ route('savings.withdraw') }}" method="post">
-                            @csrf
-                            <input type="hidden" name="bank_id" value="{{ $account->bank_sampah_id }}">
-                            <input type="hidden" name="customer_id" value="{{ $owner->id }}">
-                            <input type="hidden" name="request_key" value="{{ Illuminate\Support\Str::uuid() }}">
-                            <label>Jumlah yang diserahkan (Rp)<input type="number" name="amount" min="0.01" step="0.01" max="{{ $account->saldo }}" required></label>
-                            <button class="button">Konfirmasi pencairan</button>
-                        </form>
-                    </details>
-                @endif
-            </article>
-        @empty
-            <p class="muted">Belum ada rekening tabungan untuk pilihan ini.</p>
-        @endforelse
+    <div class="page-heading passbook-heading">
+        <div>
+            <h1>@yield('title')</h1>
+            <p class="muted">{{ $resident ? 'Lihat saldo dan riwayat tabungan di setiap bank penerima.' : 'Lihat saldo, riwayat mutasi, dan pencairan tabungan nasabah.' }}</p>
+        </div>
+        @if ($resident)
+            <div class="passbook-total">
+                <span class="db-metric-icon"><x-workspace-icon name="wallet" /></span>
+                <div>
+                    <p>Total saldo keseluruhan</p>
+                    <strong>Rp {{ number_format((float) $totalBalance, 2, ',', '.') }}</strong>
+                    <small>Gabungan saldo semua bank</small>
+                </div>
+            </div>
+        @endif
     </div>
-    {{ $accounts->links() }}
-    <section class="panel">
-        <div class="section-heading"><h2>Riwayat mutasi</h2></div>
+
+    <section class="passbook-section" aria-labelledby="passbook-balances">
+        <div class="passbook-section-bar">
+            <h2 id="passbook-balances">{{ $resident ? 'Rincian saldo per bank' : 'Buku tabungan per nasabah' }}</h2>
+            <form class="filter-bar" method="get">
+                @unless ($resident)
+                    <label>Nasabah
+                        <select name="customer_id">
+                            <option value="">Semua nasabah</option>
+                            @foreach ($customers as $customer)
+                                <option value="{{ $customer->id }}" @selected(request('customer_id') == $customer->id)>
+                                    {{ $customer->name }} · {{ $customer->no_induk }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </label>
+                @endunless
+                @include('partials.bank-filter')
+                <button class="button" type="submit">Tampilkan</button>
+            </form>
+        </div>
+
+        @if ($accounts->isEmpty())
+            <div class="panel passbook-empty">
+                <span class="db-metric-icon"><x-workspace-icon name="book" /></span>
+                <p>Belum ada rekening tabungan untuk pilihan ini.</p>
+            </div>
+        @else
+            <div class="passbook-grid">
+                @foreach ($accounts as $account)
+                    @php
+                        $owner = $customers[$account->nasabah_id];
+                        $bank = $banks[$account->bank_sampah_id];
+                        $hasBalance = $account->saldo > 0;
+                        $withdrawalError = $errors->has('amount') && old('bank_id') == $bank->id && old('customer_id') == $owner->id;
+                    @endphp
+                    <article class="panel passbook-account" aria-labelledby="passbook-{{ $account->id }}">
+                        <div class="passbook-cover" data-card-hover>
+                            <div class="passbook-issuer">
+                                <span class="passbook-icon"><x-workspace-icon name="book" /></span>
+                                <span>{{ $bank->name }}</span>
+                            </div>
+                            <div class="passbook-owner">
+                                <h3 id="passbook-{{ $account->id }}">{{ $owner->name }}</h3>
+                                <small>No. induk · {{ $owner->no_induk }}</small>
+                            </div>
+                        </div>
+                        <div class="passbook-paper">
+                            <div class="passbook-balance">
+                                <span>Saldo tersedia</span>
+                                <strong>Rp {{ number_format((float) $account->saldo, 2, ',', '.') }}</strong>
+                            </div>
+                            <div class="passbook-actions">
+                                <a class="button button-secondary" href="{{ route('savings.pdf', ['bank_id' => $bank->id, 'customer_id' => $owner->id]) }}">
+                                    <x-workspace-icon name="book" /> Unduh buku PDF
+                                </a>
+                                @if ($hasBalance)
+                                    <details class="passbook-disclosure" @if ($withdrawalError) open @endif>
+                                        <summary>{{ $resident ? 'Cara mencairkan saldo' : 'Catat pencairan' }} <x-workspace-icon name="next" /></summary>
+                                        @if ($resident)
+                                            <div class="passbook-disclosure-body">
+                                                <p>Tunjukkan nomor induk {{ $owner->no_induk }} kepada pengelola {{ $bank->name }} saat mencairkan saldo.</p>
+                                                @if ($bank->address)
+                                                    <p class="muted">{{ $bank->address }}</p>
+                                                @endif
+                                            </div>
+                                        @else
+                                            <form class="passbook-disclosure-body" action="{{ route('savings.withdraw') }}" method="post">
+                                                @csrf
+                                                <input type="hidden" name="bank_id" value="{{ $bank->id }}">
+                                                <input type="hidden" name="customer_id" value="{{ $owner->id }}">
+                                                <input type="hidden" name="request_key" value="{{ Illuminate\Support\Str::uuid() }}">
+                                                <label>Jumlah yang diserahkan (Rp)
+                                                    <input type="number" name="amount" min="0.01" step="0.01" max="{{ $account->saldo }}"
+                                                        value="{{ $withdrawalError ? old('amount') : '' }}" required>
+                                                </label>
+                                                <button class="button" type="submit">Konfirmasi pencairan</button>
+                                            </form>
+                                        @endif
+                                    </details>
+                                @endif
+                            </div>
+                        </div>
+                    </article>
+                @endforeach
+            </div>
+            {{ $accounts->links() }}
+        @endif
+    </section>
+
+    <section class="panel db-records passbook-ledger" aria-labelledby="passbook-ledger-title">
+        <div class="section-heading">
+            <div>
+                <h2 id="passbook-ledger-title">Riwayat mutasi</h2>
+                <p class="muted">Urutan saldo mengikuti waktu pencatatan.</p>
+            </div>
+            <span class="db-metric-icon"><x-workspace-icon name="report" /></span>
+        </div>
         <div class="table-wrap">
             <table>
                 <thead>
@@ -70,14 +129,14 @@
                         <th class="number">Kredit</th>
                         <th class="number">Debit</th>
                         <th class="number">Saldo</th>
-                        <th class="actions-column">Penarikan</th>
+                        <th>Penarikan</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($entries as $entry)
                         <tr>
-                            <td>{{ $entry->tanggal->format('d/m/Y') }}</td>
-                            <td>{{ $customers[$entry->nasabah_id]->name }}<small>{{ $banks[$entry->bank_sampah_id]->name }}</small></td>
+                            <td><time datetime="{{ $entry->tanggal->toDateString() }}">{{ $entry->tanggal->format('d/m/Y') }}</time></td>
+                            <td><strong>{{ $customers[$entry->nasabah_id]->name }}</strong><small>{{ $banks[$entry->bank_sampah_id]->name }}</small></td>
                             <td>
                                 @if ($deposit = $deposits->get($entry->setoran_id))
                                     <a class="text-link" href="{{ route('deposits.show', $deposit) }}">Setoran
@@ -92,9 +151,9 @@
                                     {{ ucfirst($entry->jenis_mutasi) }}
                                 @endif
                             </td>
-                            <td class="number">{{ $entry->kredit > 0 ? 'Rp '.number_format((float) $entry->kredit, 2, ',', '.') : '—' }}</td>
-                            <td class="number">{{ $entry->debit > 0 ? 'Rp '.number_format((float) $entry->debit, 2, ',', '.') : '—' }}</td>
-                            <td class="number">Rp {{ number_format((float) $entry->saldo, 2, ',', '.') }}</td>
+                            <td class="number passbook-credit">{{ $entry->kredit > 0 ? 'Rp '.number_format((float) $entry->kredit, 2, ',', '.') : '—' }}</td>
+                            <td class="number passbook-debit">{{ $entry->debit > 0 ? 'Rp '.number_format((float) $entry->debit, 2, ',', '.') : '—' }}</td>
+                            <td class="number passbook-running-balance">Rp {{ number_format((float) $entry->saldo, 2, ',', '.') }}</td>
                             <td>
                                 @if ($entry->jenis_mutasi === 'pencairan')
                                     <span class="badge">Penarikan tercatat</span>
@@ -107,13 +166,14 @@
                                 @endif
                             </td>
                         </tr>
-                    @empty <tr>
+                    @empty
+                        <tr>
                             <td colspan="7" class="empty">Belum ada mutasi tabungan.</td>
                         </tr>
                     @endforelse
                 </tbody>
             </table>
-        </div>{{ $entries->links() }}
+        </div>
+        {{ $entries->links() }}
     </section>
-    <p class="notice">Urutan saldo mengikuti waktu pencatatan.</p>
 @endsection
