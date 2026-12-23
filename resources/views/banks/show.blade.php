@@ -22,6 +22,11 @@
                         href="https://www.google.com/maps/search/?api=1&amp;query={{ $latitude }},{{ $longitude }}">Lihat lokasi di peta ↗</a>
                 @endif
             </div>
+            @if ($bank->photo_path)
+                <div class="bank-detail-photo">
+                    @include('partials.bank-photo')
+                </div>
+            @endif
             <dl>
                 <dt>Pengelola</dt>
                 <dd>{{ $bank->managers->pluck('name')->join(', ') ?: 'Belum ditugaskan' }}</dd>

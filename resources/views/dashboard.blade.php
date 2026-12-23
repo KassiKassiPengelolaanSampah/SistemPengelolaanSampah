@@ -16,30 +16,17 @@
             ['Nonplastik', (float) $rows->sum('non_plastik'), 'paper'],
             ['Residu', (float) $rows->sum('residu'), 'residue'],
         ];
-        $actions = [
-            ['Riwayat setoran', 'Buka rincian timbangan per transaksi.', route('deposits.index', $filters), 'box'],
-            ['Unduh Excel', 'Rekap sesuai bulan yang dipilih.', route('reports.excel', $filters), 'report'],
-        ];
-        if ($resident || $isManager) {
-            $actions[] = ['Buku tabungan', 'Lihat saldo dan unduh PDF.', route('savings.index', ['bank_id' => request('bank_id')]), 'wallet'];
-        }
-        if ($isManager) {
-            $actions[] = ['Daftarkan nasabah', 'Buat akun warga di titik layanan.', route('customers.create'), 'people'];
-        }
-        if (!$resident) {
-            $actions[] = ['Residu ke TPA', $isManager ? 'Catat berat residu dan TPA tujuan.' : 'Lihat riwayat pembuangan residu per bank.', route('processing.index'), 'truck'];
-        }
     @endphp
 
     <div class="kk-dashboard">
         @unless ($kelurahan)
             <section class="db-hero" aria-labelledby="db-hero-title">
                 <div class="db-hero-orbits" aria-hidden="true"><i></i><i></i><i></i></div>
-                <img class="db-hero-photo" src="{{ asset('images/kassi-volunteer.webp') }}" alt=""
-                    fetchpriority="high" width="950" height="950">
+                <img class="db-hero-photo" src="{{ asset('images/kassi-mascot.png') }}" alt=""
+                    fetchpriority="high" width="1254" height="1254">
                 <div class="db-hero-copy">
                     <p class="db-kicker"><i></i>
-                        {{ $resident ? 'Ruang warga' : ($user->isSystemAdmin() ? 'Admin sistem' : ucfirst($user->role)) }}
+                        {{ $resident ? 'Ruang warga' : ucfirst($user->role) }}
                     </p>
                     <h1 id="db-hero-title">{{ $resident ? 'Setoran' : 'Ringkasan' }} <span>{{ $resident ? 'saya.' : 'kegiatan.' }}</span></h1>
                     @if ($resident)
@@ -123,79 +110,64 @@
             @endunless
         </div>
 
-        <div class="{{ $kelurahan ? 'district-links' : 'db-insights' }}">
-            @unless ($kelurahan)
-                <section class="db-card db-chart" aria-labelledby="db-chart-title" data-db-tabs>
-                    <div class="db-card-heading">
-                        <div>
-                            <p class="db-kicker"><i></i> {{ $periodLabel }}</p>
-                            <h2 id="db-chart-title">Berat setoran</h2>
-                        </div>
-                        <div class="db-tabs" data-db-tablist aria-label="Grafik berat setoran">
-                            @if ($rows->count() > 1)
-                                <button id="db-movement-tab" type="button" data-db-tab="db-movement">Per bank</button>
-                            @endif
-                            <button id="db-composition-tab" type="button" data-db-tab="db-composition">Kategori</button>
-                            @if ($rows->count() <= 1)
-                                <button id="db-movement-tab" type="button" data-db-tab="db-movement">Per bank</button>
-                            @endif
-                        </div>
+        @unless ($kelurahan)
+            <section class="db-card db-chart" aria-labelledby="db-chart-title" data-db-tabs>
+                <div class="db-card-heading">
+                    <div>
+                        <p class="db-kicker"><i></i> {{ $periodLabel }}</p>
+                        <h2 id="db-chart-title">Berat setoran</h2>
                     </div>
-                    <div class="db-chart-panel" id="db-composition" data-db-panel>
-                        @if ($weight > 0)
-                            @foreach ($composition as [$label, $value, $tone])
-                                @php($share = ($value / $weight) * 100)
-                                <div class="db-bar-row">
-                                    <div><span>{{ $label }}</span><strong>{{ number_format($value, 3, ',', '.') }}
-                                            kg <small>· {{ number_format($share, 1, ',', '.') }}%</small></strong>
-                                    </div>
-                                    <div class="db-bar" aria-hidden="true"><span class="db-bar-{{ $tone }}"
-                                            style="--db-length: {{ min(100, $share) }}%"></span></div>
-                                </div>
-                            @endforeach
-                        @else
-                            <p class="db-empty">Belum ada sampah diterima pada periode ini.</p>
+                    <div class="db-tabs" data-db-tablist aria-label="Grafik berat setoran">
+                        @if ($rows->count() > 1)
+                            <button id="db-movement-tab" type="button" data-db-tab="db-movement">Per bank</button>
+                        @endif
+                        <button id="db-composition-tab" type="button" data-db-tab="db-composition">Kategori</button>
+                        @if ($rows->count() <= 1)
+                            <button id="db-movement-tab" type="button" data-db-tab="db-movement">Per bank</button>
                         @endif
                     </div>
-                    <div class="db-chart-panel" id="db-movement" data-db-panel>
-                        @forelse ($rows as $row)
+                </div>
+                <div class="db-chart-panel" id="db-composition" data-db-panel>
+                    @if ($weight > 0)
+                        @foreach ($composition as [$label, $value, $tone])
+                            @php($share = ($value / $weight) * 100)
                             <div class="db-bar-row">
-                                <div><a class="text-link" href="{{ route('deposits.index', ['bank_id' => $row['bank']->id, 'month' => $month]) }}">{{ $row['bank']->name }}</a>
-                                    <strong>{{ number_format($row['weight'], 3, ',', '.') }} kg</strong>
+                                <div><span>{{ $label }}</span><strong>{{ number_format($value, 3, ',', '.') }}
+                                        kg <small>· {{ number_format($share, 1, ',', '.') }}%</small></strong>
                                 </div>
-                                <div class="db-bar" aria-hidden="true"><span class="db-bar-organic"
-                                    style="--db-length: {{ $weight ? 100 * $row['weight'] / $weight : 0 }}%"></span></div>
+                                <div class="db-bar" aria-hidden="true"><span class="db-bar-{{ $tone }}"
+                                        style="--db-length: {{ min(100, $share) }}%"></span></div>
                             </div>
-                        @empty
-                            <p class="db-empty">Belum ada bank penerima.</p>
-                        @endforelse
-                    </div>
-                </section>
-            @endunless
-
-            <section class="db-card db-shortcuts" aria-labelledby="db-shortcuts-title">
-                <h2 id="db-shortcuts-title">Akses cepat</h2>
-                <div class="db-action-list">
-                    @foreach ($actions as [$label, $copy, $url, $icon])
-                        <a @if ($resident || $isManager) data-card-hover @endif href="{{ $url }}">
-                            <span class="db-action-icon"><x-workspace-icon :name="$icon" /></span>
-                            <span><strong>{{ $label }}</strong><small>{{ $copy }}</small></span>
-                            <x-workspace-icon class="db-action-arrow" name="arrow" />
-                        </a>
-                    @endforeach
+                        @endforeach
+                    @else
+                        <p class="db-empty">Belum ada sampah diterima pada periode ini.</p>
+                    @endif
+                </div>
+                <div class="db-chart-panel" id="db-movement" data-db-panel>
+                    @forelse ($rows as $row)
+                        <div class="db-bar-row">
+                            <div><a class="text-link" href="{{ route('deposits.index', ['bank_id' => $row['bank']->id, 'month' => $month]) }}">{{ $row['bank']->name }}</a>
+                                <strong>{{ number_format($row['weight'], 3, ',', '.') }} kg</strong>
+                            </div>
+                            <div class="db-bar" aria-hidden="true"><span class="db-bar-organic"
+                                style="--db-length: {{ $weight ? 100 * $row['weight'] / $weight : 0 }}%"></span></div>
+                        </div>
+                    @empty
+                        <p class="db-empty">Belum ada bank penerima.</p>
+                    @endforelse
                 </div>
             </section>
-        </div>
+        @endunless
 
-        <section class="panel db-records" aria-labelledby="db-bank-activity">
+        <section class="panel db-records report-category-panel" aria-labelledby="db-bank-activity">
             <div class="section-heading">
                 <div>
                     <h2 id="db-bank-activity">Aktivitas per bank</h2>
-                    <p class="muted">{{ $periodLabel }}</p>
+                    <p class="muted">{{ $periodLabel }} · {{ $rows->count() === 1 ? $rows->first()['bank']->name : $rows->count().' bank' }}</p>
                 </div>
                 <a class="text-link" href="{{ route('reports.index', $filters) }}">Lihat rekap →</a>
             </div>
-            @include('partials.report-table')
+            @include('partials.category-report-table')
         </section>
         <section class="panel db-records" aria-labelledby="db-recent">
             <div class="section-heading">

@@ -13,12 +13,13 @@ class ReportController extends Controller
 {
     public function index(ReportRequest $request, MonthlyReport $report): View
     {
-        $data = $request->validated();
-        $month = $data['month'] ?? now()->format('Y-m');
+        $month = $request->validated('month') ?? now()->format('Y-m');
+        $rows = $report->rows($request->user(), $month, $request->integer('bank_id') ?: null);
 
         return view('reports.index', [
             'month' => $month,
-            'rows' => $report->rows($request->user(), $month, isset($data['bank_id']) ? (int) $data['bank_id'] : null),
+            'rows' => $rows,
+            'categoryRows' => $report->categoryTotals($rows),
             'banks' => $request->user()->isResident()
                 ? Bank::query()->receivingFor($request->user())->orderBy('nomor_induk')->get()
                 : collect(),

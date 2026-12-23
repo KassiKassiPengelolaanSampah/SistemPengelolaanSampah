@@ -13,18 +13,49 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class CustomerController extends Controller
 {
     public function index(Request $request): View|AnonymousResourceCollection
     {
-        $data = $request->validate(['search' => ['nullable', 'string', 'max:100']]);
-        $customers = Customer::query()->accessibleTo($request->user())->with('bank')
-            ->when($data['search'] ?? null, fn ($query, $search) => $query->where('nama', 'like', '%'.$search.'%'))
-            ->orderBy('nama')->paginate(20)->withQueryString();
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'rw' => ['nullable', 'digits_between:1,3'],
+            'rt' => ['nullable', 'digits_between:1,3'],
+            'bank_id' => ['nullable', 'integer'],
+        ]);
+        $user = $request->user();
+        $bankId = $filters['bank_id'] ?? null;
+        abort_if($bankId !== null && ! $user->canAccessBank((int) $bankId), 403);
 
-        return $request->is('api/*') ? CustomerResource::collection($customers) : view('customers.index', compact('customers'));
+        $accessibleCustomers = Customer::query()->accessibleTo($user);
+        $query = (clone $accessibleCustomers)->with('bank')
+            ->when($filters['search'] ?? null, fn ($query, $search) => $query->where('nama', 'like', '%'.$search.'%'))
+            ->when($bankId !== null, fn ($query) => $query->where('bank_sampah_id', $bankId));
+        $areaFields = ['rw' => 'RW', 'rt' => 'RT'];
+        foreach (array_keys($areaFields) as $field) {
+            if (isset($filters[$field])) {
+                $number = (string) (int) $filters[$field];
+                $query->whereIn($field, array_unique([$number, str_pad($number, 2, '0', STR_PAD_LEFT), str_pad($number, 3, '0', STR_PAD_LEFT)]));
+            }
+        }
+
+        $customers = $query->orderBy('nama')->orderBy('id')->paginate(20)->withQueryString();
+        if ($request->is('api/*')) {
+            return CustomerResource::collection($customers);
+        }
+
+        $areaOptions = [];
+        foreach (array_keys($areaFields) as $field) {
+            $areaOptions[$field] = (clone $accessibleCustomers)->whereNotNull($field)->distinct()->pluck($field)
+                ->filter(fn (string $value): bool => ctype_digit($value))
+                ->map(fn (string $value): int => (int) $value)->unique()->sort()->values();
+        }
+        $banks = Bank::query()->accessibleTo($user)->orderBy('nama_bank_sampah')->get();
+
+        return view('customers.index', compact('customers', 'banks', 'areaFields', 'areaOptions', 'filters'));
     }
 
     public function show(Customer $customer): CustomerResource
@@ -37,8 +68,9 @@ class CustomerController extends Controller
     public function create(Request $request): View
     {
         Gate::authorize('create', Customer::class);
+        $banks = Bank::query()->accessibleTo($request->user())->limit(2)->get();
 
-        return view('customers.form', ['customer' => new Customer, 'banks' => Bank::query()->accessibleTo($request->user())->orderBy('nomor_induk')->get()]);
+        return view('customers.form', ['customer' => new Customer, 'bank' => $banks->count() === 1 ? $banks->first() : null]);
     }
 
     public function store(CustomerRequest $request): RedirectResponse|CustomerResource
@@ -55,7 +87,7 @@ class CustomerController extends Controller
     {
         Gate::authorize('update', $customer);
 
-        return view('customers.form', ['customer' => $customer, 'banks' => collect([$customer->bank])]);
+        return view('customers.form', ['customer' => $customer, 'bank' => $customer->bank]);
     }
 
     public function update(CustomerRequest $request, Customer $customer): RedirectResponse|CustomerResource
@@ -76,6 +108,15 @@ class CustomerController extends Controller
             if ($customer->exists) {
                 $customer = Customer::query()->lockForUpdate()->findOrFail($customer->id);
                 Gate::authorize('update', $customer);
+            } else {
+                $bank = Bank::query()->accessibleTo($request->user())->find($data['bank_id']);
+                abort_unless($bank, 403);
+                $data['rw'] = $bank->registrationRw();
+                if ($data['rw'] === null) {
+                    throw ValidationException::withMessages([
+                        'rw' => 'Isi RW dengan 1 sampai 3 angka di profil bank sampah sebelum mendaftarkan nasabah.',
+                    ]);
+                }
             }
             $data['no_induk'] ??= $customer->no_induk ?? 'NSB-'.Str::upper(Str::random(12));
             $customer->fill($data);

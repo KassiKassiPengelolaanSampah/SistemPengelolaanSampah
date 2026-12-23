@@ -1,6 +1,6 @@
 @if (auth()->user()->role !== 'pengelola')
     <label @class(['bank-filter' => $compact ?? false])>
-        <span @class(['sr-only' => $compact ?? false])>Bank penerima</span>
+        <span @class(['sr-only' => $compact ?? false])>{{ $bankFilterLabel ?? 'Bank penerima' }}</span>
         <select name="bank_id">
             <option value="">Semua bank</option>
             @foreach ($banks as $bank)

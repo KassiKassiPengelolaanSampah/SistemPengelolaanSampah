@@ -10,7 +10,7 @@ class ManagerRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return $this->user()->isSystemAdmin();
+        return $this->user()->can('manage-master');
     }
 
     public function rules(): array

@@ -66,5 +66,8 @@
     </section>
     <div class="notice">Status: {{ ucfirst($deposit->status) }}. Pembayaran:
         {{ $deposit->metode_pembayaran ? ucfirst($deposit->metode_pembayaran) : 'Tidak tercatat / tanpa nilai jual' }}.
+        @if ($deposit->status === 'selesai' && $deposit->metode_pembayaran === 'tabungan')
+            Setoran masuk ke tabungan di {{ $deposit->bank->name }}. Pencairan dilakukan di bank tersebut.
+        @endif
     </div>
 @endsection

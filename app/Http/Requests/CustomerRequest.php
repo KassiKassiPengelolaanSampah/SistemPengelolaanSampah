@@ -48,7 +48,6 @@ class CustomerRequest extends FormRequest
             'address' => ['required', 'string', 'max:2000'],
             'phone' => ['required', 'string', 'regex:/^08[0-9]{8,11}$/', Rule::unique('users', 'no_hp')->ignore($customer?->user_id)],
             'rt' => ['required', 'digits_between:1,3'],
-            'rw' => ['required', 'digits_between:1,3'],
         ];
     }
 

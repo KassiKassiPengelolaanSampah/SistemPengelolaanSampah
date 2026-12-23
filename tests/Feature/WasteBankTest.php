@@ -14,6 +14,8 @@ use App\Services\BookB;
 use App\Services\EffectiveWastePrice;
 use App\Services\RecordDeposit;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -29,8 +31,6 @@ class WasteBankTest extends TestCase
 
     private User $kelurahan;
 
-    private User $admin;
-
     private Customer $customerA;
 
     private Customer $customerB;
@@ -45,12 +45,11 @@ class WasteBankTest extends TestCase
     {
         parent::setUp();
         $this->travelTo(now()->setDate(2026, 12, 9));
-        $this->bankA = Bank::factory()->create(['name' => 'Bank A']);
+        $this->bankA = Bank::factory()->create(['name' => 'Bank A', 'rw' => '001']);
         $this->bankB = Bank::factory()->create(['name' => 'Bank B Rahasia']);
         $this->manager = User::factory()->create(['role' => 'pengelola']);
         $this->manager->banks()->attach($this->bankA);
         $this->kelurahan = User::factory()->create(['role' => 'kelurahan']);
-        $this->admin = User::factory()->create(['role' => 'admin_sistem']);
         $this->customerA = Customer::factory()->for($this->bankA)->create(['name' => 'Nasabah A']);
         $this->customerB = Customer::factory()->for($this->bankB)->create(['name' => 'Nasabah B Rahasia']);
         $this->plastic = WasteType::factory()->create(['name' => 'Botol PET', 'kategori_id' => WasteCategory::where('kode', 'plastik')->sole()->id]);
@@ -142,6 +141,33 @@ class WasteBankTest extends TestCase
         $this->get(route('deposits.create'))->assertOk()->assertSee('Nasabah A')->assertDontSee('Nasabah B Rahasia');
     }
 
+    public function test_customer_list_combines_area_and_registration_bank_filters(): void
+    {
+        $this->customerA->update(['name' => 'Warga Sukapura Satu', 'rw' => '001', 'rt' => '004']);
+        $this->customerB->update(['name' => 'Warga Sukapura Bank Lain', 'rw' => '1', 'rt' => '4']);
+        $sameArea = Customer::factory()->for($this->bankA)->create(['name' => 'Warga Sukapura Dua', 'rw' => '1', 'rt' => '4']);
+        Customer::factory()->for($this->bankA)->create(['name' => 'Warga Sukapura RT Lain', 'rw' => '1', 'rt' => '5']);
+        Customer::factory()->for($this->bankA)->create(['name' => 'Warga Sukapura RW Lain', 'rw' => '2', 'rt' => '4']);
+        Customer::factory()->for($this->bankA)->create(['name' => 'Nama Berbeda', 'rw' => '1', 'rt' => '4']);
+
+        $filters = ['search' => 'Sukapura', 'rw' => '01', 'rt' => '4', 'bank_id' => $this->bankA->id];
+        $listing = $this->actingAs($this->kelurahan)->get(route('customers.index', $filters))
+            ->assertOk()->assertSeeInOrder(['name="rw"', 'name="rt"', 'name="bank_id"'], false)
+            ->assertSeeText('Reset filter')->assertDontSeeText('Aksi')
+            ->assertDontSee(route('customers.edit', $this->customerA));
+        $this->assertEqualsCanonicalizing([$this->customerA->id, $sameArea->id], $listing->viewData('customers')->modelKeys());
+        $this->assertSame([1, 2], $listing->viewData('areaOptions')['rw']->all());
+        $this->assertSame([4, 5], $listing->viewData('areaOptions')['rt']->all());
+        $this->get(route('customers.index', ['rw' => '3']))
+            ->assertOk()->assertSee('colspan="4"', false)->assertSeeText('Belum ada nasabah yang sesuai.');
+
+        $this->actingAs($this->manager)->get(route('customers.index', $filters))
+            ->assertOk()->assertSee(route('customers.edit', $this->customerA))->assertSeeText('Aksi')
+            ->assertDontSeeText('Warga Sukapura Bank Lain');
+        $this->getJson(route('customers.index', ['bank_id' => $this->bankB->id]))->assertForbidden();
+        $this->getJson(route('customers.index', ['rt' => 'tidak-valid']))->assertJsonValidationErrors('rt');
+    }
+
     public function test_managers_see_their_bank_profile_and_kelurahan_sees_the_directory(): void
     {
         $this->bankA->update(['rw' => '003', 'no_telepon' => '081234567890']);
@@ -166,7 +192,7 @@ class WasteBankTest extends TestCase
             ->assertDontSee(route('banks.edit', $this->bankA))->assertDontSee('Lihat lokasi di peta')
             ->assertSee('Belum ada setoran selesai');
         $this->get(route('banks.show', $this->bankB))->assertOk();
-        $this->put($url, ['name' => 'Tidak boleh'])->assertForbidden();
+        $this->post(route('deposits.store'))->assertForbidden();
         $this->post(route('savings.withdraw'))->assertForbidden();
         $this->post(route('processing.store'))->assertForbidden();
         $this->getJson($url.'?date=2026-02-30')->assertJsonValidationErrors('date');
@@ -194,7 +220,7 @@ class WasteBankTest extends TestCase
         }
         SavingsEntry::factory()->create(['nasabah_id' => $this->customerB->id, 'tanggal' => '2026-12-02', 'saldo' => 5000]);
         $this->actingAs($this->manager)->post(route('processing.store'), [
-            'bank_id' => $this->bankA->id, 'type_id' => $this->residue->id, 'date' => '2026-12-02', 'weight' => '0.500', 'destination' => 'TPA Uji',
+            'bank_id' => $this->bankA->id, 'date' => '2026-12-02', 'weight' => '0.500', 'destination' => 'TPA Uji',
         ])->assertSessionHasNoErrors();
         $url = route('banks.show', $this->bankA);
         $this->actingAs($this->kelurahan);
@@ -414,6 +440,11 @@ class WasteBankTest extends TestCase
         $recorder->handle($this->manager, $this->payload());
         $recorder->handle($this->manager, array_replace($this->payload(), ['deposited_at' => '2026-11-30']));
         $data = $this->payload();
+        $data['metode_pembayaran'] = 'tabungan';
+        $data['items'][] = [
+            'category_id' => WasteCategory::where('kode', 'plastik')->sole()->id,
+            'item_name' => 'Gelas plastik', 'price_per_kg' => '1500', 'weight_kg' => '1.000',
+        ];
         $data['items'][] = [
             'category_id' => WasteCategory::where('kode', 'non_plastik')->sole()->id,
             'item_name' => 'Kardus', 'price_per_kg' => '1500', 'weight_kg' => '0.375',
@@ -421,13 +452,35 @@ class WasteBankTest extends TestCase
         $recorder->handle($this->manager, $data);
         $this->depositForBankB();
 
-        $this->actingAs($this->manager)->get(route('reports.index', ['month' => '2026-12']))
+        $response = $this->actingAs($this->manager)->get(route('reports.index', ['month' => '2026-12']))
             ->assertOk()->assertDontSee('name="bank_id"', false)
             ->assertSeeTextInOrder([
-                'Desember 2026', 'Plastik', '2,500 kg', 'Nonplastik', '0,375 kg',
+                'Desember 2026', 'Plastik', '3,500 kg', 'Nonplastik', '0,375 kg',
                 'Residu', '1,000 kg', 'Organik', '4,000 kg',
                 'Periode', 'Tampilkan rekap', 'Unduh Excel', 'Penerimaan sampah',
+                'Kategori sampah', 'Jumlah Transaksi', 'Total Berat (kg)',
+                'Dibayar Tunai (Rp)', 'Masuk Tabungan (Rp)', 'Total Nilai Setoran (Rp)',
+                'Plastik', '3,500', 'Rp 3.750,00', 'Rp 5.250,00', 'Rp 9.000,00',
+                'Nonplastik', '0,375', 'Rp 562,50', 'Residu', '1,000', 'Organik', '4,000',
+                'Total', '8,875', 'Rp 3.750,00', 'Rp 5.812,50', 'Rp 9.562,50',
             ]);
+
+        $categories = $response->viewData('categoryRows');
+        $this->assertSame(2, $categories['plastik']['count']);
+        $this->assertSame(1, $categories['non_plastik']['count']);
+        $this->assertEquals(0, $categories['organik']['amount']);
+        $this->assertEquals(0, $categories['residu']['amount']);
+        $this->assertSame(2, $response->viewData('rows')->sum('count'));
+
+        $dashboard = $this->get(route('dashboard', ['month' => '2026-12']))->assertOk()
+            ->assertDontSee('Bank B Rahasia')
+            ->assertSeeTextInOrder([
+                'Aktivitas per bank', 'Bank A', 'Kategori sampah', 'Jumlah Transaksi', 'Total Berat (kg)',
+                'Dibayar Tunai (Rp)', 'Masuk Tabungan (Rp)', 'Total Nilai Setoran (Rp)',
+                'Plastik', '3,500', 'Nonplastik', '0,375', 'Residu', '1,000', 'Organik', '4,000',
+                'Total', '8,875', 'Rp 9.562,50', 'Residu ke TPA', 'Pencairan tabungan', 'Setoran terbaru',
+            ]);
+        $this->assertSame($categories->all(), $dashboard->viewData('categoryRows')->all());
     }
 
     public function test_monthly_report_shows_zero_weight_for_each_category_in_an_empty_month(): void
@@ -464,7 +517,7 @@ class WasteBankTest extends TestCase
     public function test_price_name_and_category_snapshots_survive_catalog_changes(): void
     {
         $deposit = app(RecordDeposit::class)->handle($this->manager, $this->payload());
-        $this->actingAs($this->admin)->put(route('waste-types.update', $this->plastic), ['name' => 'Nama Baru', 'kategori_id' => $this->plastic->kategori_id, 'bernilai_jual' => 1, 'is_active' => 1])->assertRedirect();
+        $this->actingAs($this->kelurahan)->put(route('waste-types.update', $this->plastic), ['name' => 'Nama Baru', 'kategori_id' => $this->plastic->kategori_id, 'bernilai_jual' => 1, 'is_active' => 1])->assertRedirect();
         app(EffectiveWastePrice::class)->add($this->bankA, $this->plastic, '2026-12-02', '9000.00');
         $item = $deposit->items()->where('jenis_sampah_id', $this->plastic->id)->sole();
         $this->assertSame('Botol PET', $item->item_name);
@@ -509,9 +562,9 @@ class WasteBankTest extends TestCase
         $this->assertSame('0.50', Deposit::sole()->total_amount);
     }
 
-    public function test_admin_can_manage_assignments_and_revoked_manager_access_is_immediate(): void
+    public function test_kelurahan_can_manage_assignments_and_revoked_manager_access_is_immediate(): void
     {
-        $this->actingAs($this->admin)->put(route('managers.update', $this->manager), ['name' => $this->manager->name, 'email' => $this->manager->email, 'bank_ids' => [$this->bankB->id], 'role' => 'kelurahan'])->assertRedirect();
+        $this->actingAs($this->kelurahan)->put(route('managers.update', $this->manager), ['name' => $this->manager->name, 'email' => $this->manager->email, 'bank_ids' => [$this->bankB->id], 'role' => 'kelurahan'])->assertRedirect();
         $this->assertSame('pengelola', $this->manager->fresh()->role);
         $this->actingAs($this->manager)->get(route('banks.index'))->assertOk()->assertSee('Bank B Rahasia')->assertDontSee('Bank A');
         $this->postJson(route('deposits.store'), $this->payload())->assertForbidden();
@@ -531,7 +584,7 @@ class WasteBankTest extends TestCase
 
     public function test_master_management_and_all_forms_render_correctly(): void
     {
-        $this->actingAs($this->admin);
+        $this->actingAs($this->kelurahan);
         foreach (['banks.create', 'managers.index', 'managers.create', 'waste-types.index', 'waste-types.create'] as $route) {
             $this->get(route($route))->assertOk();
         }
@@ -539,9 +592,71 @@ class WasteBankTest extends TestCase
         $this->get(route('managers.edit', $this->manager))->assertOk();
         $this->get(route('waste-types.edit', $this->plastic))->assertOk();
         $this->post(route('banks.store'), ['code' => 'KK-NEW', 'name' => 'Bank Baru', 'address' => 'Alamat baru'])->assertRedirect();
+        $newBank = Bank::where('nomor_induk', 'KK-NEW')->sole();
+        $this->post(route('managers.store'), [
+            'name' => 'Pengelola Bank Baru', 'email' => 'pengelola-baru@example.test',
+            'password' => 'kata-sandi-uji-123', 'password_confirmation' => 'kata-sandi-uji-123',
+            'bank_ids' => [$newBank->id], 'role' => 'kelurahan',
+        ])->assertRedirect(route('managers.index'));
+        $newManager = User::where('email', 'pengelola-baru@example.test')->sole();
+        $this->assertSame('pengelola', $newManager->role);
+        $this->assertTrue($newManager->canAccessBank($newBank->id));
+        $this->assertFalse($newManager->canAccessBank($this->bankA->id));
+        $this->put(route('banks.update', $newBank), [
+            'code' => 'KK-NEW', 'name' => 'Bank Baru Kelurahan', 'address' => 'Alamat baru',
+        ])->assertRedirect(route('banks.index'));
         $this->postJson(route('waste-types.store'), ['name' => 'Organik mahal', 'kategori_id' => $this->organic->kategori_id, 'bernilai_jual' => 1, 'is_active' => 1])->assertUnprocessable();
         $this->actingAs($this->manager)->get(route('customers.create'))->assertOk();
         $this->get(route('customers.edit', $this->customerA))->assertOk();
+    }
+
+    public function test_bank_photo_can_be_uploaded_replaced_and_removed_by_authorized_staff(): void
+    {
+        $disk = Storage::fake('local');
+        $photo = new UploadedFile(public_path('images/kassi-sorting.webp'), 'lokasi.webp', test: true);
+        $data = ['code' => 'KK-FOTO', 'name' => 'Bank dengan Foto', 'address' => 'Alamat bank'];
+
+        $this->actingAs($this->kelurahan)->post(route('banks.store'), $data + ['photo' => $photo])
+            ->assertRedirect(route('banks.index'))->assertSessionHasNoErrors();
+        $bank = Bank::where('nomor_induk', 'KK-FOTO')->sole();
+        $photoUrl = route('banks.photo', $bank);
+        $locationPhotoUrl = route('locations.photo', $bank);
+        $firstPath = $bank->photo_path;
+        $disk->assertExists($firstPath);
+        $this->get(route('banks.index'))->assertOk()->assertSee($photoUrl)->assertSeeText('Ubah data bank');
+        $this->get(route('banks.show', $bank))->assertOk()->assertSee($photoUrl);
+        $this->get($photoUrl)->assertOk()->assertHeader('Content-Type', 'image/webp');
+        $this->post(route('logout'))->assertRedirect();
+        $this->get(route('home'))->assertOk()->assertSee($locationPhotoUrl)
+            ->assertSee('Foto Bank dengan Foto')->assertSeeText('Foto belum tersedia');
+        $this->get($locationPhotoUrl)->assertOk()->assertHeader('Content-Type', 'image/webp');
+        $this->get($photoUrl)->assertRedirect(route('login'));
+        $this->get(route('locations.photo', $this->bankA))->assertNotFound();
+
+        $this->actingAs($this->manager)->get($photoUrl)->assertForbidden();
+        $this->put(route('banks.update', $bank), $data + ['photo' => $photo])->assertForbidden();
+        $bank->managers()->attach($this->manager);
+        $this->get($photoUrl)->assertOk();
+        $this->get(route('banks.index'))->assertOk()->assertSee($photoUrl);
+        $this->putJson(route('banks.update', $bank), $data + ['photo' => UploadedFile::fake()->create('dokumen.pdf')])
+            ->assertJsonValidationErrors('photo');
+        $disk->assertExists($firstPath);
+        $replacement = new UploadedFile(public_path('images/kassi-materials.webp'), 'lokasi-baru.webp', test: true);
+        $this->put(route('banks.update', $bank), $data + ['photo' => $replacement])
+            ->assertRedirect(route('banks.index'))->assertSessionHasNoErrors();
+        $secondPath = $bank->refresh()->photo_path;
+        $disk->assertMissing($firstPath);
+        $disk->assertExists($secondPath);
+        $replacementResponse = $this->get($locationPhotoUrl)->assertOk();
+        $this->assertSame($disk->get($secondPath), $replacementResponse->streamedContent());
+
+        $this->put(route('banks.update', $bank), $data + ['remove_photo' => '1'])
+            ->assertRedirect(route('banks.index'))->assertSessionHasNoErrors();
+        $this->assertNull($bank->refresh()->photo_path);
+        $disk->assertMissing($secondPath);
+        $this->get($photoUrl)->assertNotFound();
+        $this->get($locationPhotoUrl)->assertNotFound();
+        $this->get(route('home'))->assertOk()->assertDontSee($locationPhotoUrl)->assertSeeText('Foto belum tersedia');
     }
 
     public function test_manager_without_assignment_has_no_bank_data(): void

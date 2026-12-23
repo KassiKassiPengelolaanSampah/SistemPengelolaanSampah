@@ -42,7 +42,7 @@
             ['Hubungi pengelola', 'Tanyakan jadwal layanan dan ketentuan pendaftaran.'],
             ['Daftar sebagai nasabah', 'Bawa nomor KK dan nomor HP ke bank pilihanmu. Pengelola akan membuatkan akun untuk melihat saldo dan setoran.'],
         ];
-        $heroPhoto = asset('images/kassi-volunteer.webp');
+        $heroPhoto = asset('images/kassi-mascot.png');
         $sortingPhoto = asset('images/kassi-sorting.webp');
         $guidePhoto = asset('images/kassi-materials.webp');
     @endphp
@@ -88,8 +88,8 @@
             <div class="kk-orbit" aria-hidden="true"><i></i><i></i><i></i></div>
             <div class="kk-hero-visual">
                 <img class="kk-hero-photo" src="{{ $heroPhoto }}"
-                    alt="Relawan bank sampah membawa peti berisi botol dan kardus" width="950"
-                    height="950" fetchpriority="high">
+                    alt="Maskot kuskus Kassi-Kassi membawa peti berisi botol, kardus, dan kaleng" width="1254"
+                    height="1254" fetchpriority="high">
             </div>
 
             <div class="kk-hero-note">
@@ -101,9 +101,9 @@
             </div>
 
             <a class="kk-quick" href="#nasabah" data-kk-open-steps>
-                <img src="{{ $sortingPhoto }}" alt="" width="360" height="225">
-                <span class="kk-quick-icon" aria-hidden="true">↗</span>
+                <img class="kk-quick-recycle" src="{{ asset('images/recycle.svg') }}" alt="" width="36" height="36">
                 <span class="kk-quick-title">Cara jadi nasabah</span>
+                <span class="kk-quick-icon" aria-hidden="true">↗</span>
             </a>
             <a class="kk-scroll" href="#lokasi" aria-label="Gulir ke lokasi bank sampah">↓</a>
         </section>
@@ -140,6 +140,7 @@
                         aria-label="Daftar titik bank sampah">
                         @foreach ($bankSampah as $index => $bank)
                             <article class="kk-location-card">
+                                @include('partials.bank-photo', ['photoUrl' => $locationPhotos->get($bank->id, '')])
                                 <span>TITIK {{ str_pad($index + 1, 2, '0', STR_PAD_LEFT) }}</span>
                                 <h4>{{ $bank->name }}</h4>
                                 <dl>

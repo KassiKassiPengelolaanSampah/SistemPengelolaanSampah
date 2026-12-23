@@ -2,45 +2,52 @@
 @section('title', 'Residu ke TPA')
 @section('content')
     <div class="page-heading">
-        <h1>Residu ke TPA</h1>
+        <div>
+            <h1>Residu ke TPA</h1>
+            <p class="muted">Riwayat pembuangan residu dari bank sampah ke tempat pemrosesan akhir.</p>
+        </div>
     </div>
     @if (auth()->user()->role === 'pengelola' && $banks->count() === 1)
-        <form class="panel form-panel form-stack" method="post" action="{{ route('processing.store') }}">
+        <form class="panel residue-form" method="post" action="{{ route('processing.store') }}" aria-labelledby="residue-form-title">
             @csrf
-            <h2>Catat pembuangan residu</h2>
-            <div class="form-grid">
-                <input type="hidden" name="bank_id" value="{{ $banks->first()->id }}">
-                <label>Tanggal pembuangan
-                    <input type="date" name="date" value="{{ old('date', today()->toDateString()) }}"
-                        max="{{ today()->toDateString() }}" required>
-                </label>
-                <label>Jenis residu
-                    <select name="type_id" required>
-                        <option value="">Pilih jenis residu</option>
-                        @foreach ($types as $type)
-                            <option value="{{ $type->id }}" @selected(old('type_id') == $type->id)>{{ $type->name }}</option>
-                        @endforeach
-                    </select>
-                </label>
-                <label>Berat residu (kg)
-                    <input type="number" name="weight" min="0.001" step="0.001" max="100000"
-                        value="{{ old('weight') }}" required>
-                </label>
-                <label>Nama TPA tujuan
+            <input type="hidden" name="bank_id" value="{{ $banks->first()->id }}">
+            <div class="residue-form-cover">
+                <span class="residue-form-icon"><x-workspace-icon name="truck" /></span>
+                <div>
+                    <h2 id="residue-form-title">Catat pembuangan residu</h2>
+                    <p>Bank asal</p>
+                    <strong>{{ $banks->first()->name }}</strong>
+                </div>
+            </div>
+            <div class="residue-form-body">
+                <div class="form-grid">
+                    <label>Tanggal pembuangan
+                        <input type="date" name="date" value="{{ old('date', today()->toDateString()) }}"
+                            max="{{ today()->toDateString() }}" required>
+                    </label>
+                    <label>Berat residu (kg)
+                        <input type="number" name="weight" min="0.001" step="0.001" max="100000"
+                            value="{{ old('weight') }}" required>
+                    </label>
+                </div>
+                <label>TPA tujuan
                     <input name="destination" maxlength="150" value="{{ old('destination') }}" required>
                 </label>
-                <label>Catatan (opsional)<input name="notes" maxlength="2000" value="{{ old('notes') }}"></label>
-            </div>
-            <div class="actions">
-                <button type="submit" class="button" @disabled($types->isEmpty())>Simpan catatan</button>
-                @if ($types->isEmpty())
-                    <small>Hubungi admin sistem untuk menambahkan jenis residu terlebih dahulu.</small>
-                @endif
+                <label>Catatan (opsional)
+                    <textarea name="notes" rows="2" maxlength="2000">{{ old('notes') }}</textarea>
+                </label>
+                <div class="residue-form-actions">
+                    <span class="badge">Jenis sampah · Residu</span>
+                    <button type="submit" class="button">Simpan catatan <x-workspace-icon name="arrow" /></button>
+                </div>
             </div>
         </form>
     @endif
-    <section class="panel">
-        <div class="section-heading"><h2>Riwayat pembuangan residu</h2></div>
+    <section class="panel db-records residue-history" aria-labelledby="residue-history-title">
+        <div class="section-heading">
+            <h2 id="residue-history-title">Riwayat pembuangan residu</h2>
+            <span class="badge">{{ $records->total() }} catatan</span>
+        </div>
         @include('partials.residue-table')
         {{ $records->links() }}
     </section>

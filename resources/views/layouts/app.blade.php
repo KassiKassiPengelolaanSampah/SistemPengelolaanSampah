@@ -18,7 +18,6 @@
                 'masyarakat' => 'Nasabah',
                 'pengelola' => 'Pengelola',
                 'kelurahan' => 'Kelurahan',
-                'admin_sistem' => 'Admin sistem',
                 default => ucfirst($workspaceUser->role),
             };
             if ($workspaceUser->isResident()) {
@@ -50,10 +49,6 @@
                     ],
                 ];
                 if ($workspaceUser->can('manage-master')) {
-                    $menuGroups['Katalog'] = [
-                        ['Jenis sampah', 'waste-types.index', 'waste-types.*', 'leaf'],
-                        ['Periode harga', 'prices.index', 'prices.*', 'tag'],
-                    ];
                     $menuGroups['Pengaturan'] = [
                         ['Pengelola & penugasan', 'managers.index', 'managers.*', 'manager'],
                     ];
@@ -70,7 +65,7 @@
                 </a>
                 <button class="portal-sidebar-toggle" type="button" data-sidebar-toggle aria-controls="portal-nav"
                     aria-label="Ciutkan sidebar" aria-expanded="true" title="Ciutkan sidebar" hidden>
-                    <x-workspace-icon name="sidebar" />
+                    <x-workspace-icon name="previous" />
                 </button>
                 <button class="portal-menu-toggle" type="button" aria-controls="portal-nav" data-portal-menu
                     hidden>

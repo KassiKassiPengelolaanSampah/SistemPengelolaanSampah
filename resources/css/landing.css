@@ -272,54 +272,42 @@
     font-size: 13px;
     line-height: 1.55;
 }
-.kk-quick {
+.kk-landing .kk-quick {
     position: absolute;
     z-index: 2;
     right: 38px;
     bottom: 67px;
-    width: clamp(172px, 19vw, 260px);
-    aspect-ratio: 1.56;
-    overflow: hidden;
-    border: 1px solid rgb(255 255 255 / 65%);
-    border-radius: 16px;
-    color: white !important;
-    background: #577352;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    padding: 8px;
+    border: 1px solid #b9cda4;
+    border-radius: 999px;
+    color: var(--kk-deep);
+    background: linear-gradient(125deg, #fcfff6, #e8f1dc);
+    box-shadow: 0 5px 16px #193d2e17;
 }
-.kk-quick::after {
-    position: absolute;
-    inset: 0;
-    content: '';
-    background: linear-gradient(transparent 45%, rgb(12 36 23 / 82%));
+.kk-quick:is(:hover, :focus-visible) {
+    border-color: #85a574;
+    box-shadow: 0 8px 20px #193d2e26;
 }
-.kk-quick img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    transition: transform 280ms;
-}
-.kk-quick:hover img {
-    transform: scale(1.065);
+.kk-quick-recycle {
+    width: 36px;
+    height: 36px;
 }
 .kk-quick-icon {
-    position: absolute;
-    z-index: 1;
-    top: 10px;
-    right: 10px;
     display: grid;
-    width: 31px;
-    height: 31px;
+    width: 28px;
+    height: 28px;
     place-items: center;
     border-radius: 50%;
-    background: #f6f8e9;
+    background: #d9e9c9;
     color: var(--kk-deep);
     font-size: 15px;
+    line-height: 1;
 }
 .kk-quick-title {
-    position: absolute;
-    z-index: 1;
-    right: 12px;
-    bottom: 12px;
-    left: 14px;
     font-size: 13px;
     font-weight: 750;
 }
@@ -474,6 +462,25 @@
     background: #fffef8;
     scroll-snap-align: start;
     overflow-wrap: anywhere;
+}
+.kk-location-card .bank-photo {
+    margin-bottom: 12px;
+    border-radius: 8px;
+}
+.kk-location-card .bank-photo-placeholder {
+    color: var(--kk-muted);
+    font-size: 11px;
+    text-align: center;
+}
+.kk-location-card .bank-photo-icon {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--kk-deep);
+}
+.kk-location-card .bank-photo-icon svg {
+    width: 18px;
+    height: 18px;
 }
 .kk-location-card > span {
     color: #527148;
@@ -739,7 +746,7 @@
         left: 22px;
         bottom: 50px;
     }
-    .kk-quick {
+    .kk-landing .kk-quick {
         right: 22px;
         bottom: 50px;
     }
@@ -836,24 +843,24 @@
     .kk-scroll {
         display: none;
     }
-    .kk-quick {
+    .kk-landing .kk-quick {
         right: 12px;
         bottom: 12px;
-        width: clamp(108px, 32vw, 145px);
-        border-radius: 10px;
+        gap: 6px;
+        min-height: 44px;
+        padding: 6px;
+    }
+    .kk-quick-recycle {
+        width: 28px;
+        height: 28px;
     }
     .kk-quick-icon {
         width: 22px;
         height: 22px;
-        top: 6px;
-        right: 6px;
         font-size: 12px;
     }
     .kk-quick-title {
-        left: 7px;
-        right: 3px;
-        bottom: 6px;
-        font-size: 10px;
+        font-size: 11px;
     }
     .kk-panel {
         margin-top: 8px;
@@ -898,6 +905,12 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+    .kk-quick {
+        transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
+    }
+    .kk-quick:is(:hover, :focus-visible) {
+        transform: translateY(-2px);
+    }
     html:has(.kk-landing) {
         scroll-behavior: smooth;
     }

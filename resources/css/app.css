@@ -460,6 +460,13 @@ textarea:focus {
     border-color: #5d8e53;
     outline: 2px solid #c7e5b7;
 }
+#customer-rw:disabled {
+    background: #eef0ef;
+    border-color: #cfd5d1;
+    color: #46534d;
+    cursor: not-allowed;
+    opacity: 1;
+}
 .form-stack {
     display: flex;
     flex-direction: column;
