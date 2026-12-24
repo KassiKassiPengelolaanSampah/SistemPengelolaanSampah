@@ -15,6 +15,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -31,16 +32,60 @@ class SavingsController extends Controller
         return $entries->whereIn('bank_sampah_id', $user->banks()->select('bank_sampah.id'));
     }
 
+    private function filterLedger(Request $request, Builder $query): array
+    {
+        $user = $request->user();
+        $filters = $request->validate([
+            'customer_id' => ['nullable', 'integer'],
+            'bank_id' => ['nullable', 'integer'],
+            'search' => ['nullable', 'string', 'max:320'],
+            'rt' => ['nullable', 'digits_between:1,3'],
+        ]);
+        $banks = $user->isResident()
+            ? Bank::query()->whereIn('id', (clone $query)->select('bank_sampah_id'))
+            : Bank::query()->accessibleTo($user);
+        $banks = $banks->orderBy('nama_bank_sampah')->get()->keyBy('id');
+        if (isset($filters['bank_id'])) {
+            abort_unless($banks->has((int) $filters['bank_id']), 403);
+            $query->where('bank_sampah_id', $filters['bank_id']);
+        }
+
+        $customers = Customer::query()->whereIn('id', (clone $query)->select('nasabah_id'))
+            ->orderBy('nama')->get(['id', 'nama', 'no_induk', 'rt'])->keyBy('id');
+        $rtOptions = $customers->pluck('rt')->filter(fn (?string $rt): bool => ctype_digit($rt ?? ''))
+            ->map(fn (string $rt): int => (int) $rt)->unique()->sort()->values();
+        $selectedCustomer = null;
+        if (isset($filters['customer_id'])) {
+            $selectedCustomer = $customers->get((int) $filters['customer_id']);
+            abort_unless($selectedCustomer, 403);
+            $query->where('nasabah_id', $selectedCustomer->id);
+        }
+        if (! $user->isResident()) {
+            $matches = $customers;
+            if (isset($filters['rt'])) {
+                $matches = $matches->filter(fn (Customer $customer): bool => is_numeric($customer->rt)
+                    && (int) $customer->rt === (int) $filters['rt']);
+            }
+            if (isset($filters['search'])) {
+                $matches = $matches->filter(fn (Customer $customer): bool => Str::contains(
+                    $customer->name.' · '.$customer->no_induk, $filters['search'], ignoreCase: true
+                ));
+                if (! $selectedCustomer && $matches->count() === 1) {
+                    $selectedCustomer = $matches->first();
+                }
+            }
+            if (isset($filters['search']) || isset($filters['rt'])) {
+                $query->whereIn('nasabah_id', $matches->keys());
+            }
+        }
+
+        return compact('filters', 'customers', 'banks', 'rtOptions', 'selectedCustomer');
+    }
+
     public function index(Request $request): View
     {
         $user = $request->user();
         $query = $this->ledger($user);
-        $data = $request->validate(['customer_id' => ['nullable', 'integer'], 'bank_id' => ['nullable', 'integer']]);
-        $customers = Customer::query()->whereIn('id', (clone $query)->select('nasabah_id'))->orderBy('nama')->get();
-        $banks = $user->isResident()
-            ? Bank::query()->whereIn('id', (clone $query)->select('bank_sampah_id'))
-            : Bank::query()->accessibleTo($user);
-        $banks = $banks->orderBy('nama_bank_sampah')->get();
         $totalBalance = SavingsEntry::whereIn('id', (clone $query)->latestAccountIds())->sum('saldo');
         $monthStart = CarbonImmutable::now()->startOfMonth();
         $monthlyTotals = $user->isResident() ? null : (clone $query)
@@ -48,17 +93,13 @@ class SavingsController extends Controller
             ->selectRaw('COALESCE(SUM(kredit), 0) AS incoming, COALESCE(SUM(debit), 0) AS outgoing')
             ->first();
 
-        if (isset($data['customer_id'])) {
-            abort_unless($customers->contains('id', $data['customer_id']), 403);
-            $query->where('nasabah_id', $data['customer_id']);
-        }
-        if (isset($data['bank_id'])) {
-            abort_unless($banks->contains('id', $data['bank_id']), 403);
-            $query->where('bank_sampah_id', $data['bank_id']);
+        $selection = $this->filterLedger($request, $query);
+        $accounts = null;
+        if ($user->isResident() || $selection['selectedCustomer']) {
+            $latest = (clone $query)->latestAccountIds();
+            $accounts = SavingsEntry::whereIn('id', $latest)->latest('id')->paginate(8, ['*'], 'accounts')->withQueryString();
         }
 
-        $latest = (clone $query)->latestAccountIds();
-        $accounts = SavingsEntry::whereIn('id', $latest)->latest('id')->paginate(8, ['*'], 'accounts')->withQueryString();
         $entries = $query->with('confirmedBy:id,name')->latest('id')->paginate(20)->withQueryString();
         $deposits = Deposit::query()->accessibleTo($user)->with('items', 'nonValueItems')
             ->whereIn('id', $entries->pluck('setoran_id'))->get()->keyBy('id');
@@ -66,22 +107,24 @@ class SavingsController extends Controller
         return view('savings.index', [
             'accounts' => $accounts, 'entries' => $entries, 'deposits' => $deposits, 'totalBalance' => $totalBalance,
             'monthlyTotals' => $monthlyTotals, 'monthLabel' => $monthStart->locale('id')->translatedFormat('F Y'),
-            'customers' => $customers->keyBy('id'), 'banks' => $banks->keyBy('id'),
+            ...$selection,
         ]);
     }
 
     public function pdf(Request $request, PassbookPdf $pdf): Response
     {
-        $data = $request->validate(['bank_id' => ['required', 'integer'], 'customer_id' => ['required', 'integer']]);
-        $entries = $this->ledger($request->user())->forAccount((int) $data['customer_id'], (int) $data['bank_id'])
-            ->oldest('id')->get();
-        abort_if($entries->isEmpty(), 403);
-        $customer = Customer::findOrFail($data['customer_id']);
-        $bank = Bank::findOrFail($data['bank_id']);
+        $query = $this->ledger($request->user());
+        $selection = $this->filterLedger($request, $query);
+        $entries = $query->oldest('id')->get();
+        abort_if($entries->isEmpty(), 404);
+        $filename = 'tabungan-'.($selection['selectedCustomer']?->id ?? 'umum');
+        if (isset($selection['filters']['bank_id'])) {
+            $filename .= '-'.$selection['filters']['bank_id'];
+        }
 
-        return response($pdf->render($customer, $bank, $entries), 200, [
+        return response($pdf->render($entries, $selection['customers'], $selection['banks']), 200, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="tabungan-'.$customer->id.'-'.$bank->id.'.pdf"',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'.pdf"',
             'Cache-Control' => 'private, no-store',
         ]);
     }

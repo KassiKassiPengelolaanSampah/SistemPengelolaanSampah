@@ -1,5 +1,17 @@
 const workspace = document.querySelector('[data-kk-workspace]');
 
+const passbookFilters = document.querySelector('.passbook-filters');
+if (passbookFilters) {
+    const area = passbookFilters.elements.rt;
+    const names = passbookFilters.querySelector('datalist');
+    const options = [...names.options];
+    function filterSuggestions() {
+        names.replaceChildren(...options.filter(option => !area.value || option.dataset.rt === area.value));
+    }
+    area.addEventListener('change', filterSuggestions);
+    filterSuggestions();
+}
+
 if (workspace) {
     const menu = workspace.querySelector('[data-portal-menu]');
     const sidebarToggle = workspace.querySelector('[data-sidebar-toggle]');
