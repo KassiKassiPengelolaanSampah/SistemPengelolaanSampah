@@ -8,8 +8,8 @@
         </div>
         <section class="panel login-panel"><span class="eyebrow">KASSI-KASSI</span>
             <h2>Masuk ke akun Anda</h2>
-            <p class="muted">Gunakan nomor HP terdaftar untuk warga atau email untuk petugas.</p>
-            <form action="{{ route('login.store') }}" method="post" class="form-stack">@csrf<label>Nomor HP atau email<input
+            <p class="muted">Warga masuk dengan nomor HP dan petugas dengan email. Kelurahan juga bisa memakai username.</p>
+            <form action="{{ route('login.store') }}" method="post" class="form-stack">@csrf<label>Nomor HP, email, atau username<input
                         type="text" name="email" value="{{ old('email') }}" required autocomplete="username"
                         autofocus></label><label>Kata sandi<input type="password" name="password" required
                         autocomplete="current-password"></label><button class="button">Masuk →</button></form>

@@ -99,31 +99,125 @@ class KassiErdTest extends TestCase
         $user->banks()->attach($bank);
         $customer = Customer::factory()->for($bank)->create();
         $type = WasteType::factory()->create(['name' => 'Kardus']);
-        foreach ([['selesai', 1500], ['selesai', 1800], ['pending', 9999]] as [$status, $price]) {
+        foreach ([['selesai', 1500, ' KarDus '], ['selesai', 1500, 'kardus'], ['selesai', 1800, 'KARDUS'], ['pending', 9999, 'Kardus']] as [$status, $price, $name]) {
             $deposit = Deposit::create([
                 'bank_id' => $bank->id, 'customer_id' => $customer->id, 'recorded_by' => $user->id,
                 'deposited_at' => '2026-12-09', 'total_weight' => 1, 'total_amount' => $price, 'status' => $status,
             ]);
             $deposit->items()->create([
-                'waste_type_id' => $type->id, 'item_name' => $type->name, 'category' => 'non_plastik',
+                'waste_type_id' => $type->id, 'item_name' => $name, 'category' => 'non_plastik',
                 'weight_kg' => 1, 'price_per_kg' => $price, 'subtotal' => $price,
             ]);
         }
 
-        $rows = $this->actingAs($user)->get(route('book-b.index', ['month' => '2026-12']))
-            ->assertOk()->viewData('rows');
+        $rows = $this->actingAs($user)->get(route('book-b.index', ['month' => '2026-12', 'search' => 'kArDus']))
+            ->assertOk()->assertDontSee('<th>Bank penerima</th>', false)
+            ->assertSee('rowspan="2">Kardus</th>', false)
+            ->assertSeeTextInOrder(['Kardus', '2,000', 'Rp 1.500,00', 'Rp 3.000,00', '1,000', 'Rp 1.800,00'])
+            ->assertDontSeeText('Rp 9.999,00')->viewData('rows');
         $this->assertCount(2, $rows);
         $this->assertEquals([1500, 1800], $rows->pluck('harga_per_kg')->all());
+        $this->assertEquals([2, 1], $rows->pluck('berat_kg')->all());
+        $this->assertEquals([3000, 1800], $rows->pluck('subtotal')->all());
 
         $this->actingAs(User::factory()->create(['role' => 'kelurahan']));
+        $this->get(route('book-b.index', ['month' => '2026-12']))->assertOk()
+            ->assertSee('<th>Bank penerima</th>', false)->assertSeeText($bank->name);
         $sheet = $this->bookBSheet(['month' => '2026-12']);
         $this->assertStringContainsString('Periode Desember 2026', $sheet);
-        $this->assertStringContainsString('<f>SUBTOTAL(109,F6:F7)</f><v>3300</v>', $sheet);
+        $this->assertStringContainsString('<f>SUBTOTAL(109,F6:F7)</f><v>4800</v>', $sheet);
+        $this->assertSame(2, substr_count($sheet, '>Kardus<'));
         $this->assertStringNotContainsString('9999', $sheet);
 
         $empty = $this->bookBSheet(['month' => '2026-11', 'bank_id' => $bank->id]);
         $this->assertStringContainsString('Tidak ada setoran untuk filter ini.', $empty);
         $this->assertStringNotContainsString('<f>', $empty);
+    }
+
+    public function test_book_b_matches_spelling_variants_without_losing_qualifiers_or_price_breakdowns(): void
+    {
+        $bank = Bank::factory()->create();
+        $manager = User::factory()->create();
+        $manager->banks()->attach($bank);
+        $customer = Customer::factory()->for($bank)->create();
+        $items = [
+            ['Kardus', 4, 1000], [' krdusss ', 4, 5000], ['KARDUS', 10, 10000],
+            ['Kaleng', 5, 2000], ['Kalengg', 5, 2000],
+            ['Kardus Bekas', 2, 1000], ['Kardus A', 1, 1000],
+        ];
+        foreach ($items as [$name, $weight, $price]) {
+            $deposit = Deposit::create([
+                'bank_id' => $bank->id, 'customer_id' => $customer->id, 'recorded_by' => $manager->id,
+                'deposited_at' => '2026-12-24', 'total_weight' => $weight, 'total_amount' => $weight * $price, 'status' => 'selesai',
+            ]);
+            $deposit->items()->create([
+                'item_name' => $name, 'category' => 'non_plastik',
+                'weight_kg' => $weight, 'price_per_kg' => $price, 'subtotal' => $weight * $price,
+            ]);
+        }
+
+        $filters = ['month' => '2026-12'];
+        $rows = $this->actingAs($manager)->get(route('book-b.index', $filters))->assertOk()
+            ->assertSee('rowspan="3">Kardus</th>', false)->assertSeeText('Kaleng')
+            ->assertSeeText('Kardus Bekas')->assertSeeText('Kardus A')
+            ->assertDontSeeText('Krdusss')->assertDontSeeText('Kalengg')->viewData('rows');
+        $this->assertCount(6, $rows);
+        $kaleng = $rows->getCollection()->where('item_key', 'kaleng')->sole();
+        $this->assertEquals(10, $kaleng->berat_kg);
+        $this->assertEquals(20000, $kaleng->subtotal);
+
+        $filtered = $this->get(route('book-b.index', $filters + ['search' => 'kardus']))
+            ->assertOk()->viewData('rows')->getCollection()->where('item_key', 'kardus');
+        $this->assertEquals([1000, 5000, 10000], $filtered->pluck('harga_per_kg')->all());
+        $this->assertEquals(18, $filtered->sum('berat_kg'));
+        $this->assertEquals(124000, $filtered->sum('subtotal'));
+        $this->get(route('book-b.index', $filters + ['search' => 'Krdusss']))
+            ->assertOk()->assertSee('rowspan="3">Kardus</th>', false)->assertDontSeeText('Kaleng');
+        $this->get(route('book-b.index', $filters + ['search' => 'Kaalengg']))
+            ->assertOk()->assertSeeText('Kaleng')->assertSeeText('10,000')->assertDontSeeText('Kardus');
+
+        $sheet = $this->bookBSheet($filters);
+        $this->assertSame(3, substr_count($sheet, '>Kardus<'));
+        $this->assertSame(1, substr_count($sheet, '>Kaleng<'));
+        $this->assertStringContainsString('>Kardus Bekas<', $sheet);
+        $this->assertStringContainsString('<f>SUBTOTAL(109,F6:F11)</f><v>147000</v>', $sheet);
+    }
+
+    public function test_book_b_prefers_the_correct_phrase_even_when_a_typo_was_recorded_first(): void
+    {
+        $bank = Bank::factory()->create();
+        $manager = User::factory()->create();
+        $manager->banks()->attach($bank);
+        $customer = Customer::factory()->for($bank)->create();
+        foreach ([['Btol Bekas', 5, 1000], ['Botol Bekas', 4, 2000], ['Botol', 5, 2000], ['Botol A', 1, 2000]] as [$name, $weight, $price]) {
+            $deposit = Deposit::create([
+                'bank_id' => $bank->id, 'customer_id' => $customer->id, 'recorded_by' => $manager->id,
+                'deposited_at' => '2026-12-24', 'total_weight' => $weight, 'total_amount' => $weight * $price, 'status' => 'selesai',
+            ]);
+            $deposit->items()->create([
+                'item_name' => $name, 'category' => 'plastik',
+                'weight_kg' => $weight, 'price_per_kg' => $price, 'subtotal' => $weight * $price,
+            ]);
+        }
+
+        $filters = ['month' => '2026-12'];
+        $this->actingAs($manager)->get(route('book-b.index', $filters))->assertOk()
+            ->assertSee('rowspan="2">Botol Bekas</th>', false)
+            ->assertSee('rowspan="1">Botol</th>', false)->assertSeeText('Botol A')
+            ->assertDontSeeText('Btol Bekas');
+        foreach (['Botol Bekas', 'btol bekas'] as $search) {
+            $rows = $this->get(route('book-b.index', $filters + ['search' => $search]))
+                ->assertOk()->assertSee('rowspan="2">Botol Bekas</th>', false)->viewData('rows');
+            $this->assertSame(['botol bekas', 'botol bekas'], $rows->pluck('item_key')->all());
+            $this->assertEquals([1000, 2000], $rows->pluck('harga_per_kg')->all());
+            $this->assertEquals([5, 4], $rows->pluck('berat_kg')->all());
+            $this->assertEquals(13000, $rows->sum('subtotal'));
+        }
+
+        $sheet = $this->bookBSheet($filters + ['search' => 'Botol Bekas']);
+        $this->assertSame(2, substr_count(Str::after($sheet, '<row r="5"'), '>Botol Bekas<'));
+        $this->assertStringNotContainsString('Btol Bekas', $sheet);
+        $this->assertStringContainsString('<f>SUBTOTAL(109,F6:F7)</f><v>13000</v>', $sheet);
     }
 
     public function test_residue_disposal_is_reported_in_its_own_month_without_affecting_savings(): void

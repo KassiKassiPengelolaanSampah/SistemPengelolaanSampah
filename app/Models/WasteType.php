@@ -19,6 +19,11 @@ class WasteType extends Model
 
     public const INORGANIC = ['plastik', 'non_plastik'];
 
+    public const COMMON_NAMES = [
+        'plastik' => ['botol', 'plastik'],
+        'non_plastik' => ['kardus', 'kaleng', 'kertas', 'aluminium', 'koran', 'tembaga'],
+    ];
+
     protected function casts(): array
     {
         return ['bernilai_jual' => 'boolean', 'is_active' => 'boolean'];

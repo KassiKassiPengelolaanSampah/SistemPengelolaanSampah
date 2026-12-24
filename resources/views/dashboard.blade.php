@@ -84,7 +84,7 @@
         @includeWhen($kelurahan, 'partials.kelurahan-charts')
 
         <div class="db-metrics">
-            <a class="db-metric db-metric-accent" @if ($resident || $isManager) data-card-hover @endif
+            <a class="db-metric db-metric-accent" data-card-hover
                 href="{{ route('deposits.index', $filters) }}">
                 <span class="db-metric-icon"><x-workspace-icon name="box" /></span>
                 <span class="db-metric-label">Sampah diterima</span>
@@ -92,7 +92,7 @@
                 <small>{{ $rows->sum('count') }} setoran selesai</small>
             </a>
             @foreach (['cash' => 'Dibayar tunai saat setor', 'saved' => 'Masuk tabungan', 'withdrawn' => 'Pencairan tabungan'] as $key => $label)
-                <a class="db-metric" @if ($resident || $isManager) data-card-hover @endif
+                <a class="db-metric" data-card-hover
                     href="{{ route('reports.index', $filters) }}">
                     <span class="db-metric-icon"><x-workspace-icon name="wallet" /></span>
                     <span class="db-metric-label">{{ $label }}</span>

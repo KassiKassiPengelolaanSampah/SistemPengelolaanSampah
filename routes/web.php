@@ -8,6 +8,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DepositController;
 use App\Http\Controllers\ManagerController;
 use App\Http\Controllers\OperationsController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SavingsController;
 use App\Http\Controllers\WastePriceController;
@@ -39,6 +40,8 @@ Route::middleware(['auth', 'can:access-portal'])->group(function (): void {
         Route::resource('customers', CustomerController::class)->except(['show', 'destroy']);
         Route::post('/waste-types', [WasteTypeController::class, 'store'])->name('waste-types.store');
         Route::middleware('can:manage-master')->group(function (): void {
+            Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+            Route::patch('/profile', [ProfileController::class, 'update'])->middleware('throttle:10,1')->name('profile.update');
             Route::resource('waste-types', WasteTypeController::class)->except(['show', 'destroy', 'store']);
             Route::get('/prices', [WastePriceController::class, 'index'])->name('prices.index');
             Route::post('/prices', [WastePriceController::class, 'store'])->name('prices.store');

@@ -36,7 +36,7 @@ class AuthenticationTest extends TestCase
 
         $this->post(route('logout'))->assertRedirect(route('login'));
         $this->assertGuest();
-        $this->get(route('login'))->assertOk()->assertSee('Nomor HP atau email')->assertSee('Kata sandi');
+        $this->get(route('login'))->assertOk()->assertSee('Nomor HP, email, atau username')->assertSee('Kata sandi');
         $this->get(route('home'))->assertOk()
             ->assertSee(asset('images/recycle.svg'))
             ->assertSeeInOrder(['<header', route('login'), 'Login', '</header>'], false)
@@ -84,6 +84,46 @@ class AuthenticationTest extends TestCase
         $this->actingAs($formerAdmin)->get(route('dashboard'))->assertForbidden();
         $this->getJson('/api/v1/session')->assertForbidden();
         $this->post(route('logout'))->assertRedirect(route('login'));
+    }
+
+    public function test_only_kelurahan_can_access_profile(): void
+    {
+        foreach (['pengelola', 'masyarakat'] as $role) {
+            $user = User::factory()->create(['role' => $role]);
+            $this->actingAs($user)->get(route('profile.edit'))->assertForbidden();
+            $this->patch(route('profile.update'))->assertForbidden();
+        }
+    }
+
+    public function test_kelurahan_can_change_own_login_credentials(): void
+    {
+        $user = User::factory()->create(['role' => 'kelurahan', 'password' => 'old-password']);
+        $this->actingAs($user)->get(route('profile.edit'))->assertOk()->assertSee('Profil saya');
+        $this->patch(route('profile.update'), [
+            'name' => 'Kassi', 'username' => 'Kassi_01', 'email' => 'baru@example.test',
+            'current_password' => 'old-password', 'password' => 'new-password-123',
+            'password_confirmation' => 'new-password-123', 'role' => 'pengelola',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('profile.edit'));
+        $this->assertSame('kelurahan', $user->refresh()->role);
+        $this->assertSame('Kassi', $user->name);
+        $this->post(route('logout'));
+        $this->post(route('login.store'), ['email' => 'Kassi_01', 'password' => 'new-password-123'])->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($user);
+    }
+
+    public function test_profile_checks_credentials_and_preserves_password_when_blank(): void
+    {
+        $user = User::factory()->create(['role' => 'kelurahan', 'password' => 'old-password']);
+        $other = User::factory()->create(['username' => 'taken']);
+        $hash = $user->password;
+        $this->actingAs($user)->patch(route('profile.update'), [
+            'name' => 'Kassi', 'username' => 'taken', 'email' => $other->email,
+            'current_password' => 'wrong', 'password' => 'new-password-123',
+        ])->assertSessionHasErrors(['current_password', 'email', 'username', 'password']);
+        $this->patch(route('profile.update'), [
+            'name' => 'Kassi', 'email' => $user->email, 'password' => '', 'current_password' => 'old-password',
+        ])->assertSessionHasNoErrors();
+        $this->assertSame($hash, $user->refresh()->password);
     }
 
     public function test_invalid_password_does_not_authenticate_user(): void

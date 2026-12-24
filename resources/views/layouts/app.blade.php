@@ -51,6 +51,7 @@
                 if ($workspaceUser->can('manage-master')) {
                     $menuGroups['Pengaturan'] = [
                         ['Pengelola & penugasan', 'managers.index', 'managers.*', 'manager'],
+                        ['Profil saya', 'profile.edit', 'profile.*', 'manager'],
                     ];
                 }
             }

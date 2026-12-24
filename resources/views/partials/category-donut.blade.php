@@ -13,7 +13,7 @@
         }
     }
 @endphp
-<section class="db-card district-composition" aria-labelledby="category-chart-title">
+<section class="db-card district-composition" aria-labelledby="category-chart-title" data-card-hover>
     <h2 id="category-chart-title">Komposisi sampah</h2>
     <div class="district-donut" @if ($slices) style="background: conic-gradient({{ implode(', ', $slices) }})" @endif>
         <div><strong>{{ $formatKg($weight) }}</strong><span>kg diterima</span></div>
