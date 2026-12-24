@@ -2,7 +2,8 @@
 use Illuminate\Http\Request;
 
 define('LARAVEL_START', microtime(true));
-define('KASSI_PRIVATE', dirname(__DIR__).'/kassi');
+define('KASSI_PRIVATE', dirname(__DIR__, 2).'/kassi');
+chdir(dirname(__DIR__));
 if (! is_file(KASSI_PRIVATE.'/.env')) {
     http_response_code(503);
     exit;
