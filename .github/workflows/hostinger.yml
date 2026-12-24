@@ -32,6 +32,11 @@ jobs:
           php -v
           composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
           composer check-platform-reqs --no-dev
+      - name: Prepare SQLite database
+        run: |
+          mkdir -p database
+          touch database/database.sqlite
+          chmod 664 database/database.sqlite
       - name: Prepare web root and private storage paths
         run: |
           cp .github/hostinger.htaccess .htaccess
