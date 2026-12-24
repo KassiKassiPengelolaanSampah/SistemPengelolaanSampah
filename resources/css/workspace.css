@@ -1047,6 +1047,28 @@
     min-width: min(100%, 245px);
     color: var(--portal-ink);
 }
+.passbook-heading .passbook-total {
+    flex-direction: column;
+    gap: 6px;
+    min-width: min(100%, 280px);
+    max-width: 100%;
+    padding: 16px 22px;
+    text-align: center;
+}
+.passbook-heading .passbook-total p {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+.passbook-heading .passbook-total svg {
+    flex-shrink: 0;
+    color: var(--portal-deep);
+}
+.passbook-heading .passbook-total strong {
+    margin: 0;
+    max-width: 100%;
+}
 .passbook-summary .passbook-total {
     min-width: 0;
     padding: clamp(14px, 1.4vw, 22px);

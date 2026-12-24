@@ -111,23 +111,14 @@
         </div>
 
         @unless ($kelurahan)
-            <section class="db-card db-chart" aria-labelledby="db-chart-title" data-db-tabs>
+            <section class="db-card db-chart" aria-labelledby="db-chart-title">
                 <div class="db-card-heading">
                     <div>
                         <p class="db-kicker"><i></i> {{ $periodLabel }}</p>
-                        <h2 id="db-chart-title">Berat setoran</h2>
-                    </div>
-                    <div class="db-tabs" data-db-tablist aria-label="Grafik berat setoran">
-                        @if ($rows->count() > 1)
-                            <button id="db-movement-tab" type="button" data-db-tab="db-movement">Per bank</button>
-                        @endif
-                        <button id="db-composition-tab" type="button" data-db-tab="db-composition">Kategori</button>
-                        @if ($rows->count() <= 1)
-                            <button id="db-movement-tab" type="button" data-db-tab="db-movement">Per bank</button>
-                        @endif
+                        <h2 id="db-chart-title">Berat setoran per kategori</h2>
                     </div>
                 </div>
-                <div class="db-chart-panel" id="db-composition" data-db-panel>
+                <div class="db-chart-panel" id="db-composition">
                     @if ($weight > 0)
                         @foreach ($composition as [$label, $value, $tone])
                             @php($share = ($value / $weight) * 100)
@@ -142,19 +133,6 @@
                     @else
                         <p class="db-empty">Belum ada sampah diterima pada periode ini.</p>
                     @endif
-                </div>
-                <div class="db-chart-panel" id="db-movement" data-db-panel>
-                    @forelse ($rows as $row)
-                        <div class="db-bar-row">
-                            <div><a class="text-link" href="{{ route('deposits.index', ['bank_id' => $row['bank']->id, 'month' => $month]) }}">{{ $row['bank']->name }}</a>
-                                <strong>{{ number_format($row['weight'], 3, ',', '.') }} kg</strong>
-                            </div>
-                            <div class="db-bar" aria-hidden="true"><span class="db-bar-organic"
-                                style="--db-length: {{ $weight ? 100 * $row['weight'] / $weight : 0 }}%"></span></div>
-                        </div>
-                    @empty
-                        <p class="db-empty">Belum ada bank penerima.</p>
-                    @endforelse
                 </div>
             </section>
         @endunless

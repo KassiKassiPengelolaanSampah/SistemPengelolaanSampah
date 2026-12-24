@@ -16,6 +16,7 @@
             <input name="search" value="{{ $filters['search'] ?? '' }}" maxlength="100" placeholder="Nama nasabah">
         </label>
         @foreach ($areaFields as $field => $label)
+            @continue($field === 'rw' && $canManageCustomers)
             <label>{{ $label }}
                 <select name="{{ $field }}">
                     <option value="">Semua {{ $label }}</option>
