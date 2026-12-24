@@ -68,6 +68,9 @@ jobs:
           if [ -d lang ]; then
             git add -f lang
           fi
-          git add -f composer.json
+          # Hostinger runs Composer when the deployment root contains composer.json.
+          # GitHub Actions already installed the production dependencies.
+          git ls-files --error-unmatch vendor/autoload.php public/build/manifest.json
+          test -z "$(git ls-files composer.json composer.lock)"
           git commit --allow-empty -m "Build $GITHUB_SHA"
           git push origin HEAD:refs/heads/deploy
