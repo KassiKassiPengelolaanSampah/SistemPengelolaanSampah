@@ -22,13 +22,19 @@
         @unless ($kelurahan)
             <section class="db-hero" aria-labelledby="db-hero-title">
                 <div class="db-hero-orbits" aria-hidden="true"><i></i><i></i><i></i></div>
-                <img class="db-hero-photo" src="{{ asset('images/kassi-mascot.png') }}" alt=""
-                    fetchpriority="high" width="1254" height="1254">
+                <img class="db-hero-photo" src="{{ asset('images/maskot kassi kassi.png') }}" alt=""
+                    fetchpriority="high" width="1024" height="1024">
                 <div class="db-hero-copy">
                     <p class="db-kicker"><i></i>
                         {{ $resident ? 'Ruang warga' : ucfirst($user->role) }}
                     </p>
-                    <h1 id="db-hero-title">{{ $resident ? 'Setoran' : 'Ringkasan' }} <span>{{ $resident ? 'saya.' : 'kegiatan.' }}</span></h1>
+                    <h1 id="db-hero-title">
+                        @if ($resident)
+                            Halo, <span class="db-greeting">sudah setor hari ini?</span>
+                        @else
+                            Ringkasan <span>kegiatan.</span>
+                        @endif
+                    </h1>
                     @if ($resident)
                         <p>{{ $user->customer?->no_induk }} · Terdaftar di {{ $user->customer?->bank?->name }}</p>
                     @else

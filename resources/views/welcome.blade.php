@@ -42,7 +42,7 @@
             ['Hubungi pengelola', 'Tanyakan jadwal layanan dan ketentuan pendaftaran.'],
             ['Daftar sebagai nasabah', 'Bawa nomor KK dan nomor HP ke bank pilihanmu. Pengelola akan membuatkan akun untuk melihat saldo dan setoran.'],
         ];
-        $heroPhoto = asset('images/kassi-mascot.png');
+        $heroPhoto = asset('images/kassi-hero.png');
         $sortingPhoto = asset('images/kassi-sorting.webp');
         $guidePhoto = asset('images/kassi-materials.webp');
     @endphp
@@ -64,12 +64,12 @@
                     <form class="kk-header-entry" method="post" action="{{ route('logout') }}">
                         @csrf
                         <button class="kk-pill kk-pill-dark" type="submit">
-                            Login <span aria-hidden="true">↗</span>
+                            Login <span aria-hidden="true"></span>
                         </button>
                     </form>
                 @else
                     <a class="kk-pill kk-pill-dark kk-header-entry" href="{{ route('login') }}">
-                        Login <span aria-hidden="true">↗</span>
+                        Login <span aria-hidden="true"></span>
                     </a>
                 @endauth
             </header>
@@ -79,7 +79,7 @@
                 <h1 id="judul-utama">PILAH DARI RUMAH.<br><span>UBAH KASSI-KASSI.</span></h1>
                 <div class="kk-hero-actions">
                     <a class="kk-pill kk-pill-dark" href="#lokasi">Temukan bank <span
-                            aria-hidden="true">↗</span></a>
+                            aria-hidden="true"></span></a>
                     <a class="kk-pill kk-pill-light" href="#panduan">Panduan pilah <span
                             aria-hidden="true">↓</span></a>
                 </div>
@@ -88,8 +88,8 @@
             <div class="kk-orbit" aria-hidden="true"><i></i><i></i><i></i></div>
             <div class="kk-hero-visual">
                 <img class="kk-hero-photo" src="{{ $heroPhoto }}"
-                    alt="Maskot kuskus Kassi-Kassi membawa peti berisi botol, kardus, dan kaleng" width="1254"
-                    height="1254" fetchpriority="high">
+                    alt="Maskot kuskus Kassi-Kassi memegang daun di antara tiga tempat sampah" width="1536"
+                    height="1024" fetchpriority="high">
             </div>
 
             <div class="kk-hero-note">
@@ -105,7 +105,6 @@
                 <span class="kk-quick-title">Cara jadi nasabah</span>
                 <span class="kk-quick-icon" aria-hidden="true">↗</span>
             </a>
-            <a class="kk-scroll" href="#lokasi" aria-label="Gulir ke lokasi bank sampah">↓</a>
         </section>
 
         <section class="kk-locations kk-panel" id="lokasi" aria-labelledby="judul-lokasi">
@@ -165,34 +164,58 @@
             </div>
         </section>
 
-        <section class="kk-guide kk-panel" id="panduan" aria-labelledby="judul-panduan">
-            <div class="kk-guide-type" aria-hidden="true">PILAH&nbsp; PILAH&nbsp; PILAH</div>
-            <div class="kk-guide-copy">
-                <span class="kk-kicker"><i></i> PANDUAN PEMILAHAN</span>
-                <h2 id="judul-panduan">Kenali jenis<br>sampahmu.</h2>
-                <div class="kk-tabs" data-kk-tabs aria-label="Kategori sampah">
-                    @foreach ($kategori as $slug => [$label])
-                        <button type="button" id="tab-{{ $slug }}"
-                            data-kk-tab="{{ $slug }}">{{ $label }}</button>
+        <section class="kk-guide-layout kk-panel" id="panduan" aria-labelledby="judul-panduan">
+            <div class="kk-guide">
+                <div class="kk-guide-copy">
+                    <span class="kk-kicker"><i></i> PANDUAN PEMILAHAN</span>
+                    <h2 id="judul-panduan">Kenali jenis<br>sampahmu.</h2>
+                    <div class="kk-tabs" data-kk-tabs aria-label="Kategori sampah">
+                        @foreach ($kategori as $slug => [$label])
+                            <button type="button" id="tab-{{ $slug }}"
+                                data-kk-tab="{{ $slug }}">{{ $label }}</button>
+                        @endforeach
+                    </div>
+                    @foreach ($kategori as $slug => [$label, $description, $examples, $tip])
+                        <div class="kk-guide-detail" id="panduan-{{ $slug }}"
+                            data-kk-tab-panel="{{ $slug }}">
+                            <h3>{{ $label }}</h3>
+                            <p>{{ $description }}</p>
+                            <p><strong>Contoh:</strong> {{ $examples }}</p>
+                            <p><strong>Sebelum menyetor:</strong> {{ $tip }}</p>
+                        </div>
                     @endforeach
                 </div>
-                @foreach ($kategori as $slug => [$label, $description, $examples, $tip])
-                    <div class="kk-guide-detail" id="panduan-{{ $slug }}"
-                        data-kk-tab-panel="{{ $slug }}">
+                <figure class="kk-guide-photo" aria-hidden="true">
+                    <div class="kk-guide-art" data-kk-guide-art="plastik">
+                        <img src="{{ $guidePhoto }}" alt="" loading="lazy" width="1200"
+                            height="1200">
+                    </div>
+                    <figcaption data-kk-guide-caption>Contoh plastik</figcaption>
+                </figure>
+            </div>
+            <aside class="kk-guide-aside">
+                <div class="kk-guide-mascot">
+                    <img src="{{ asset('images/maskot kassi kassi.png') }}" width="1024" height="1024" loading="lazy" alt="">
+                    <p>Yuk, pilah dari rumah! <strong>Pilah mudah bersama Kuskus Kassi-Kassi!</strong></p>
+                </div>
+                <div class="kk-guide-note">
+                    <strong>🌱 14 RW Terintegrasi di Kassi-Kassi</strong>
+                    <p>Bawa sampah terpilah ke bank sampah terdekat dan tukarkan dengan saldo.</p>
+                </div>
+                <details class="kk-full-guide">
+                    <summary>
+                        <span class="kk-pill kk-pill-dark">Lihat Panduan Lengkap <span aria-hidden="true">→</span></span>
+                        <span class="kk-plastic-tip">Botol bersih</span>
+                        <span class="kk-plastic-tip">Tutup terpisah</span>
+                    </summary>
+                    @foreach ($kategori as [$label, $description, $examples, $tip])
                         <h3>{{ $label }}</h3>
                         <p>{{ $description }}</p>
                         <p><strong>Contoh:</strong> {{ $examples }}</p>
                         <p><strong>Sebelum menyetor:</strong> {{ $tip }}</p>
-                    </div>
-                @endforeach
-            </div>
-            <figure class="kk-guide-photo" aria-hidden="true">
-                <div class="kk-guide-art" data-kk-guide-art="plastik">
-                    <img src="{{ $guidePhoto }}" alt="" loading="lazy" width="1200"
-                        height="1200">
-                </div>
-                <figcaption data-kk-guide-caption>Contoh plastik</figcaption>
-            </figure>
+                    @endforeach
+                </details>
+            </aside>
         </section>
 
         <section class="kk-join kk-panel" id="nasabah" aria-labelledby="judul-nasabah">

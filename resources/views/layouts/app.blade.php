@@ -10,7 +10,11 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
-<body @auth class="kk-workspace" data-kk-workspace @endauth>
+<body @auth class="kk-workspace" data-kk-workspace
+    @unless (auth()->user()->isResident())
+        data-kk-staff style="--portal-mascot: url('{{ asset('images/maskot kassi kassi.png') }}')"
+    @endunless
+    @endauth>
     @auth
         @php
             $workspaceUser = auth()->user();
@@ -87,6 +91,9 @@
                     </div>
                 @endforeach
             </nav>
+            @unless ($workspaceUser->isResident())
+                <div class="portal-mascot" aria-hidden="true">Kassi-Kassi 🌱</div>
+            @endunless
         </aside>
     @endauth
 

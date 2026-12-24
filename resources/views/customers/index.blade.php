@@ -2,7 +2,7 @@
 @section('title', 'Nasabah')
 @section('content')
     @php($canManageCustomers = auth()->user()->can('create', App\Models\Customer::class))
-    <div class="page-heading">
+    <div class="page-heading customer-heading">
         <div><span class="eyebrow">WARGA YANG BERGERAK BERSAMA</span>
             <h1>Nasabah bank sampah</h1>
             <p class="muted">Daftar nasabah dalam bank yang dapat Anda akses.</p>
@@ -11,7 +11,7 @@
             <a class="button" href="{{ route('customers.create') }}">+ Daftarkan nasabah</a>
         @endif
     </div>
-    <form class="filter-bar" method="get" action="{{ route('customers.index') }}">
+    <form class="filter-bar customer-filters" method="get" action="{{ route('customers.index') }}">
         <label>Cari nama
             <input name="search" value="{{ $filters['search'] ?? '' }}" maxlength="100" placeholder="Nama nasabah">
         </label>
@@ -34,7 +34,7 @@
             @endif
         </div>
     </form>
-    <section class="panel">
+    <section class="panel customer-list">
         <div class="table-wrap">
             <table>
                 <thead>
@@ -53,10 +53,10 @@
                         <tr>
                             <td><strong>{{ $customer->name }}</strong><small>{{ $customer->no_induk }}</small>
                             </td>
-                            <td>{{ $customer->bank->name }}</td>
-                            <td>{{ $customer->address }}<small>RT {{ $customer->rt ?: '—' }} / RW
+                            <td data-label="Bank terdaftar">{{ $customer->bank->name }}</td>
+                            <td data-label="Alamat">{{ $customer->address }}<small>RT {{ $customer->rt ?: '—' }} / RW
                                     {{ $customer->rw ?: '—' }}</small></td>
-                            <td>{{ $customer->phone ?: '—' }}</td>
+                            <td data-label="Kontak">{{ $customer->phone ?: '—' }}</td>
                             @if ($canManageCustomers)
                                 <td>
                                     @can('update', $customer)

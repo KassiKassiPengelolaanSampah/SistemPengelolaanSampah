@@ -3,9 +3,9 @@
 @section('content')
     <style>
         .guest-workspace:has(.login-page) {
-            --login-ink: #392c20;
-            --login-green: #58843d;
-            --login-line: #e8dfd2;
+            --login-ink: var(--eco-ink);
+            --login-green: var(--eco-green);
+            --login-line: var(--eco-line);
             --login-link: #a55b08;
             color: var(--login-ink);
         }
@@ -15,51 +15,25 @@
             padding: 18px max(5.8%, (100% - 1190px) / 2);
             background: #fff;
             border-color: var(--login-line);
-            font-size: 15px;
-            font-weight: 600;
         }
 
-        .guest-workspace:has(.login-page) .topbar .muted {
-            color: inherit;
-        }
-
-        .guest-workspace:has(.login-page) .topbar > span::before {
-            content: '♻';
-            display: inline-block;
-            margin-right: 12px;
-            color: #7da95c;
-            font-size: 32px;
-            line-height: 1;
-            vertical-align: middle;
+        .guest-workspace:has(.login-page) .topbar > span {
+            display: none;
         }
 
         .guest-workspace:has(.login-page) .brand-text {
             display: inline-block;
-            color: #40672b;
-            font-size: 16px;
+            color: var(--login-ink);
+            font-size: 24px;
             font-weight: 700;
+            line-height: 1.2;
         }
 
         .guest-workspace:has(.login-page) .brand-text::first-letter {
-            padding: 4px 6px;
-            border-radius: 50%;
-            background: #40672b;
-            color: white;
-            font-size: 19px;
-        }
-
-        .guest-workspace:has(.login-page) .brand-text::after {
-            content: 'Makassar';
-            display: inline-block;
-            margin-left: 12px;
-            padding: 2px 8px;
-            border: 1px solid var(--login-line);
-            border-radius: 20px;
-            background: #f8f5eb;
-            color: #795a2b;
-            font-size: 11px;
-            font-weight: 500;
-            vertical-align: middle;
+            padding-right: 6px;
+            color: var(--login-green);
+            font-size: 32px;
+            line-height: 1;
         }
 
         .guest-workspace:has(.login-page) main {
@@ -99,7 +73,7 @@
 
         .login-intro h1 {
             margin: 16px 0;
-            font-size: clamp(32px, 3.42vw, 46px);
+            font-size: clamp(30px, 3.2vw, 43px);
             line-height: 1.18;
             letter-spacing: -.9px;
             font-weight: 700;
@@ -122,8 +96,8 @@
             margin-top: 26px;
             padding: 6px 12px;
             border-radius: 24px;
-            background: #f6f3e8;
-            color: #40672b;
+            background: var(--eco-cream);
+            color: var(--eco-deep);
             font-size: 13px;
             font-weight: 600;
         }
@@ -246,7 +220,7 @@
         }
 
         .login-card .button:hover {
-            background: #40672b;
+            background: var(--eco-deep);
         }
 
         .login-register {
@@ -297,11 +271,7 @@
             }
 
             .guest-workspace:has(.login-page) .brand-text {
-                font-size: 14px;
-            }
-
-            .guest-workspace:has(.login-page) .brand-text::after {
-                display: none;
+                font-size: 22px;
             }
 
             .login-page {
@@ -345,27 +315,26 @@
         <div class="login-intro">
             <h1>Kelola sampah. <span>Tumbuhkan perubahan.</span></h1>
             <p>Warga dapat melihat setoran dan saldo di setiap bank sampah. Daftar langsung di satu titik bank sampah Kelurahan Kassi-Kassi.</p>
-            <span class="login-area"><span aria-hidden="true">🌱</span> 14 RW Terintegrasi · Rappocini</span>
+            <span class="login-area"><span aria-hidden="true">🌱</span> Pengelolaan Bank Sampah Terintegrasi</span>
         </div>
 
         <img class="login-art" src="{{ asset('images/login.png') }}" width="1152" height="864"
             alt="Tiga tempat sampah berwarna hijau, kuning, dan biru">
 
         <section class="login-card" aria-labelledby="login-title">
-            <span class="eyebrow">KASSI-KASSI · PORTAL WARGA &amp; PETUGAS</span>
             <h2 id="login-title">Masuk ke akun Anda</h2>
-            <p>Gunakan nomor HP terdaftar untuk warga atau email untuk petugas.</p>
+            <p>Warga masuk dengan nomor HP, pengelola dengan email, dan petugas Kelurahan dengan email atau username.</p>
 
             <form action="{{ route('login.store') }}" method="post">
                 @csrf
                 <div>
-                    <label for="login-email">Nomor HP atau email</label>
+                    <label for="login-email">Nomor HP, email, atau username</label>
                     <div class="login-field">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true">
                             <path d="M5 3h3l2 5-2 2a14 14 0 0 0 6 6l2-2 5 2v3a2 2 0 0 1-2 2A18 18 0 0 1 3 5a2 2 0 0 1 2-2Z"/>
                         </svg>
                         <input id="login-email" type="text" name="email" value="{{ old('email') }}" required
-                            autocomplete="username" placeholder="Contoh: 08123456789 atau email@kassikassi.id" autofocus>
+                            autocomplete="username" placeholder="08123456789 atau email@kassikassi.id" autofocus>
                     </div>
                 </div>
                 <div>
@@ -390,7 +359,7 @@
                         </button>
                     </div>
                 </div>
-                <button class="button" type="submit">Masuk →</button>
+                <button class="button" type="submit">Masuk</button>
             </form>
             <p class="login-register">Belum punya akun? <a href="{{ route('home') }}#nasabah">Daftar sebagai Warga Baru</a></p>
 
