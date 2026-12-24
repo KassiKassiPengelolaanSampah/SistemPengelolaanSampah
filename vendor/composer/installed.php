@@ -3,7 +3,7 @@
         'name' => 'laravel/laravel',
         'pretty_version' => 'dev-main',
         'version' => 'dev-main',
-        'reference' => '6816917eb105b5b2d55977e2651b6f1667c32ae6',
+        'reference' => 'ffd76820c9ce3c4dac20200666ac05a5662b8398',
         'type' => 'project',
         'install_path' => __DIR__ . '/../../',
         'aliases' => array(),
@@ -361,7 +361,7 @@
         'laravel/laravel' => array(
             'pretty_version' => 'dev-main',
             'version' => 'dev-main',
-            'reference' => '6816917eb105b5b2d55977e2651b6f1667c32ae6',
+            'reference' => 'ffd76820c9ce3c4dac20200666ac05a5662b8398',
             'type' => 'project',
             'install_path' => __DIR__ . '/../../',
             'aliases' => array(),
