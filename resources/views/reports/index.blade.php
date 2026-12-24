@@ -66,8 +66,8 @@
             @include('partials.report-table')
         </details>
     @endif
-    <div class="notice">
-        Satu setoran dapat mencakup beberapa kategori. Baris Total menghitung setiap setoran satu kali.
-        Nilai setoran mengikuti tanggal penerimaan. Pencairan mengikuti tanggal pembayaran saldo.
+    <div class="notice report-note">
+        <p>Satu setoran dapat mencakup beberapa kategori. Baris Total menghitung setiap setoran satu kali.</p>
+        <p>Nilai setoran mengikuti tanggal penerimaan. Pencairan mengikuti tanggal pembayaran saldo.</p>
     </div>
 @endsection

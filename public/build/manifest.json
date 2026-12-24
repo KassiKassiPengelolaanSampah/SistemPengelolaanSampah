@@ -1,12 +1,34 @@
 {
   "resources/css/app.css": {
-    "file": "assets/app-05ELQnmh.css",
+    "file": "assets/app-D6ooi_Nc.css",
     "name": "app",
     "names": [
       "app.css"
     ],
     "src": "resources/css/app.css",
-    "isEntry": true
+    "isEntry": true,
+    "assets": [
+      "assets/Inter-B-_oQOMI.woff2",
+      "assets/Poppins-600-zEkxB9Mr.woff2",
+      "assets/Poppins-700-Qrb0O0WB.woff2",
+      "assets/Poppins-900-BmL1zqjw.woff2"
+    ]
+  },
+  "resources/css/fonts/Inter.woff2": {
+    "file": "assets/Inter-B-_oQOMI.woff2",
+    "src": "resources/css/fonts/Inter.woff2"
+  },
+  "resources/css/fonts/Poppins-600.woff2": {
+    "file": "assets/Poppins-600-zEkxB9Mr.woff2",
+    "src": "resources/css/fonts/Poppins-600.woff2"
+  },
+  "resources/css/fonts/Poppins-700.woff2": {
+    "file": "assets/Poppins-700-Qrb0O0WB.woff2",
+    "src": "resources/css/fonts/Poppins-700.woff2"
+  },
+  "resources/css/fonts/Poppins-900.woff2": {
+    "file": "assets/Poppins-900-BmL1zqjw.woff2",
+    "src": "resources/css/fonts/Poppins-900.woff2"
   },
   "resources/js/app.js": {
     "file": "assets/app-Bnnk9SsF.js",
