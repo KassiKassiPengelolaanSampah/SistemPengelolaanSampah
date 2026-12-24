@@ -14,11 +14,11 @@ class BankPolicy
 
     public function create(User $user): bool
     {
-        return $user->isSystemAdmin();
+        return $user->isKelurahan();
     }
 
     public function update(User $user, Bank $bank): bool
     {
-        return $user->isSystemAdmin() || ($user->role === 'pengelola' && $user->canAccessBank($bank->id));
+        return $user->canAccessBank($bank->id);
     }
 }

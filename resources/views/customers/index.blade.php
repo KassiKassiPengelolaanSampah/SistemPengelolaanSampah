@@ -1,18 +1,38 @@
 @extends('layouts.app')
 @section('title', 'Nasabah')
 @section('content')
+    @php($canManageCustomers = auth()->user()->can('create', App\Models\Customer::class))
     <div class="page-heading">
         <div><span class="eyebrow">WARGA YANG BERGERAK BERSAMA</span>
             <h1>Nasabah bank sampah</h1>
             <p class="muted">Daftar nasabah dalam bank yang dapat Anda akses.</p>
         </div>
-        @can('create', App\Models\Customer::class)
+        @if ($canManageCustomers)
             <a class="button" href="{{ route('customers.create') }}">+ Daftarkan nasabah</a>
-        @endcan
+        @endif
     </div>
-    <form class="filter-bar" method="get"><label>Cari nama<input name="search" value="{{ request('search') }}"
-                maxlength="100" placeholder="Nama nasabah"></label><button
-            class="button button-secondary">Cari</button></form>
+    <form class="filter-bar" method="get" action="{{ route('customers.index') }}">
+        <label>Cari nama
+            <input name="search" value="{{ $filters['search'] ?? '' }}" maxlength="100" placeholder="Nama nasabah">
+        </label>
+        @foreach ($areaFields as $field => $label)
+            <label>{{ $label }}
+                <select name="{{ $field }}">
+                    <option value="">Semua {{ $label }}</option>
+                    @foreach ($areaOptions[$field] as $option)
+                        <option value="{{ $option }}" @selected(isset($filters[$field]) && (int) $filters[$field] === $option)>{{ $option }}</option>
+                    @endforeach
+                </select>
+            </label>
+        @endforeach
+        @include('partials.bank-filter', ['bankFilterLabel' => 'Bank terdaftar'])
+        <div class="actions">
+            <button class="button" type="submit">Tampilkan</button>
+            @if (request()->anyFilled(['search', 'rw', 'rt', 'bank_id']))
+                <a class="button button-secondary" href="{{ route('customers.index') }}">Reset filter</a>
+            @endif
+        </div>
+    </form>
     <section class="panel">
         <div class="table-wrap">
             <table>
@@ -22,7 +42,9 @@
                         <th>Bank terdaftar</th>
                         <th>Alamat</th>
                         <th>Kontak</th>
-                        <th class="actions-column">Aksi</th>
+                        @if ($canManageCustomers)
+                            <th class="actions-column">Aksi</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody>
@@ -34,13 +56,17 @@
                             <td>{{ $customer->address }}<small>RT {{ $customer->rt ?: '—' }} / RW
                                     {{ $customer->rw ?: '—' }}</small></td>
                             <td>{{ $customer->phone ?: '—' }}</td>
-                            <td>
-                                @can('update', $customer)
-                                    <a class="text-link" href="{{ route('customers.edit', $customer) }}">{{ $customer->user_id ? 'Ubah' : 'Aktifkan akun' }} →</a>
-                                @endcan
-                            </td>
-                    </tr>@empty<tr>
-                            <td colspan="5" class="empty">Belum ada nasabah yang sesuai.</td>
+                            @if ($canManageCustomers)
+                                <td>
+                                    @can('update', $customer)
+                                        <a class="text-link" href="{{ route('customers.edit', $customer) }}">{{ $customer->user_id ? 'Ubah' : 'Aktifkan akun' }} →</a>
+                                    @endcan
+                                </td>
+                            @endif
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="{{ $canManageCustomers ? 5 : 4 }}" class="empty">Belum ada nasabah yang sesuai.</td>
                         </tr>
                     @endforelse
                 </tbody>

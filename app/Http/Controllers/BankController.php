@@ -8,16 +8,31 @@ use App\Models\Bank;
 use App\Services\BankDetail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+use Throwable;
 
 class BankController extends Controller
 {
     public function locations(): View
     {
+        $banks = Bank::orderBy('nomor_induk')->get(['id', 'nama_bank_sampah', 'alamat', 'rw', 'photo_path']);
+        $locationPhotos = $banks->filter(fn (Bank $bank): bool => $this->hasBankPhoto($bank))
+            ->mapWithKeys(fn (Bank $bank): array => [$bank->id => route('locations.photo', $bank)]);
+
         return view('welcome', [
-            'bankSampah' => Bank::orderBy('nomor_induk')->get(['nama_bank_sampah', 'alamat', 'rw']),
+            'bankSampah' => $banks,
+            'locationPhotos' => $locationPhotos,
         ]);
+    }
+
+    public function locationPhoto(Bank $bank): StreamedResponse
+    {
+        return $this->bankPhotoResponse($bank);
     }
 
     public function index(Request $request): View
@@ -51,7 +66,7 @@ class BankController extends Controller
 
     public function store(BankRequest $request): RedirectResponse
     {
-        Bank::create($request->validated());
+        $this->saveBank($request, new Bank);
 
         return to_route('banks.index')->with('status', 'Bank sampah berhasil ditambahkan.');
     }
@@ -66,8 +81,64 @@ class BankController extends Controller
     public function update(BankRequest $request, Bank $bank): RedirectResponse
     {
         Gate::authorize('update', $bank);
-        $bank->update($request->validated());
+        $this->saveBank($request, $bank);
 
         return to_route('banks.index')->with('status', 'Data bank sampah diperbarui.');
+    }
+
+    public function photo(Bank $bank): StreamedResponse
+    {
+        Gate::authorize('view', $bank);
+
+        return $this->bankPhotoResponse($bank);
+    }
+
+    private function hasBankPhoto(Bank $bank): bool
+    {
+        return $bank->photo_path
+            && dirname($bank->photo_path) === 'bank-photos'
+            && Storage::disk('local')->exists($bank->photo_path);
+    }
+
+    private function bankPhotoResponse(Bank $bank): StreamedResponse
+    {
+        abort_unless($this->hasBankPhoto($bank), 404);
+
+        return Storage::disk('local')->response($bank->photo_path, headers: [
+            'Cache-Control' => 'private, no-store',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    private function saveBank(BankRequest $request, Bank $bank): void
+    {
+        $photoPath = $request->file('photo')?->store('bank-photos', 'local');
+        if ($photoPath === false) {
+            throw ValidationException::withMessages(['photo' => 'Foto gagal disimpan. Coba unggah lagi.']);
+        }
+
+        try {
+            $previousPhoto = DB::transaction(function () use ($request, $bank, $photoPath): ?string {
+                $record = $bank->exists ? Bank::query()->lockForUpdate()->findOrFail($bank->id) : $bank;
+                $record->fill($request->safe()->except(['photo', 'remove_photo']));
+                $previousPhoto = $record->photo_path;
+                if ($photoPath !== null || $request->boolean('remove_photo')) {
+                    $record->photo_path = $photoPath;
+                }
+                $record->save();
+
+                return $previousPhoto !== $record->photo_path ? $previousPhoto : null;
+            });
+        } catch (Throwable $exception) {
+            if ($photoPath !== null) {
+                Storage::disk('local')->delete($photoPath);
+            }
+
+            throw $exception;
+        }
+
+        if ($previousPhoto !== null) {
+            Storage::disk('local')->delete($previousPhoto);
+        }
     }
 }

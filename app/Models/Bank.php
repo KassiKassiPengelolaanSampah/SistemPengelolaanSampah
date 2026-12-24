@@ -18,6 +18,11 @@ class Bank extends Model
 
     private const COLUMN_NAMES = ['code' => 'nomor_induk', 'name' => 'nama_bank_sampah', 'address' => 'alamat'];
 
+    public function registrationRw(): ?string
+    {
+        return preg_match('/\A[0-9]{1,3}\z/', $this->rw ?? '') === 1 ? $this->rw : null;
+    }
+
     public function managers(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'bank_sampah_user', 'bank_sampah_id', 'user_id')->withTimestamps();

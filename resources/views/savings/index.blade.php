@@ -8,7 +8,7 @@
     <div class="page-heading passbook-heading">
         <div>
             <h1>@yield('title')</h1>
-            <p class="muted">{{ $resident ? 'Lihat saldo dan riwayat tabungan di setiap bank penerima.' : 'Ringkasan tabungan seluruh nasabah di bank yang Anda kelola.' }}</p>
+            <p class="muted">{{ $resident ? 'Saldo tiap bank hanya bisa dicairkan di bank penerima setoran.' : 'Ringkasan tabungan seluruh nasabah di bank yang Anda kelola.' }}</p>
         </div>
         @if ($resident)
             <div class="passbook-total">

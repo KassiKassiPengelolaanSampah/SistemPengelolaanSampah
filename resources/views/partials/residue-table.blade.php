@@ -15,7 +15,7 @@
                 <tr>
                     <td>{{ $record->tanggal }}</td>
                     <td>{{ $record->nama_bank_sampah }}</td>
-                    <td>{{ $record->nama_jenis }}</td>
+                    <td><span class="badge">{{ $record->nama_jenis ?? 'Residu' }}</span></td>
                     <td class="number">{{ number_format($record->berat_kg, 3, ',', '.') }}</td>
                     <td>{{ $record->tujuan }}</td>
                     <td>{{ $record->keterangan ?? '—' }}</td>

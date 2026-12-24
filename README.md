@@ -1,6 +1,6 @@
 # Bank Sampah Kassi-Kassi
 
-Aplikasi untuk delapan titik Bank Sampah Kelurahan Kassi-Kassi. Pengelola mendaftarkan nasabah, mencatat setoran dan tabungan, serta mencatat penjualan ke Unit dan pengangkutan. Kelurahan membaca rekap lintas bank. Admin sistem mengelola master bank, katalog, dan penugasan.
+Aplikasi untuk delapan titik Bank Sampah Kelurahan Kassi-Kassi. Kelurahan mengelola data bank, katalog, dan penugasan pengelola serta memantau rekap lintas bank. Pengelola mendaftarkan nasabah dan mencatat setoran, tabungan, serta pembuangan residu di bank yang ditugaskan. Masyarakat dapat melihat riwayat setoran dan tabungan sendiri.
 
 - **Buku A** mencatat beberapa timbangan per setoran. Harga mengikuti bank dan tanggal setoran. Detail menyimpan harga saat transaksi.
 - **Buku B** merekap anorganik dari setoran selesai per tanggal, bank, jenis, dan harga. Barang anorganik tanpa nilai tetap dihitung beratnya. Penjualan aktual ke Unit dicatat di menu tersendiri.
@@ -33,7 +33,7 @@ php artisan db:seed
 php artisan serve
 ```
 
-Seeder hanya membuat data demo pada lingkungan lokal atau testing, dengan kata sandi sesuai `DEMO_PASSWORD`. Admin demo `admin@kassi.test`, Kelurahan `kelurahan@kassi.test`, dan pengelola `pengelola1@kassi.test` sampai `pengelola8@kassi.test`. Nama, alamat, dan penugasan resmi perlu diisi sesuai data lapangan. Pada upgrade, akun Kelurahan tetap berperan sebagai Kelurahan. Jalankan seeder pada lingkungan demo bila memerlukan akun admin demo.
+Seeder hanya membuat data demo pada lingkungan lokal atau testing, dengan kata sandi sesuai `DEMO_PASSWORD`. Akun demo Kelurahan memakai `kelurahan@kassi.test`. Akun demo Pengelola memakai `pengelola1@kassi.test` sampai `pengelola8@kassi.test`. Isi nama, alamat, dan penugasan sesuai data lapangan.
 
 ## Pengujian
 

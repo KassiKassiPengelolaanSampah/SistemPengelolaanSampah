@@ -21,18 +21,24 @@ class ResidentAccountTest extends TestCase
 
     public function test_registration_is_unique_and_resident_login_is_read_only(): void
     {
-        $bank = Bank::factory()->create();
+        $bank = Bank::factory()->create(['rw' => '007']);
         $manager = User::factory()->create();
         $manager->banks()->attach($bank);
         $form = [
             'name' => 'Warga Satu', 'address' => 'Jalan Contoh', 'phone' => '+6281234567890',
-            'no_kk' => '1234567890123456', 'rt' => '001', 'rw' => '002', 'jumlah_anggota_kk' => 3,
+            'no_kk' => '1234567890123456', 'rt' => '001', 'jumlah_anggota_kk' => 3,
             'password' => 'password-test', 'password_confirmation' => 'password-test',
         ];
-        $this->actingAs($manager)->post(route('customers.store'), $form)->assertRedirect(route('customers.index'));
+        $this->actingAs($manager)->get(route('customers.create'))->assertOk()
+            ->assertSee('id="customer-rw" value="007" disabled', false);
+        $this->post(route('customers.store'), $form)->assertRedirect(route('customers.index'));
         $customer = Customer::sole();
         $this->assertSame($bank->id, $customer->bank_id);
-        $manager->banks()->attach($other = Bank::factory()->create());
+        $this->assertSame('007', $customer->rw);
+        $this->put(route('customers.update', $customer), ['rw' => '021', 'rt' => '002'] + $form)
+            ->assertRedirect(route('customers.index'));
+        $this->assertDatabaseHas('nasabah', ['id' => $customer->id, 'rw' => '007', 'rt' => '002']);
+        $manager->banks()->attach($other = Bank::factory()->create(['rw' => '009']));
         $this->postJson(route('customers.store'), ['bank_id' => $other->id] + $form)->assertJsonValidationErrors(['no_kk', 'phone']);
         $this->assertDatabaseCount('nasabah', 1);
         $this->post(route('logout'));
@@ -47,6 +53,28 @@ class ResidentAccountTest extends TestCase
         $this->get(route('processing.index'))->assertForbidden();
     }
 
+    public function test_registration_uses_bank_rw_when_a_different_rw_is_submitted(): void
+    {
+        $bank = Bank::factory()->create(['rw' => null]);
+        $manager = User::factory()->create();
+        $manager->banks()->attach($bank);
+        $form = [
+            'name' => 'Warga Baru', 'address' => 'Jalan Contoh', 'phone' => '081234567899',
+            'no_kk' => '1234567890123457', 'rt' => '001', 'rw' => '099', 'jumlah_anggota_kk' => 3,
+            'password' => 'password-test', 'password_confirmation' => 'password-test',
+        ];
+
+        $this->actingAs($manager)->get(route('customers.create'))->assertOk()
+            ->assertSee('Ubah profil bank')->assertSee(route('banks.edit', $bank));
+        $this->postJson(route('customers.store'), $form)->assertJsonValidationErrors('rw');
+        $this->assertDatabaseCount('nasabah', 0);
+        $this->assertDatabaseCount('users', 1);
+
+        $bank->update(['rw' => '003']);
+        $this->post(route('customers.store'), $form)->assertRedirect(route('customers.index'));
+        $this->assertSame('003', Customer::sole()->rw);
+    }
+
     public function test_cross_bank_savings_are_isolated_and_withdrawal_is_idempotent(): void
     {
         $this->freezeTime();
@@ -54,38 +82,55 @@ class ResidentAccountTest extends TestCase
         $other = Bank::factory()->create(['name' => 'Bank B']);
         $manager = User::factory()->create();
         $manager->banks()->attach($other);
+        $homeManager = User::factory()->create();
+        $homeManager->banks()->attach($bank);
         $resident = User::factory()->create(['role' => 'masyarakat']);
-        $customer = Customer::factory()->for($bank)->create(['user_id' => $resident->id]);
+        $customer = Customer::factory()->for($bank)->create(['user_id' => $resident->id, 'name' => 'Nasabah Lintas Bank']);
         $type = WasteType::factory()->create();
         app(EffectiveWastePrice::class)->add($other, $type, today()->toDateString(), '3000.00');
-        $this->actingAs($manager)->postJson(route('customers.lookup'), ['number' => $customer->no_induk, 'phone' => $customer->phone])
+        $this->actingAs($manager)->get(route('deposits.create'))->assertOk()
+            ->assertSeeText('Bank penerima · Bank B')->assertSee('name="bank_id" value="'.$other->id.'"', false);
+        $this->postJson(route('customers.lookup'), ['number' => $customer->no_induk, 'phone' => $customer->phone])
             ->assertOk()->assertJsonPath('id', $customer->id);
+        $selection = $this->postJson(route('customers.search'), ['name' => $customer->name])
+            ->assertOk()->assertJsonPath('0.bank', 'Bank A')->assertJsonPath('0.id', $customer->id)->json('0');
         $account = ['bank_id' => $other->id, 'customer_id' => $customer->id];
         $deposit = $account + [
-            'customer_number' => $customer->no_induk, 'customer_phone' => $customer->phone,
+            'customer_token' => $selection['token'],
             'deposited_at' => today()->toDateString(), 'metode_pembayaran' => 'tabungan',
             'request_key' => (string) Str::uuid(),
             'items' => [['waste_type_id' => $type->id, 'weight_kg' => '2.000']],
         ];
         $this->postJson(route('deposits.store'), $deposit)->assertJsonValidationErrors('sorted');
-        $this->postJson(route('deposits.store'), ['sorted' => true] + array_diff_key($deposit, ['bank_id' => true]))
-            ->assertJsonValidationErrors('bank_id');
-        $this->post(route('deposits.store'), ['sorted' => true] + $deposit)->assertRedirect();
+        $this->post(route('deposits.store'), ['sorted' => true] + $deposit)
+            ->assertRedirect()->assertSessionHasNoErrors();
         $this->assertDatabaseHas('setoran_sampah', ['nasabah_id' => $customer->id, 'bank_sampah_id' => $other->id]);
-        $this->assertDatabaseHas('mutasi_tabungan', ['saldo' => 6000, 'bank_sampah_id' => $other->id]);
+        $this->assertDatabaseHas('mutasi_tabungan', ['saldo' => 6000, 'bank_sampah_id' => $other->id, 'nasabah_id' => $customer->id]);
+        $this->get(route('deposits.show', Deposit::sole()))->assertOk()
+            ->assertSeeText('Setoran masuk ke tabungan di Bank B. Pencairan dilakukan di bank tersebut.');
         $withdrawal = $account + ['amount' => '1500.25', 'request_key' => (string) Str::uuid()];
         $this->postJson(route('savings.withdraw'), ['bank_id' => $bank->id] + $withdrawal)->assertForbidden();
-        $this->post(route('savings.withdraw'), $withdrawal)->assertRedirect();
-        $this->post(route('savings.withdraw'), $withdrawal)->assertRedirect();
+        $this->actingAs($homeManager)->postJson(route('savings.withdraw'), ['bank_id' => $bank->id] + $withdrawal)
+            ->assertJsonValidationErrors('amount');
+        $this->get(route('savings.index'))->assertOk()->assertDontSeeText($customer->name);
+        $this->actingAs($manager)->get(route('savings.index'))->assertOk()
+            ->assertSeeText($customer->name)->assertSee('max="6000.00"', false);
+        $this->post(route('savings.withdraw'), $withdrawal)->assertRedirect()->assertSessionHasNoErrors();
+        $this->post(route('savings.withdraw'), $withdrawal)->assertRedirect()->assertSessionHasNoErrors();
         $this->assertDatabaseCount('mutasi_tabungan', 2);
-        $this->assertDatabaseHas('mutasi_tabungan', ['saldo' => 4499.75, 'debit' => 1500.25]);
+        $this->assertDatabaseHas('mutasi_tabungan', [
+            'saldo' => 4499.75, 'debit' => 1500.25, 'bank_sampah_id' => $other->id, 'nasabah_id' => $customer->id,
+        ]);
         $this->postJson(route('savings.withdraw'), ['amount' => '4500', 'request_key' => (string) Str::uuid()] + $account)->assertJsonValidationErrors('amount');
         $foreign = Customer::factory()->for($other)->create(['name' => 'Warga Rahasia']);
-        $this->post(route('deposits.store'), ['sorted' => true, 'customer_id' => $foreign->id, 'request_key' => (string) Str::uuid()] + $deposit)->assertRedirect();
+        $this->post(route('deposits.store'), [
+            'sorted' => true, 'customer_id' => $foreign->id, 'customer_token' => null, 'request_key' => (string) Str::uuid(),
+        ] + $deposit)->assertRedirect();
         $this->actingAs($resident)->get(route('dashboard'))->assertOk()->assertSee('Bank B')->assertSee('6.000,00')->assertDontSee('Warga Rahasia');
         $this->get(route('deposits.show', Deposit::latest('id')->first()))->assertForbidden();
         $this->get(route('savings.index'))->assertOk()->assertSee('4.499,75')->assertDontSee('Warga Rahasia')
             ->assertSeeInOrder(['>Kredit</th>', '>Debit</th>', '>Saldo</th>', '>Penarikan</th>'], false)
+            ->assertSeeText('Tunjukkan nomor induk '.$customer->no_induk.' kepada pengelola Bank B saat mencairkan saldo.')
             ->assertSeeText('Penarikan tercatat')->assertSeeText($manager->name)->assertSeeText(now()->format('d/m/Y H:i'));
         $this->get(route('savings.pdf', ['customer_id' => $foreign->id] + $account))->assertForbidden();
         $pdf = $this->get(route('savings.pdf', $account))->assertOk()->assertDownload()->getContent();
@@ -109,13 +154,11 @@ class ResidentAccountTest extends TestCase
             unlink($file);
         }
 
-        $homeManager = User::factory()->create();
-        $homeManager->banks()->attach($bank);
         $lastMonth = today()->subMonthNoOverflow()->startOfMonth();
         app(EffectiveWastePrice::class)->add($bank, $type, $lastMonth->toDateString(), '1250.00');
         $this->actingAs($homeManager)->post(route('deposits.store'), [
             'sorted' => true, 'bank_id' => $bank->id, 'deposited_at' => $lastMonth->toDateString(),
-            'request_key' => (string) Str::uuid(),
+            'customer_token' => null, 'request_key' => (string) Str::uuid(),
         ] + $deposit)->assertRedirect()->assertSessionHasNoErrors();
         $this->assertDatabaseHas('mutasi_tabungan', [
             'nasabah_id' => $customer->id, 'bank_sampah_id' => $bank->id, 'saldo' => 2500,
@@ -286,11 +329,22 @@ class ResidentAccountTest extends TestCase
             'weight' => '5.000', 'output' => '2.500', 'destination' => 'Kebun warga', 'process' => 'kompos',
         ];
         $this->actingAs($manager)->get(route('processing.index'))->assertOk()
-            ->assertSee('Jenis residu')->assertDontSee($organic->name)->assertDontSee('Kompos');
+            ->assertSeeText('Catat pembuangan residu')->assertSeeText('Jenis sampah · Residu')
+            ->assertDontSee('name="type_id"', false)
+            ->assertDontSeeText('Hubungi Kelurahan untuk menambahkan jenis residu terlebih dahulu.');
         $this->postJson(route('processing.store'), $form)->assertJsonValidationErrors(['type_id', 'output', 'process']);
         $this->assertDatabaseCount('pengolahan_sampah', 0);
+        $this->post(route('processing.store'), [
+            'bank_id' => $bank->id, 'date' => today()->toDateString(),
+            'weight' => '2.250', 'destination' => 'TPA Uji Tanpa Katalog',
+        ])->assertRedirect(route('processing.index'))->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('pengolahan_sampah', [
+            'bank_sampah_id' => $bank->id, 'jenis_sampah_id' => null, 'proses' => 'tpa',
+            'berat_kg' => 2.25, 'tujuan' => 'TPA Uji Tanpa Katalog',
+        ]);
+        $this->get(route('processing.index'))->assertOk()->assertSeeText('TPA Uji Tanpa Katalog');
         $this->get(route('waste-types.create', ['category' => 'residu']))->assertForbidden();
-        $this->actingAs(User::factory()->create(['role' => 'admin_sistem']))->get(route('waste-types.create', ['category' => 'residu']))->assertOk()
+        $this->actingAs(User::factory()->create(['role' => 'kelurahan']))->get(route('waste-types.create', ['category' => 'residu']))->assertOk()
             ->assertViewHas('type', fn (WasteType $type) => $type->category === 'residu');
         $this->actingAs($manager)->get(route('dashboard'))->assertOk()->assertSee('Residu ke TPA')->assertDontSee('Penjualan ke Unit')->assertDontSee('Kompos');
         $this->get('/sales')->assertNotFound();

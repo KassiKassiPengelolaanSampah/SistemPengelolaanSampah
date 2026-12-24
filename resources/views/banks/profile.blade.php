@@ -11,12 +11,17 @@
                 <div class="actions">
                     <a class="button button-secondary" href="{{ route('banks.show', $bank) }}">Lihat Detail</a>
                     @can('update', $bank)
-                        <a class="button" href="{{ route('banks.edit', $bank) }}">
-                            Ubah data bank <x-workspace-icon name="arrow" />
+                        <a class="button button-secondary bank-edit-button" href="{{ route('banks.edit', $bank) }}">
+                            <x-workspace-icon name="edit" /> Ubah data bank
                         </a>
                     @endcan
                 </div>
             </div>
+            @if ($bank->photo_path)
+                <div class="bank-profile-photo">
+                    @include('partials.bank-photo')
+                </div>
+            @endif
             <div class="bank-profile-section">
                 <h2><x-workspace-icon name="bank" /> Lokasi dan kontak</h2>
                 <dl>
@@ -42,7 +47,7 @@
         <div class="page-heading">
             <div>
                 <h1>Profil bank</h1>
-                <p>Akun Anda belum ditugaskan ke bank sampah. Hubungi admin untuk mendapatkan akses.</p>
+                <p>Akun Anda belum ditugaskan ke bank sampah. Hubungi Kelurahan untuk mendapatkan akses.</p>
             </div>
         </div>
     @endforelse

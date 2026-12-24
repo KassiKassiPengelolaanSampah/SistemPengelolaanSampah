@@ -59,20 +59,31 @@ class AuthenticationTest extends TestCase
             ->assertDontSee(route('managers.index'));
     }
 
-    public function test_sidebar_keeps_resident_and_administration_links_separate(): void
+    public function test_kelurahan_sidebar_shows_management_links_separately_from_residents(): void
     {
         $resident = User::factory()->create(['role' => 'masyarakat']);
         $district = User::factory()->create(['role' => 'kelurahan']);
-        $admin = User::factory()->create(['role' => 'admin_sistem']);
 
         $this->actingAs($resident)->get(route('deposits.index'))->assertOk()
             ->assertSeeTextInOrder(['Ruang warga', 'Ringkasan', 'Setoran saya', 'Tabungan saya', 'Laporan saya'])
             ->assertDontSee(route('customers.index'))->assertDontSee(route('processing.index'));
         $this->actingAs($district)->get(route('deposits.index'))->assertOk()
-            ->assertSeeText('Bank sampah')->assertDontSee(route('savings.index'))->assertDontSee(route('managers.index'));
-        $this->actingAs($admin)->get(route('deposits.index'))->assertOk()
-            ->assertSeeTextInOrder(['Katalog', 'Jenis sampah', 'Periode harga', 'Pengaturan', 'Pengelola & penugasan'])
+            ->assertSeeText('Bank sampah')->assertSee(route('managers.index'))
+            ->assertSeeTextInOrder(['Pengaturan', 'Pengelola & penugasan'])
+            ->assertDontSee(route('waste-types.index'))->assertDontSee(route('prices.index'))
             ->assertDontSee(route('savings.index'));
+    }
+
+    public function test_former_admin_role_cannot_log_in_or_use_an_existing_session(): void
+    {
+        $formerAdmin = User::factory()->create(['role' => 'admin_sistem', 'password' => 'a-valid-password']);
+
+        $this->post(route('login.store'), ['email' => $formerAdmin->email, 'password' => 'a-valid-password'])
+            ->assertSessionHasErrors('email');
+        $this->assertGuest();
+        $this->actingAs($formerAdmin)->get(route('dashboard'))->assertForbidden();
+        $this->getJson('/api/v1/session')->assertForbidden();
+        $this->post(route('logout'))->assertRedirect(route('login'));
     }
 
     public function test_invalid_password_does_not_authenticate_user(): void

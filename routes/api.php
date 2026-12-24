@@ -10,9 +10,9 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('v1')->middleware(['web'])->group(function (): void {
     Route::get('session/token', [SessionController::class, 'token'])->middleware('throttle:30,1');
     Route::post('session', [AuthController::class, 'store'])->middleware(['guest', 'throttle:5,1']);
-    Route::middleware('auth')->group(function (): void {
+    Route::delete('session', [AuthController::class, 'destroy'])->middleware('auth');
+    Route::middleware(['auth', 'can:access-portal'])->group(function (): void {
         Route::get('session', [SessionController::class, 'show']);
-        Route::delete('session', [AuthController::class, 'destroy']);
         Route::middleware('can:staff')->group(function (): void {
             Route::get('nasabah', [CustomerController::class, 'index']);
             Route::get('nasabah/{customer}', [CustomerController::class, 'show']);

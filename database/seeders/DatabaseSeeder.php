@@ -24,7 +24,6 @@ class DatabaseSeeder extends Seeder
             throw new \RuntimeException('Isi DEMO_PASSWORD minimal 12 karakter untuk membuat data contoh lokal.');
         }
         $this->account('kelurahan@kassi.test', 'Kelurahan Kassi-Kassi (Contoh)', 'kelurahan', $password);
-        $this->account('admin@kassi.test', 'Admin Sistem (Contoh)', 'admin_sistem', $password);
         $types = [];
         foreach ([['Sisa dapur (contoh)', 'organik', 0], ['Botol PET (contoh)', 'plastik', 3000], ['Kardus (contoh)', 'non_plastik', 1500], ['Residu rumah tangga (contoh)', 'residu', 0]] as [$name, $category, $price]) {
             $type = WasteType::firstOrCreate(['nama_jenis' => $name], [

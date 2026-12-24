@@ -19,7 +19,8 @@ class DemoDataTest extends TestCase
         $this->seed(DatabaseSeeder::class);
         $this->seed(DatabaseSeeder::class);
         $this->assertDatabaseCount('bank_sampah', 8);
-        $this->assertDatabaseCount('users', 10);
+        $this->assertDatabaseCount('users', 9);
+        $this->assertDatabaseMissing('users', ['email' => 'admin@kassi.test']);
         $this->assertDatabaseCount('nasabah', 8);
         $this->assertDatabaseCount('setoran_sampah', 8);
         $this->assertDatabaseCount('detail_setoran_sampah', 8);

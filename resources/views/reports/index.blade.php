@@ -4,12 +4,6 @@
     @php
         $resident = auth()->user()->isResident();
         $periodLabel = Carbon\CarbonImmutable::createFromFormat('!Y-m', $month)->locale('id')->translatedFormat('F Y');
-        $categories = [
-            ['Plastik', 'plastik', 'inorganic'],
-            ['Nonplastik', 'non_plastik', 'paper'],
-            ['Residu', 'residu', 'residue'],
-            ['Organik', 'organik', 'organic'],
-        ];
     @endphp
     <div class="page-heading report-heading">
         <div>
@@ -29,10 +23,10 @@
 
     @unless ($resident)
         <section class="db-metrics bank-categories report-categories" aria-label="Berat sampah per kategori pada {{ $periodLabel }}">
-            @foreach ($categories as [$label, $key, $tone])
+            @foreach ($categoryRows->except('unclassified') as $category)
                 <div class="db-metric">
-                    <span class="db-metric-label"><i style="background: var(--slice-{{ $tone }})" aria-hidden="true"></i>{{ $label }}</span>
-                    <strong>{{ number_format($rows->sum($key), 3, ',', '.') }} <em>kg</em></strong>
+                    <span class="db-metric-label"><i style="background: var(--slice-{{ $category['tone'] }})" aria-hidden="true"></i>{{ $category['label'] }}</span>
+                    <strong>{{ number_format($category['weight'], 3, ',', '.') }} <em>kg</em></strong>
                 </div>
             @endforeach
         </section>
@@ -59,12 +53,21 @@
             </a>
         </div>
     </form>
-    <section class="panel">
+    <section class="panel db-records report-category-panel" aria-labelledby="report-receipts">
         <div class="section-heading">
-            <h2>Penerimaan sampah · {{ $periodLabel }}</h2>
-            <span class="badge">{{ $rows->count() }} bank</span>
+            <h2 id="report-receipts">Penerimaan sampah · {{ $periodLabel }}</h2>
+            <span class="badge">{{ $rows->count() === 1 ? $rows->first()['bank']->name : $rows->count().' bank' }}</span>
         </div>
-        @include('partials.report-table')
+        @include('partials.category-report-table')
     </section>
-    <div class="notice">Nilai setoran mengikuti tanggal penerimaan. Pencairan dihitung terpisah pada tanggal pembayaran saldo.</div>
+    @if ($rows->count() > 1)
+        <details class="panel report-bank-breakdown">
+            <summary>Rincian per bank</summary>
+            @include('partials.report-table')
+        </details>
+    @endif
+    <div class="notice">
+        Satu setoran dapat mencakup beberapa kategori. Baris Total menghitung setiap setoran satu kali.
+        Nilai setoran mengikuti tanggal penerimaan. Pencairan mengikuti tanggal pembayaran saldo.
+    </div>
 @endsection

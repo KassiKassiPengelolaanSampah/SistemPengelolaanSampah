@@ -18,6 +18,8 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    public const PORTAL_ROLES = ['kelurahan', 'pengelola', 'masyarakat'];
+
     protected $attributes = ['role' => 'pengelola'];
 
     protected function casts(): array
@@ -50,14 +52,14 @@ class User extends Authenticatable
         return $this->role === 'kelurahan';
     }
 
-    public function isSystemAdmin(): bool
+    public function canAccessPortal(): bool
     {
-        return $this->role === 'admin_sistem';
+        return in_array($this->role, self::PORTAL_ROLES, true);
     }
 
     public function canViewAllBanks(): bool
     {
-        return $this->isKelurahan() || $this->isSystemAdmin();
+        return $this->isKelurahan();
     }
 
     public function canAccessBank(int $bankId): bool

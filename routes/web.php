@@ -15,12 +15,13 @@ use App\Http\Controllers\WasteTypeController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [BankController::class, 'locations'])->name('home');
+Route::get('/locations/{bank}/photo', [BankController::class, 'locationPhoto'])->name('locations.photo');
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'create'])->name('login');
     Route::post('/login', [AuthController::class, 'store'])->middleware('throttle:5,1')->name('login.store');
 });
-Route::middleware('auth')->group(function (): void {
-    Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
+Route::post('/logout', [AuthController::class, 'destroy'])->middleware('auth')->name('logout');
+Route::middleware(['auth', 'can:access-portal'])->group(function (): void {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
     Route::get('/deposits', [DepositController::class, 'index'])->name('deposits.index');
     Route::get('/deposits/create', [DepositController::class, 'create'])->name('deposits.create');
@@ -31,6 +32,7 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/savings/withdraw', [SavingsController::class, 'withdraw'])->name('savings.withdraw');
     Route::middleware('can:staff')->group(function (): void {
         Route::resource('banks', BankController::class)->except('destroy');
+        Route::get('/banks/{bank}/photo', [BankController::class, 'photo'])->name('banks.photo');
         Route::resource('managers', ManagerController::class)->except(['show', 'destroy']);
         Route::post('/customers/lookup', [DepositController::class, 'lookup'])->middleware('throttle:15,1')->name('customers.lookup');
         Route::post('/customers/search', [DepositController::class, 'searchCustomers'])->middleware('throttle:60,1')->name('customers.search');

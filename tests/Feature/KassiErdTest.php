@@ -32,7 +32,7 @@ class KassiErdTest extends TestCase
         $residue = $this->nonValue('residu');
         $plastic = $this->nonValue('plastik');
 
-        $this->actingAs(User::factory()->create(['role' => 'admin_sistem']));
+        $this->actingAs(User::factory()->create(['role' => 'kelurahan']));
         foreach ([['2026-12-01', 1500], ['2026-12-08', 2400], ['2026-12-05', 2000]] as [$start, $price]) {
             $this->post(route('prices.store'), [
                 'bank_id' => $bank->id, 'jenis_sampah_id' => $cardboard->id,
@@ -143,14 +143,21 @@ class KassiErdTest extends TestCase
         ])->assertRedirect();
         $data = [
             'bank_id' => $bank->id, 'date' => '2026-12-01', 'destination' => 'TPA Contoh',
-            'type_id' => $type->id, 'weight' => '1.500',
+            'weight' => '1.500',
         ];
         $this->post(route('processing.store'), $data)->assertRedirect(route('processing.index'));
         $this->get(route('processing.index'))->assertOk()->assertSee('TPA Contoh')
             ->assertSeeText('Simpan catatan')->assertDontSee('<<<<<<<', false)->assertDontSeeText('Tambah jenis residu');
         $this->postJson(route('processing.store'), array_replace($data, ['bank_id' => $other->id]))->assertForbidden();
         $this->assertDatabaseCount('mutasi_tabungan', 0);
-        $this->assertDatabaseHas('pengolahan_sampah', ['proses' => 'tpa', 'tujuan' => 'TPA Contoh', 'berat_kg' => 1.5]);
+        $this->assertDatabaseHas('pengolahan_sampah', ['proses' => 'tpa', 'jenis_sampah_id' => null, 'tujuan' => 'TPA Contoh', 'berat_kg' => 1.5]);
+
+        $type->update(['name' => 'Residu sortir lama']);
+        DB::table('pengolahan_sampah')->insert([
+            'bank_sampah_id' => $bank->id, 'jenis_sampah_id' => $type->id,
+            'recorded_by' => $manager->id, 'tanggal' => '2026-10-01', 'proses' => 'tpa',
+            'berat_kg' => 2, 'tujuan' => 'TPA Catatan Lama',
+        ]);
 
         DB::table('pengolahan_sampah')->insert([
             'bank_sampah_id' => $bank->id, 'jenis_sampah_id' => $this->nonValue('organik')->id,
@@ -158,7 +165,8 @@ class KassiErdTest extends TestCase
             'berat_kg' => 10, 'hasil_kompos_kg' => 5, 'tujuan' => 'Kebun lama',
         ]);
         $this->actingAs($kelurahan)->get(route('processing.index'))->assertOk()
-            ->assertSee('TPA Contoh')->assertDontSee('Kebun lama')->assertDontSee('Simpan catatan')
+            ->assertSee('TPA Contoh')->assertSee('Residu sortir lama')->assertSee('TPA Catatan Lama')
+            ->assertDontSee('Kebun lama')->assertDontSee('Simpan catatan')->assertDontSeeText('Tambah jenis residu')
             ->assertDontSee('Penjualan ke Unit')->assertDontSee('Kompos');
         $excel = $this->get(route('reports.excel', ['month' => '2026-12']))->assertOk()->getContent();
         $sheet = $this->firstWorksheet($excel, 'Setoran');
@@ -192,7 +200,7 @@ class KassiErdTest extends TestCase
             'sorted' => true, 'request_key' => (string) Str::uuid(), 'items' => [['waste_type_id' => $type, 'weight_kg' => '1.000']],
         ])->assertRedirect();
         $this->assertDatabaseHas('detail_setoran_non_nilai', ['jenis_sampah_id' => $type]);
-        $this->actingAs(User::factory()->create(['role' => 'kelurahan']))->postJson(route('waste-types.store'), $data)->assertForbidden();
+        $this->actingAs(User::factory()->create(['role' => 'masyarakat']))->postJson(route('waste-types.store'), $data)->assertForbidden();
     }
 
     public function test_upgrade_preserves_legacy_ids_prices_precision_and_bank_assignment(): void

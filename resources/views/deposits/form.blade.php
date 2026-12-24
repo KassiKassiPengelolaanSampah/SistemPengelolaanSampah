@@ -1,15 +1,20 @@
 @extends('layouts.app')
 @section('title', 'Buku catatan setoran')
 @section('content')
+    @php($receivingBank = $banks->count() === 1 ? $banks->first() : null)
     <div class="page-heading deposit-heading">
         <h1>Buku catatan setoran</h1>
+        @if ($receivingBank)
+            <span class="badge">Bank penerima · {{ $receivingBank->name }}</span>
+        @endif
     </div>
-    @if ($banks->count() !== 1)
-        <p class="notice">Hubungi admin untuk memastikan akun ini terhubung ke satu bank sampah.</p>
+    @if (!$receivingBank)
+        <p class="notice">Hubungi Kelurahan untuk memastikan akun ini terhubung ke satu bank sampah.</p>
     @else
     <form class="form-stack" method="post" action="{{ route('deposits.store') }}" data-deposit-form
-        data-customer-url="{{ route('customers.search') }}" data-bank-id="{{ $banks->first()->id }}">
+        data-customer-url="{{ route('customers.search') }}" data-bank-id="{{ $receivingBank->id }}">
         @csrf
+        <input type="hidden" name="bank_id" value="{{ $receivingBank->id }}">
         <input type="hidden" name="request_key"
             value="{{ old('request_key', (string) Illuminate\Support\Str::uuid()) }}">
         <section class="panel form-stack deposit-info">
@@ -36,8 +41,8 @@
                         <x-workspace-icon name="bank" />
                         <input id="customer-bank" value="{{ $selected['bank'] ?? '' }}" readonly placeholder="Terisi otomatis">
                     </div>
-                    <p id="bank-warning" role="status" @if (($selected['bankId'] ?? $banks->first()->id) === $banks->first()->id) hidden @endif>
-                        Nasabah ini terdaftar di bank sampah lain.
+                    <p id="bank-warning" role="status" @if (($selected['bankId'] ?? $receivingBank->id) === $receivingBank->id) hidden @endif>
+                        Nasabah terdaftar di bank lain. Gunakan nomor induk yang sama untuk setoran ini.
                     </p>
                 </div>
                 <label>Tanggal penerimaan <input type="date" name="deposited_at"
@@ -91,6 +96,7 @@
                         <option value="tunai" @selected(old('metode_pembayaran') === 'tunai')>Tunai</option>
                         <option value="tabungan" @selected(old('metode_pembayaran') === 'tabungan')>Tabungan</option>
                     </select>
+                    <small>Saldo dari setoran ini hanya bisa dicairkan di {{ $receivingBank->name }} jika ditabung.</small>
                 </label>
                 <div>Total nilai sampah<strong data-total aria-live="polite"></strong></div>
             </div>

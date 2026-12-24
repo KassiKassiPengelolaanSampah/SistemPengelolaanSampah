@@ -80,6 +80,43 @@ if (workspace) {
         });
     }
 
+    const bankPhotoForm = workspace.querySelector('[data-bank-photo-form]');
+    if (bankPhotoForm) {
+        const input = bankPhotoForm.elements.photo;
+        const remove = bankPhotoForm.elements.remove_photo;
+        const preview = bankPhotoForm.querySelector('[data-bank-photo-preview]');
+        const image = preview.querySelector('img');
+        const placeholder = preview.querySelector('.bank-photo-placeholder');
+        const savedPhoto = image.getAttribute('src');
+        let previewUrl;
+
+        function showBankPhoto() {
+            if (previewUrl) URL.revokeObjectURL(previewUrl);
+            const file = input.files[0];
+            const canPreview = file && ['image/jpeg', 'image/png', 'image/webp'].includes(file.type);
+            previewUrl = canPreview ? URL.createObjectURL(file) : null;
+            const source = remove?.checked ? null : previewUrl || savedPhoto;
+
+            image.hidden = !source;
+            placeholder.hidden = Boolean(source);
+            if (source) {
+                image.src = source;
+            } else {
+                image.removeAttribute('src');
+            }
+        }
+
+        input.addEventListener('change', () => {
+            if (remove && input.files.length) remove.checked = false;
+            showBankPhoto();
+        });
+        remove?.addEventListener('change', () => {
+            if (remove.checked) input.value = '';
+            showBankPhoto();
+        });
+        showBankPhoto();
+    }
+
     for (const table of workspace.querySelectorAll('.db-records .table-wrap')) {
         function syncTableScroll() {
             if (table.scrollWidth > table.clientWidth) {
