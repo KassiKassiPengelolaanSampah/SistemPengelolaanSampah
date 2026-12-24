@@ -1,0 +1,73 @@
+name: Build Laravel for Hostinger
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: hostinger-build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Build frontend
+        run: |
+          npm ci
+          npm run build
+          test -f public/build/manifest.json
+      - name: Install production packages
+        run: |
+          php -v
+          composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction
+          composer check-platform-reqs --no-dev
+      - name: Prepare web root and private storage paths
+        run: |
+          cp .github/hostinger.htaccess .htaccess
+          cat > public/index.php <<'PHP'
+          <?php
+          use Illuminate\Http\Request;
+
+          define('LARAVEL_START', microtime(true));
+          define('KASSI_PRIVATE', dirname(__DIR__).'/kassi');
+          if (! is_file(KASSI_PRIVATE.'/.env')) {
+              http_response_code(503);
+              exit;
+          }
+          if (file_exists($maintenance = KASSI_PRIVATE.'/storage/framework/maintenance.php')) {
+              require $maintenance;
+          }
+          require __DIR__.'/../vendor/autoload.php';
+          $app = require __DIR__.'/../bootstrap/app.php';
+          $app->useEnvironmentPath(KASSI_PRIVATE);
+          $app->useStoragePath(KASSI_PRIVATE.'/storage');
+          $app->handleRequest(Request::capture());
+          PHP
+          php -l public/index.php
+      - name: Publish production files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin deploy; then
+            git fetch origin deploy
+            git reset --soft FETCH_HEAD
+          fi
+          git read-tree --empty
+          git add -f .htaccess app bootstrap/app.php bootstrap/providers.php bootstrap/cache/.gitignore config resources/views routes vendor public
+          if [ -d lang ]; then
+            git add -f lang
+          fi
+          git add -f composer.json
+          git commit --allow-empty -m "Build $GITHUB_SHA"
+          git push origin HEAD:refs/heads/deploy
