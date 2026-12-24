@@ -1,5 +1,5 @@
 @extends('layouts.app')
-@section('title', auth()->user()->isResident() ? 'Tabungan saya' : 'Buku tabungan nasabah')
+@section('title', auth()->user()->isResident() ? 'Tabungan saya' : 'Buku tabungan')
 @section('content')
     @php
         $resident = auth()->user()->isResident();
@@ -44,28 +44,54 @@
         </section>
     @endunless
 
-    <section class="passbook-section" aria-labelledby="passbook-balances">
+    <section class="passbook-section" aria-label="Buku tabungan">
         <div class="passbook-section-bar">
-            <h2 id="passbook-balances">{{ $resident ? 'Rincian saldo per bank' : 'Buku tabungan per nasabah' }}</h2>
-            <form class="filter-bar" method="get">
-                @unless ($resident)
-                    <label><span>Nasabah</span>
-                        <select name="customer_id">
-                            <option value="">Semua nasabah</option>
-                            @foreach ($customers as $customer)
-                                <option value="{{ $customer->id }}" @selected(request('customer_id') == $customer->id)>
-                                    {{ $customer->name }} · {{ $customer->no_induk }}
-                                </option>
+            @if ($resident)
+                <h2>Rincian saldo per bank</h2>
+                <form class="filter-bar" method="get">
+                    @include('partials.bank-filter')
+                    <button class="button" type="submit">Tampilkan</button>
+                </form>
+            @else
+                <form class="filter-bar passbook-filters" method="get" action="{{ route('savings.index') }}">
+                    <label>Nama nasabah
+                        <input type="search" name="search" list="passbook-names" autocomplete="off" maxlength="320"
+                            placeholder="Ketik nama nasabah" value="{{ $selectedCustomer ? $selectedCustomer->name.' · '.$selectedCustomer->no_induk : ($filters['search'] ?? '') }}">
+                    </label>
+                    <datalist id="passbook-names">
+                        @foreach ($customers as $customer)
+                            <option value="{{ $customer->name }} · {{ $customer->no_induk }}" data-rt="{{ (int) $customer->rt }}">{{ $customer->rt ? 'RT '.$customer->rt : '' }}</option>
+                        @endforeach
+                    </datalist>
+                    <label>RT
+                        <select name="rt">
+                            <option value="">Semua RT</option>
+                            @foreach ($rtOptions as $rt)
+                                <option value="{{ $rt }}" @selected(isset($filters['rt']) && (int) $filters['rt'] === $rt)>RT {{ $rt }}</option>
                             @endforeach
                         </select>
                     </label>
-                @endunless
-                @include('partials.bank-filter')
-                <button class="button" type="submit">Tampilkan</button>
-            </form>
+                    <button class="button" type="submit">Tampilkan</button>
+                    @if (request()->anyFilled(['search', 'rt', 'customer_id', 'bank_id']))
+                        <a class="button button-secondary" href="{{ route('savings.index') }}">Reset filter</a>
+                    @endif
+                </form>
+            @endif
         </div>
 
-        @if ($accounts->isEmpty())
+        @if ($accounts === null)
+            <div class="passbook-cover passbook-overview" data-card-hover>
+                <div class="passbook-issuer">
+                    <span class="passbook-icon"><x-workspace-icon name="book" /></span>
+                    <h2>Buku tabungan nasabah</h2>
+                </div>
+                @if ($entries->total())
+                    <a class="button button-secondary" href="{{ route('savings.pdf', $filters) }}">
+                        <x-workspace-icon name="download" /> Unduh buku PDF
+                    </a>
+                @endif
+            </div>
+        @elseif ($accounts->isEmpty())
             <div class="panel passbook-empty">
                 <span class="db-metric-icon"><x-workspace-icon name="book" /></span>
                 <p>Belum ada rekening tabungan untuk pilihan ini.</p>
@@ -150,7 +176,9 @@
                         <th>Transaksi</th>
                         <th class="number">Kredit</th>
                         <th class="number">Debit</th>
-                        <th class="number">Saldo</th>
+                        @if ($accounts !== null)
+                            <th class="number">Saldo</th>
+                        @endif
                         <th>Penarikan</th>
                     </tr>
                 </thead>
@@ -158,7 +186,14 @@
                     @forelse ($entries as $entry)
                         <tr>
                             <td><time datetime="{{ $entry->tanggal->toDateString() }}">{{ $entry->tanggal->format('d/m/Y') }}</time></td>
-                            <td><strong>{{ $customers[$entry->nasabah_id]->name }}</strong><small>{{ $banks[$entry->bank_sampah_id]->name }}</small></td>
+                            <td>
+                                @if ($accounts === null)
+                                    <a class="text-link" href="{{ route('savings.index', ['customer_id' => $entry->nasabah_id, 'bank_id' => $entry->bank_sampah_id]) }}">{{ $customers[$entry->nasabah_id]->name }}</a>
+                                @else
+                                    <strong>{{ $customers[$entry->nasabah_id]->name }}</strong>
+                                @endif
+                                <small>{{ $banks[$entry->bank_sampah_id]->name }}</small>
+                            </td>
                             <td>
                                 @if ($deposit = $deposits->get($entry->setoran_id))
                                     <a class="text-link" href="{{ route('deposits.show', $deposit) }}">Setoran
@@ -175,7 +210,9 @@
                             </td>
                             <td class="number passbook-credit">{{ $entry->kredit > 0 ? 'Rp '.number_format((float) $entry->kredit, 2, ',', '.') : '—' }}</td>
                             <td class="number passbook-debit">{{ $entry->debit > 0 ? 'Rp '.number_format((float) $entry->debit, 2, ',', '.') : '—' }}</td>
-                            <td class="number passbook-running-balance">Rp {{ number_format((float) $entry->saldo, 2, ',', '.') }}</td>
+                            @if ($accounts !== null)
+                                <td class="number passbook-running-balance">Rp {{ number_format((float) $entry->saldo, 2, ',', '.') }}</td>
+                            @endif
                             <td>
                                 @if ($entry->jenis_mutasi === 'pencairan')
                                     <span class="badge">Penarikan tercatat</span>
@@ -190,7 +227,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="empty">Belum ada mutasi tabungan.</td>
+                            <td colspan="{{ $accounts === null ? 6 : 7 }}" class="empty">Belum ada mutasi tabungan.</td>
                         </tr>
                     @endforelse
                 </tbody>

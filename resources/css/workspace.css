@@ -1140,6 +1140,40 @@
     text-overflow: ellipsis;
     border-radius: 9px;
 }
+.passbook-section-bar .passbook-filters {
+    display: flex;
+    flex-wrap: wrap;
+    flex: 1 1 520px;
+    width: auto;
+}
+.passbook-section-bar .passbook-filters label {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+}
+.passbook-filters label:first-child {
+    flex: 1 1 220px;
+    max-width: 420px;
+}
+.passbook-filters input {
+    height: 42px;
+    border-radius: 9px;
+}
+.passbook-filters select {
+    min-width: 116px;
+}
+.passbook-section-bar > .button {
+    align-self: flex-end;
+}
+@media (max-width: 560px) {
+    .passbook-filters label:first-child {
+        flex-basis: 100%;
+        max-width: 100%;
+    }
+    .passbook-filters label, .passbook-filters .button {
+        flex: 1 1 auto;
+    }
+}
 .passbook-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
@@ -1165,6 +1199,30 @@
         repeating-radial-gradient(circle at 104% 108%, transparent 0 29px, #deedbd22 30px 31px, transparent 32px 43px),
         linear-gradient(140deg, #18392c, #2c5941);
     color: #fffef8;
+}
+.passbook-overview {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 4px 14px #193d2e0c;
+}
+.passbook-overview h2 {
+    margin: 0;
+    color: inherit;
+    font-size: clamp(19px, 2.2vw, 28px);
+    font-weight: 820;
+    line-height: 1.15;
+    letter-spacing: -0.035em;
+}
+.kk-workspace .passbook-overview .button {
+    background: #f5faea;
+    color: var(--portal-deep);
+    border-color: transparent;
+}
+.kk-workspace .passbook-overview .button:hover {
+    background: #daebbf;
 }
 .passbook-issuer {
     display: flex;

@@ -2,15 +2,15 @@
 
 namespace App\Services;
 
-use App\Models\Bank;
-use App\Models\Customer;
+use App\Models\SavingsEntry;
 use Illuminate\Support\Collection;
 
 class PassbookPdf
 {
-    public function render(Customer $customer, Bank $bank, Collection $entries): string
+    public function render(Collection $entries, Collection $customers, Collection $banks): string
     {
-        $pages = $entries->chunk(23);
+        $pages = $entries->groupBy(fn (SavingsEntry $entry): string => $entry->nasabah_id.'-'.$entry->bank_sampah_id)
+            ->flatMap(fn (Collection $account): Collection => $account->chunk(23));
         $objects = [
             1 => '<< /Type /Catalog /Pages 2 0 R >>',
             2 => '',
@@ -18,6 +18,9 @@ class PassbookPdf
         ];
         $references = [];
         foreach ($pages as $index => $rows) {
+            $account = $rows->first();
+            $customer = $customers[$account->nasabah_id];
+            $bank = $banks[$account->bank_sampah_id];
             $number = $index + 1;
             $content = "0.07 0.23 0.18 rg 0 490 842 105 re f\n1 1 1 rg\n";
             $content .= $this->text(32, 559, 20, 'Kassi-Kassi   /   Buku tabungan');

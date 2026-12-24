@@ -114,7 +114,8 @@ class ResidentAccountTest extends TestCase
             ->assertJsonValidationErrors('amount');
         $this->get(route('savings.index'))->assertOk()->assertDontSeeText($customer->name);
         $this->actingAs($manager)->get(route('savings.index'))->assertOk()
-            ->assertSeeText($customer->name)->assertSee('max="6000.00"', false);
+            ->assertSeeText($customer->name)->assertDontSeeText('Saldo tersedia');
+        $this->get(route('savings.index', ['customer_id' => $customer->id]))->assertOk()->assertSee('max="6000.00"', false);
         $this->post(route('savings.withdraw'), $withdrawal)->assertRedirect()->assertSessionHasNoErrors();
         $this->post(route('savings.withdraw'), $withdrawal)->assertRedirect()->assertSessionHasNoErrors();
         $this->assertDatabaseCount('mutasi_tabungan', 2);
@@ -202,10 +203,56 @@ class ResidentAccountTest extends TestCase
             ->assertSeeText('Unduh buku PDF')->assertSeeText('Cara mencairkan saldo')
             ->assertSeeText('Riwayat mutasi')->assertDontSeeText('Catat pencairan');
         $this->actingAs($manager)->get(route('savings.index'))->assertOk()
-            ->assertSeeText('Buku tabungan nasabah')->assertSeeText('Warga Contoh')
+            ->assertSeeTextInOrder(['Buku tabungan nasabah', 'Unduh buku PDF', 'Riwayat mutasi', 'Warga Contoh'])
+            ->assertDontSeeText('Saldo tersedia')->assertDontSeeText('Catat pencairan')
+            ->assertSee('list="passbook-names"', false)->assertSeeText('Semua RT');
+        $this->get(route('savings.index', ['search' => 'warga contoh']))->assertOk()
+            ->assertDontSeeText('Buku tabungan nasabah')
+            ->assertSeeText('Saldo tersedia')
             ->assertSeeText('Bank Pendaftaran')->assertSeeText('Rp 2.500,00')
             ->assertSeeText('Catat pencairan')->assertSee('max="2500.00"', false)
             ->assertDontSeeText('Bank Penerima Lain')->assertDontSeeText('Total saldo keseluruhan');
+    }
+
+    public function test_manager_can_filter_and_download_passbooks_by_name_and_rt_within_the_receiving_bank(): void
+    {
+        $bank = Bank::factory()->create(['name' => 'Bank Penerima']);
+        $other = Bank::factory()->create(['name' => 'Bank Luar']);
+        $manager = User::factory()->create();
+        $manager->banks()->attach($bank);
+        $first = Customer::factory()->for($bank)->create(['name' => 'Ayu Sari', 'rt' => '004']);
+        $visitor = Customer::factory()->for($other)->create(['name' => 'Ayu Sari', 'rt' => '5']);
+        $outsider = Customer::factory()->for($other)->create(['name' => 'Data Luar', 'rt' => '6']);
+        foreach ([$first, $visitor] as $customer) {
+            SavingsEntry::factory()->create(['bank_sampah_id' => $bank->id, 'nasabah_id' => $customer->id]);
+        }
+        SavingsEntry::factory()->create(['bank_sampah_id' => $other->id, 'nasabah_id' => $outsider->id]);
+        SavingsEntry::factory()->create(['bank_sampah_id' => $other->id, 'nasabah_id' => $first->id]);
+
+        $this->actingAs($manager)->get(route('savings.index', ['search' => 'ayu']))->assertOk()
+            ->assertSee($first->no_induk)->assertSee($visitor->no_induk)->assertDontSee('Data Luar')
+            ->assertDontSeeText('Saldo tersedia')->assertDontSeeText('Catat pencairan');
+        $this->get(route('savings.index', ['rt' => '4']))->assertOk()
+            ->assertSee(route('savings.pdf', ['rt' => '4']))->assertDontSeeText('Saldo tersedia')
+            ->assertDontSee(route('savings.index', ['customer_id' => $visitor->id, 'bank_id' => $bank->id]));
+        $this->get(route('savings.index', ['search' => 'ayu', 'rt' => '005']))->assertOk()
+            ->assertSeeText('Saldo tersedia')->assertSeeText('Catat pencairan')->assertSeeText($visitor->no_induk);
+        $this->get(route('savings.index', ['search' => $first->name.' · '.$first->no_induk]))->assertOk()
+            ->assertSeeText('Saldo tersedia')->assertSeeText($first->no_induk)->assertDontSeeText('Bank Luar');
+
+        $general = $this->get(route('savings.pdf'))->assertOk()->assertDownload('tabungan-umum.pdf')->getContent();
+        $this->assertStringContainsString('/Count 2 ', $general);
+        $this->assertStringContainsString(bin2hex($first->no_induk), $general);
+        $this->assertStringContainsString(bin2hex($visitor->no_induk), $general);
+        $this->assertStringNotContainsString(bin2hex($outsider->no_induk), $general);
+        $this->assertStringNotContainsString(bin2hex($other->name), $general);
+        $filtered = $this->get(route('savings.pdf', ['rt' => '04']))->assertOk()->assertDownload()->getContent();
+        $this->assertStringContainsString(bin2hex($first->no_induk), $filtered);
+        $this->assertStringNotContainsString(bin2hex($visitor->no_induk), $filtered);
+        $this->get(route('savings.pdf', ['customer_id' => $outsider->id]))->assertForbidden();
+        $this->get(route('savings.pdf', ['bank_id' => $other->id]))->assertForbidden();
+        $this->get(route('savings.index', ['search' => 'Kosong']))->assertOk()->assertSeeText('Belum ada mutasi tabungan.')
+            ->assertDontSeeText('Unduh buku PDF');
     }
 
     public function test_manager_passbook_shows_outstanding_balances_and_monthly_flows_for_all_managed_accounts(): void
@@ -240,7 +287,7 @@ class ResidentAccountTest extends TestCase
         $response->assertOk()->assertSeeTextInOrder([
             'Saldo tabungan warga', 'Rp 12.500,50', 'Total yang belum dicairkan',
             'Dana masuk bulan ini', 'Rp 4.500,75', 'Desember 2026',
-            'Dana keluar bulan ini', 'Rp 2.000,25', 'Buku tabungan per nasabah', 'Rp 9.500,50',
+            'Dana keluar bulan ini', 'Rp 2.000,25', 'Saldo tersedia', 'Rp 9.500,50',
         ])->assertDontSeeText('Rp 9.000,00')->assertDontSeeText('Rp 3.000,00');
     }
 
@@ -251,7 +298,7 @@ class ResidentAccountTest extends TestCase
 
         $this->actingAs($manager)->get(route('savings.index'))->assertOk()->assertSeeTextInOrder([
             'Saldo tabungan warga', 'Rp 0,00', 'Dana masuk bulan ini', 'Rp 0,00', 'Dana keluar bulan ini', 'Rp 0,00',
-            'Semua nasabah', 'Tampilkan', 'Belum ada rekening tabungan untuk pilihan ini.',
+            'Nama nasabah', 'Semua RT', 'Tampilkan', 'Belum ada mutasi tabungan.',
         ]);
     }
 
