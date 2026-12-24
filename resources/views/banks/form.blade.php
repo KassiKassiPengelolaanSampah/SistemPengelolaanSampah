@@ -12,7 +12,14 @@
         @endif
 
         <div class="form-stack">
-            <label>Kode bank<input name="code" value="{{ old('code', $bank->code) }}" maxlength="50" required></label>
+            <label>Kode bank
+                @if ($bank->exists)
+                    <input name="code" value="{{ old('code', $bank->code) }}" maxlength="50" required>
+                @else
+                    <input value="{{ $nextCode }}" readonly aria-describedby="bank-code-help">
+                    <small id="bank-code-help" class="muted">Kode ditentukan otomatis saat bank disimpan.</small>
+                @endif
+            </label>
             <label>Nama bank<input name="name" value="{{ old('name', $bank->name) }}" maxlength="255" required></label>
             <div class="form-grid">
                 <label>RW <input name="rw" value="{{ old('rw', $bank->rw) }}" maxlength="10"></label>

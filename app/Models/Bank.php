@@ -18,6 +18,22 @@ class Bank extends Model
 
     private const COLUMN_NAMES = ['code' => 'nomor_induk', 'name' => 'nama_bank_sampah', 'address' => 'alamat'];
 
+    public static function nextCode(bool $lockForUpdate = false): string
+    {
+        $codes = static::query()->where('nomor_induk', 'like', 'BS-%')
+            ->when($lockForUpdate, fn (Builder $query) => $query->lockForUpdate())
+            ->pluck('nomor_induk');
+
+        $highestNumber = 0;
+        foreach ($codes as $code) {
+            if (preg_match('/\ABS-([0-9]+)\z/i', $code, $matches)) {
+                $highestNumber = max($highestNumber, (int) $matches[1]);
+            }
+        }
+
+        return sprintf('BS-%02d', $highestNumber + 1);
+    }
+
     public function registrationRw(): ?string
     {
         return preg_match('/\A[0-9]{1,3}\z/', $this->rw ?? '') === 1 ? $this->rw : null;

@@ -610,6 +610,24 @@ class WasteBankTest extends TestCase
         $this->get(route('customers.edit', $this->customerA))->assertOk();
     }
 
+    public function test_kelurahan_can_create_banks_without_entering_a_code(): void
+    {
+        $this->actingAs($this->kelurahan);
+        $this->get(route('banks.create'))->assertOk()->assertSee('value="BS-01" readonly', false);
+
+        $this->bankA->update(['code' => 'BS-09']);
+        $this->bankB->update(['code' => 'KK-99']);
+        $this->get(route('banks.create'))->assertOk()->assertSee('value="BS-10" readonly', false);
+
+        $this->post(route('banks.store'), ['name' => 'Bank Pertama', 'address' => 'Alamat pertama'])
+            ->assertRedirect(route('banks.index'))->assertSessionHasNoErrors();
+        $this->post(route('banks.store'), ['name' => 'Bank Kedua', 'address' => 'Alamat kedua'])
+            ->assertRedirect(route('banks.index'))->assertSessionHasNoErrors();
+
+        $this->assertDatabaseHas('bank_sampah', ['nama_bank_sampah' => 'Bank Pertama', 'nomor_induk' => 'BS-10']);
+        $this->assertDatabaseHas('bank_sampah', ['nama_bank_sampah' => 'Bank Kedua', 'nomor_induk' => 'BS-11']);
+    }
+
     public function test_bank_photo_can_be_uploaded_replaced_and_removed_by_authorized_staff(): void
     {
         $disk = Storage::fake('local');
