@@ -4,11 +4,44 @@
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
 @source '../views/**/*.blade.php';
+
+@font-face {
+    font-family: Inter;
+    src: url('./fonts/Inter.woff2') format('woff2');
+    font-weight: 400 900;
+    font-display: swap;
+}
+@font-face {
+    font-family: Poppins;
+    src: url('./fonts/Poppins-600.woff2') format('woff2');
+    font-weight: 600;
+    font-display: swap;
+}
+@font-face {
+    font-family: Poppins;
+    src: url('./fonts/Poppins-700.woff2') format('woff2');
+    font-weight: 700;
+    font-display: swap;
+}
+@font-face {
+    font-family: Poppins;
+    src: url('./fonts/Poppins-900.woff2') format('woff2');
+    font-weight: 900;
+    font-display: swap;
+}
 @theme {
-    --font-sans: 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+    --font-sans: Inter, 'Segoe UI', system-ui, sans-serif;
+    --font-heading: Poppins, var(--font-sans);
 }
 :root {
-    color: #233a31;
+    --eco-green: #5d8a43;
+    --eco-deep: #487032;
+    --eco-cream: #f7f3e8;
+    --eco-amber: #ce7f20;
+    --eco-ink: #3a2e21;
+    --eco-muted: #655c50;
+    --eco-line: #e8e2d5;
+    color: var(--eco-ink);
     background: #fff;
     font-family: var(--font-sans);
     font-synthesis: none;
@@ -46,6 +79,9 @@ h3,
 p {
     margin: 0;
 }
+h1, h2, h3, h4, .kk-brand, .portal-brand, .brand-text {
+    font-family: var(--font-heading);
+}
 h1 {
     font-size: 32px;
     font-weight: 650;
@@ -62,7 +98,7 @@ h2 {
 small {
     display: block;
     font-size: 12px;
-    color: #738478;
+    color: var(--eco-muted);
 }
 .sidebar {
     overflow-y: auto;
@@ -177,10 +213,10 @@ footer {
     gap: 12px;
 }
 .muted {
-    color: #78877d;
+    color: var(--eco-muted);
 }
 .eyebrow {
-    color: #607e69;
+    color: var(--eco-deep);
     font-size: 10px;
     letter-spacing: 1.7px;
     font-weight: 700;
@@ -194,7 +230,7 @@ footer {
 }
 .button {
     border: 1px solid transparent;
-    background: #285b3e;
+    background: var(--eco-deep);
     color: white;
     border-radius: 7px;
     padding: 11px 18px;
@@ -208,31 +244,31 @@ footer {
     white-space: nowrap;
 }
 .button:hover {
-    background: #17482f;
+    background: var(--eco-green);
 }
 .button-secondary {
-    background: #fbfdf9;
-    border-color: #d5dfd1;
-    color: #305d3e;
+    background: #fff;
+    border-color: var(--eco-line);
+    color: var(--eco-deep);
 }
 .button-secondary:hover {
-    background: #e9f0e4;
+    background: var(--eco-cream);
 }
 .button-quiet {
     background: transparent;
-    border-color: #dce5d8;
-    color: #54685b;
+    border-color: var(--eco-line);
+    color: var(--eco-muted);
     padding: 8px 12px;
 }
 .button-quiet:hover {
-    background: #e6ede0;
+    background: var(--eco-cream);
 }
 button:disabled {
     opacity: 0.45;
     cursor: not-allowed;
 }
 .text-link {
-    color: #36704c;
+    color: var(--eco-deep);
     font-size: 12px;
     font-weight: 600;
     white-space: nowrap;
@@ -242,8 +278,8 @@ button:disabled {
 }
 .hero-strip {
     border-radius: 13px;
-    background: #e5efdc;
-    border: 1px solid #d9e6cb;
+    background: var(--eco-cream);
+    border: 1px solid var(--eco-line);
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -253,19 +289,19 @@ button:disabled {
 }
 .hero-strip h2 {
     font-size: 29px;
-    color: #27482c;
+    color: var(--eco-ink);
     line-height: 1.25;
     margin: 9px 0;
     letter-spacing: -0.8px;
 }
 .hero-strip p {
-    color: #698161;
+    color: var(--eco-muted);
     font-size: 12px;
 }
 .hero-symbol {
     font-size: 110px;
     line-height: 1;
-    color: #88ad69;
+    color: var(--eco-green);
     transform: rotate(-12deg);
     padding-right: 35px;
 }
@@ -284,7 +320,7 @@ button:disabled {
 }
 .stat-card > span {
     display: block;
-    color: #78877c;
+    color: var(--eco-muted);
     font-size: 12px;
     margin-bottom: 15px;
 }
@@ -314,7 +350,7 @@ button:disabled {
 }
 .panel {
     background: #fff;
-    border: 1px solid #e0e7dc;
+    border: 1px solid var(--eco-line);
     border-radius: 11px;
     margin-bottom: 22px;
     overflow: hidden;
@@ -347,7 +383,7 @@ button:disabled {
 }
 .table-wrap td small {
     font-size: 12px;
-    color: #596e60;
+    color: var(--eco-muted);
 }
 .table-wrap td.empty {
     padding: 32px 16px;
@@ -385,7 +421,7 @@ th {
 }
 td {
     padding: 17px 20px;
-    border-bottom: 1px solid #edf0e9;
+    border-bottom: 1px solid var(--eco-line);
 }
 td strong {
     font-weight: 600;
@@ -407,15 +443,15 @@ tfoot th {
 .empty {
     text-align: center;
     padding: 35px;
-    color: #82907f;
+    color: var(--eco-muted);
 }
 .notice {
-    background: #eef2e9;
-    border: 1px solid #dee6d5;
+    background: var(--eco-cream);
+    border: 1px solid var(--eco-line);
     padding: 15px 19px;
     border-radius: 8px;
     font-size: 12px;
-    color: #6a7d60;
+    color: var(--eco-ink);
     margin-bottom: 20px;
 }
 .filter-bar {
@@ -436,7 +472,7 @@ label {
     gap: 7px;
     font-size: 12px;
     font-weight: 600;
-    color: #526954;
+    color: var(--eco-ink);
 }
 input,
 select,
@@ -445,9 +481,9 @@ textarea {
     min-height: 42px;
     padding: 10px 12px;
     background: #fff;
-    border: 1px solid #d8e1d2;
+    border: 1px solid var(--eco-line);
     border-radius: 6px;
-    color: #294634;
+    color: var(--eco-ink);
     font-weight: 400;
 }
 textarea {
@@ -457,7 +493,7 @@ textarea {
 input:focus,
 select:focus,
 textarea:focus {
-    border-color: #5d8e53;
+    border-color: var(--eco-green);
     outline: 2px solid #c7e5b7;
 }
 #customer-rw:disabled {
@@ -528,7 +564,7 @@ legend {
 .checkbox-label input {
     width: 17px;
     min-height: 17px;
-    accent-color: #326a43;
+    accent-color: var(--eco-deep);
 }
 .bank-grid {
     display: grid;
@@ -546,9 +582,9 @@ legend {
     font-size: 12px;
 }
 .badge {
-    background: #eaf3e2;
+    background: var(--eco-cream);
     border-radius: 5px;
-    color: #63844c;
+    color: var(--eco-deep);
     padding: 5px 9px;
     font-size: 10px;
     font-weight: 600;
@@ -562,7 +598,7 @@ dl {
     font-size: 11px;
 }
 dt {
-    color: #84927d;
+    color: var(--eco-muted);
 }
 dd {
     margin: 0;
@@ -795,7 +831,7 @@ dd {
     background: var(--portal-deep);
     color: #fff;
 }
-.item-suggestion [data-accept-name]:hover { background: #295e43; }
+.item-suggestion [data-accept-name]:hover { background: var(--eco-green); }
 .item-suggestion [data-keep-name]:hover { background: #dbeacd; }
 .deposit-row [data-weight] {
     text-align: right;
