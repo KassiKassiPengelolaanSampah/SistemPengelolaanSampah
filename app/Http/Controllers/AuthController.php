@@ -22,9 +22,11 @@ class AuthController extends Controller
     public function store(LoginRequest $request): RedirectResponse|JsonResponse
     {
         $login = $request->validated('email');
-        $credentials = str_contains($login, '@')
-            ? ['email' => $login, 'role' => User::PORTAL_ROLES]
-            : ['no_hp' => User::normalizePhone($login), 'role' => 'masyarakat'];
+        $credentials = match (true) {
+            str_contains($login, '@') => ['email' => $login, 'role' => User::PORTAL_ROLES],
+            preg_match('/^[a-z]/i', $login) === 1 => ['username' => strtolower($login), 'role' => 'kelurahan'],
+            default => ['no_hp' => User::normalizePhone($login), 'role' => 'masyarakat'],
+        };
         if (! Auth::attempt($credentials + ['password' => $request->validated('password')])) {
             throw ValidationException::withMessages(['email' => 'Identitas atau kata sandi tidak sesuai.']);
         }

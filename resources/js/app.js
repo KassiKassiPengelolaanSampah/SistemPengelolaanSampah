@@ -1,6 +1,7 @@
 import './landing.js';
 import './workspace.js';
 import { setupCustomerPicker } from './deposit-customer.js';
+import { setupItemSuggestions } from './deposit-item-names.js';
 
 document.querySelector('[data-print-receipt]')?.addEventListener('click', () => window.print());
 
@@ -17,6 +18,7 @@ if (deposit) {
     const template = items.firstElementChild.cloneNode(true);
     const payment = deposit.elements.metode_pembayaran;
     setupCustomerPicker(deposit);
+    setupItemSuggestions(items);
 
     function renderTotal() {
         let cents = 0;

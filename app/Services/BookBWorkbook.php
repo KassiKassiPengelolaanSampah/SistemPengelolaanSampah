@@ -46,7 +46,7 @@ class BookBWorkbook extends ReportWorkbook
             $sheet .= '<row r="'.$index.'" ht="'.$height.'" customHeight="1">'
                 .$this->numberCell("A$index", $date, self::Date)
                 .$this->textCell("B$index", $row->nama_bank_sampah, self::Description)
-                .$this->textCell("C$index", $row->item_name, self::Description)
+                .$this->textCell("C$index", BookB::displayName($row->item_name), self::Description)
                 .$this->numberCell("D$index", $row->berat_kg, self::Weight)
                 .($row->harga_per_kg === null ? $this->textCell("E$index", '—') : $this->numberCell("E$index", $row->harga_per_kg, self::Rupiah))
                 .$this->numberCell("F$index", $row->subtotal, self::Rupiah).'</row>';
