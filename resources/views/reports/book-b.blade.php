@@ -6,9 +6,10 @@
             <h1>Buku rekap anorganik</h1>
             <p class="muted">Rincian sampah anorganik dari setoran yang sudah selesai.</p>
         </div>
-        <a class="button" data-book-export
+        <a class="button book-export" data-book-export
             href="{{ route('book-b.export', ['month' => $month, ...request()->only('bank_id', 'type_id', 'search')]) }}">
-            Unduh Excel ↓
+            <span class="book-export-icon"><x-workspace-icon name="download" /></span>
+            Unduh Excel
         </a>
     </div>
 

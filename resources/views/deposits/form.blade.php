@@ -60,19 +60,19 @@
                     <x-workspace-icon name="plus" />Tambah item
                 </button>
             </div>
-            <div data-items>
+            <div data-items data-item-names="{{ json_encode($itemNames) }}" data-common-names="{{ json_encode($commonNames) }}">
                 @foreach ((array) old('items', [[]]) ?: [[]] as $index => $item)
                     <div class="deposit-row" data-item-row>
                         <label>Kategori
-                            <select name="items[{{ $index }}][category_id]" required>
+                            <select name="items[{{ $index }}][category_id]" data-item-category required>
                                 <option value="">Pilih kategori</option>
                                 @foreach ($categories as $category)
-                                    <option value="{{ $category->id }}" @selected(($item['category_id'] ?? '') == $category->id)>{{ $category->nama_kategori }}</option>
+                                    <option value="{{ $category->id }}" data-code="{{ $category->kode }}" @selected(($item['category_id'] ?? '') == $category->id)>{{ $category->nama_kategori }}</option>
                                 @endforeach
                             </select>
                         </label>
                         <label class="type-field">Jenis sampah
-                            <input type="text" name="items[{{ $index }}][item_name]" value="{{ $item['item_name'] ?? '' }}" autocomplete="off"
+                            <input type="text" name="items[{{ $index }}][item_name]" value="{{ $item['item_name'] ?? '' }}" autocomplete="off" data-item-name
                                 placeholder="Ketik jenis sampah" maxlength="100" required>
                         </label>
                         <label>Berat (kg) <input type="number" name="items[{{ $index }}][weight_kg]"
@@ -86,6 +86,11 @@
                         <button type="button" class="remove-item" data-remove-item>
                             <x-workspace-icon name="trash" />Hapus
                         </button>
+                        <div class="item-suggestion" data-item-suggestion role="status" hidden>
+                            <span>Maksudnya <strong data-suggested-name></strong>?</span>
+                            <button type="button" data-accept-name>Gunakan saran</button>
+                            <button type="button" data-keep-name>Tetap pakai input saya</button>
+                        </div>
                     </div>
                 @endforeach
             </div>

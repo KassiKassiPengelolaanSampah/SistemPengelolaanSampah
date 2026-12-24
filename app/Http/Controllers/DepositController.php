@@ -7,8 +7,11 @@ use App\Http\Requests\ReportRequest;
 use App\Models\Bank;
 use App\Models\Customer;
 use App\Models\Deposit;
+use App\Models\DepositItem;
+use App\Models\NonValueDepositItem;
 use App\Models\User;
 use App\Models\WasteCategory;
+use App\Models\WasteType;
 use App\Services\RecordDeposit;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -63,11 +66,30 @@ class DepositController extends Controller
         return view('deposits.form', [
             'banks' => $banks,
             'selected' => $selected,
+            'commonNames' => WasteType::COMMON_NAMES,
+            'itemNames' => $banks->count() === 1 ? $this->itemNames($banks->first()) : [],
             'customers' => Customer::query()->accessibleTo($manager)->with('bank:id,nama_bank_sampah')
                 ->orderBy('nama')->limit(10)->get(['id', 'nama', 'bank_sampah_id'])
                 ->map(fn (Customer $customer): array => $this->customerOption($customer, $manager)),
             'categories' => WasteCategory::orderBy('id')->get(),
         ]);
+    }
+
+    /** @return array<string, list<string>> */
+    private function itemNames(Bank $bank): array
+    {
+        $deposits = $bank->deposits()->where('status', 'selesai')->select('id');
+        $columns = ['category', 'item_name'];
+        $names = DepositItem::query()->select($columns)->whereIn('setoran_id', $deposits)
+            ->union(NonValueDepositItem::query()->select($columns)->whereIn('setoran_id', $deposits))
+            ->toBase()->get();
+
+        $byCategory = [];
+        foreach ($names as $item) {
+            $byCategory[$item->category][] = $item->item_name;
+        }
+
+        return $byCategory;
     }
 
     public function searchCustomers(Request $request): array

@@ -4,7 +4,7 @@
 @endphp
 
 <div class="district-charts">
-    <section class="db-card" aria-labelledby="bank-chart-title" data-db-tabs>
+    <section class="db-card" aria-labelledby="bank-chart-title" data-db-tabs data-card-hover>
         <div class="db-card-heading">
             <h2 id="bank-chart-title">Setoran per bank</h2>
             <div class="db-tabs" data-db-tablist aria-label="Ukuran setoran">

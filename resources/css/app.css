@@ -772,6 +772,31 @@ dd {
     padding: 16px var(--section-inset);
     border-bottom: 1px solid var(--portal-line);
 }
+.item-suggestion:not([hidden]) {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+    padding: 9px 12px;
+    background: #edf4e3;
+    border-radius: 10px;
+    font-size: 13px;
+    color: var(--portal-ink);
+    overflow-wrap: anywhere;
+}
+.item-suggestion button {
+    padding: 6px 10px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 650;
+}
+.item-suggestion [data-accept-name] {
+    background: var(--portal-deep);
+    color: #fff;
+}
+.item-suggestion [data-accept-name]:hover { background: #295e43; }
+.item-suggestion [data-keep-name]:hover { background: #dbeacd; }
 .deposit-row [data-weight] {
     text-align: right;
     font-variant-numeric: tabular-nums;

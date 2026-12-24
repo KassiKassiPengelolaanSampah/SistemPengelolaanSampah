@@ -125,7 +125,12 @@ class WasteBankTest extends TestCase
         $this->assertDatabaseMissing('jenis_sampah', ['nama_jenis' => 'Sisa']);
         $this->assertNull($deposit->items->firstWhere('item_name', 'Botol PET')->jenis_sampah_id);
         $this->assertSame('Sisa', $deposit->nonValueItems->sole()->item_name);
-        $this->get(route('deposits.create'))->assertDontSee('Tambah jenis sampah')->assertDontSee('Daftarkan jenis baru');
+        $form = $this->get(route('deposits.create'))->assertOk()
+            ->assertDontSee('Tambah jenis sampah')->assertDontSee('Daftarkan jenis baru')
+            ->assertSee('data-item-suggestion', false)->assertSeeText('Gunakan saran')->assertSeeText('Tetap pakai input saya');
+        $this->assertContains('botol', $form->viewData('commonNames')['plastik']);
+        $this->assertEqualsCanonicalizing(['Kresek', 'Botol PET'], $form->viewData('itemNames')['plastik']);
+        $this->assertSame(['Sisa'], $form->viewData('itemNames')['residu']);
         $data['items'][0]['price_per_kg'] = '5000';
         $this->postJson(route('deposits.store'), $data)->assertJsonValidationErrors('request_key');
     }

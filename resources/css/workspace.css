@@ -248,6 +248,34 @@
 .kk-workspace .portal-workspace .button {
     border-radius: 999px;
 }
+.kk-workspace .portal-workspace .book-export {
+    gap: 9px;
+    padding: 7px 17px 7px 8px;
+    border-radius: 14px;
+    box-shadow: 0 3px 9px #18392c14;
+}
+.book-export-icon {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: #d9edbb;
+    color: var(--portal-deep);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .book-export svg { transition: transform 160ms ease; }
+    .book-export:is(:hover, :focus-visible) svg { transform: translateY(2px); }
+}
+.kk-workspace .portal-workspace .book-b-table tbody th {
+    background: transparent;
+    font-size: 13px;
+    font-weight: 700;
+}
+.book-b-table tbody + tbody {
+    border-top: 1px solid var(--portal-line);
+}
+.book-b-table .number { white-space: nowrap; }
 .deposit-filter-actions {
     display: flex;
     flex-wrap: wrap;
@@ -1938,7 +1966,7 @@ form.passbook-disclosure-body {
         transition: opacity 180ms;
     }
     [data-card-hover]:hover::before { opacity: 1; }
-    :is(.bank-card, .db-metric)[data-card-hover]:is(:hover, :focus-within) {
+    :is(.bank-card, .db-metric, .district-charts > .db-card)[data-card-hover]:is(:hover, :focus-within) {
         transform: translateY(-3px);
         box-shadow: 0 9px 20px #193d2e12;
         border-color: #a3be8e;
