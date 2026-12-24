@@ -12,12 +12,9 @@
         </div>
         @if ($resident)
             <div class="passbook-total">
-                <span class="db-metric-icon"><x-workspace-icon name="wallet" /></span>
-                <div>
-                    <p>Total saldo keseluruhan</p>
-                    <strong>Rp {{ number_format((float) $totalBalance, 2, ',', '.') }}</strong>
-                    <small>Gabungan saldo semua bank</small>
-                </div>
+                <p><x-workspace-icon name="wallet" /> Total saldo keseluruhan</p>
+                <strong>Rp {{ number_format((float) $totalBalance, 2, ',', '.') }}</strong>
+                <small>Gabungan saldo semua bank</small>
             </div>
         @endif
     </div>
