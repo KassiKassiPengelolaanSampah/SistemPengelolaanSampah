@@ -18,7 +18,7 @@ class BankRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'code' => ['required', 'string', 'max:50', Rule::unique('bank_sampah', 'nomor_induk')->ignore($this->route('bank'))],
+            'code' => [$this->route('bank') ? 'required' : 'nullable', 'string', 'max:50', Rule::unique('bank_sampah', 'nomor_induk')->ignore($this->route('bank'))],
             'name' => ['required', 'string', 'max:255'],
             'rw' => ['nullable', 'string', 'max:10'],
             'no_telepon' => ['nullable', 'string', 'max:25'],

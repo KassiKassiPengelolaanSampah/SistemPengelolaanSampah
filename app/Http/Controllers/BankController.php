@@ -61,12 +61,12 @@ class BankController extends Controller
     {
         Gate::authorize('create', Bank::class);
 
-        return view('banks.form', ['bank' => new Bank]);
+        return view('banks.form', ['bank' => new Bank, 'nextCode' => Bank::nextCode()]);
     }
 
     public function store(BankRequest $request): RedirectResponse
     {
-        $this->saveBank($request, new Bank);
+        $this->saveBank($request);
 
         return to_route('banks.index')->with('status', 'Bank sampah berhasil ditambahkan.');
     }
@@ -110,7 +110,7 @@ class BankController extends Controller
         ]);
     }
 
-    private function saveBank(BankRequest $request, Bank $bank): void
+    private function saveBank(BankRequest $request, ?Bank $bank = null): void
     {
         $photoPath = $request->file('photo')?->store('bank-photos', 'local');
         if ($photoPath === false) {
@@ -119,8 +119,11 @@ class BankController extends Controller
 
         try {
             $previousPhoto = DB::transaction(function () use ($request, $bank, $photoPath): ?string {
-                $record = $bank->exists ? Bank::query()->lockForUpdate()->findOrFail($bank->id) : $bank;
+                $record = $bank ? Bank::query()->lockForUpdate()->findOrFail($bank->id) : new Bank;
                 $record->fill($request->safe()->except(['photo', 'remove_photo']));
+                if (! $record->exists && $record->code === null) {
+                    $record->code = Bank::nextCode(lockForUpdate: true);
+                }
                 $previousPhoto = $record->photo_path;
                 if ($photoPath !== null || $request->boolean('remove_photo')) {
                     $record->photo_path = $photoPath;
@@ -128,7 +131,7 @@ class BankController extends Controller
                 $record->save();
 
                 return $previousPhoto !== $record->photo_path ? $previousPhoto : null;
-            });
+            }, attempts: 3);
         } catch (Throwable $exception) {
             if ($photoPath !== null) {
                 Storage::disk('local')->delete($photoPath);
