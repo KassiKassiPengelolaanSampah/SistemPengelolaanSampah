@@ -9,7 +9,6 @@
                     <h1 id="bank-{{ $bank->id }}">{{ $bank->name }}</h1>
                 </div>
                 <div class="actions">
-                    <a class="button button-secondary" href="{{ route('banks.show', $bank) }}">Lihat Detail</a>
                     @can('update', $bank)
                         <a class="button button-secondary bank-edit-button" href="{{ route('banks.edit', $bank) }}">
                             <x-workspace-icon name="edit" /> Ubah data bank

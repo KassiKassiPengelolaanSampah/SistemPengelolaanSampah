@@ -32,7 +32,8 @@ Route::middleware(['auth', 'can:access-portal'])->group(function (): void {
     Route::get('/savings/pdf', [SavingsController::class, 'pdf'])->name('savings.pdf');
     Route::post('/savings/withdraw', [SavingsController::class, 'withdraw'])->name('savings.withdraw');
     Route::middleware('can:staff')->group(function (): void {
-        Route::resource('banks', BankController::class)->except('destroy');
+        Route::resource('banks', BankController::class)->except(['destroy', 'update']);
+        Route::match(['put', 'patch'], '/banks/{bank}', [BankController::class, 'update'])->middleware('throttle:10,1')->name('banks.update');
         Route::get('/banks/{bank}/photo', [BankController::class, 'photo'])->name('banks.photo');
         Route::resource('managers', ManagerController::class)->except(['show', 'destroy']);
         Route::post('/customers/lookup', [DepositController::class, 'lookup'])->middleware('throttle:15,1')->name('customers.lookup');
