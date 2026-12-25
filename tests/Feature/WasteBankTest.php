@@ -173,6 +173,50 @@ class WasteBankTest extends TestCase
         $this->getJson(route('customers.index', ['rt' => 'tidak-valid']))->assertJsonValidationErrors('rt');
     }
 
+    public function test_manager_changes_bank_login_from_bank_profile(): void
+    {
+        $other = User::factory()->create(['role' => 'pengelola']);
+        $other->banks()->attach($this->bankA);
+        $this->actingAs($this->manager)->get(route('banks.index'))->assertOk()
+            ->assertDontSee('Lihat Detail')->assertDontSee('Akun bank');
+        $this->get(route('banks.edit', $this->bankA))->assertOk()
+            ->assertSee('Akun bank')->assertSee($this->manager->email)->assertDontSee('Profil saya');
+        $this->put(route('banks.update', $this->bankA), [
+            'code' => $this->bankA->code, 'name' => 'Bank Baru', 'address' => 'Alamat Baru',
+            'id' => $other->id, 'role' => 'kelurahan', 'email' => 'bank@example.test',
+            'current_password' => 'password', 'password' => 'password-baru-123',
+            'password_confirmation' => 'password-baru-123',
+        ])->assertSessionHasNoErrors()->assertRedirect(route('banks.index'));
+        $this->assertSame('Bank Baru', $this->bankA->refresh()->name);
+        $this->assertSame($other->password, $other->fresh()->password);
+        $this->assertSame('pengelola', $this->manager->refresh()->role);
+        $this->post(route('logout'));
+        $this->post(route('login.store'), ['email' => 'bank@example.test', 'password' => 'password-baru-123'])
+            ->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($this->manager);
+    }
+
+    public function test_bank_account_requires_assignment_and_current_password(): void
+    {
+        $url = route('banks.update', $this->bankA);
+        $data = ['code' => $this->bankA->code, 'name' => 'Bank Baru', 'address' => 'Alamat Baru'];
+        $this->actingAs($this->manager)->put($url, $data + [
+            'email' => $this->kelurahan->email, 'current_password' => 'wrong', 'password' => 'short',
+        ])->assertSessionHasErrors(['email', 'current_password', 'password']);
+        $this->put($url, $data + ['email' => 'baru@example.test'])->assertSessionHasErrors('current_password');
+        $this->assertSame('Bank A', $this->bankA->fresh()->name);
+        $hash = $this->manager->password;
+        $this->put($url, $data + ['email' => $this->manager->email, 'current_password' => '', 'password' => ''])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('Bank Baru', $this->bankA->fresh()->name);
+        $this->put($url, $data + ['email' => 'baru@example.test', 'current_password' => 'password', 'password' => ''])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('baru@example.test', $this->manager->refresh()->email);
+        $this->assertSame($hash, $this->manager->password);
+        $this->manager->banks()->detach();
+        $this->put($url, $data)->assertForbidden();
+    }
+
     public function test_managers_see_their_bank_profile_and_kelurahan_sees_the_directory(): void
     {
         $this->bankA->update(['rw' => '003', 'no_telepon' => '081234567890']);

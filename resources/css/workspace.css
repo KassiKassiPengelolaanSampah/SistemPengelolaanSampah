@@ -1828,12 +1828,12 @@ form.passbook-disclosure-body {
     display: grid;
     grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
     align-items: start;
-    gap: 18px 24px;
+    gap: 28px 32px;
     max-width: 980px;
 }
 .bank-editor-photo {
     display: grid;
-    gap: 8px;
+    gap: 16px;
     min-width: 0;
 }
 .bank-editor-photo h2 {
@@ -1853,7 +1853,15 @@ form.passbook-disclosure-body {
     font: inherit;
     cursor: pointer;
 }
+.bank-account-editor {
+    grid-column: 1 / -1;
+    min-width: 0;
+    padding-top: 24px;
+    border-top: 1px solid var(--portal-line);
+}
 .bank-editor-actions {
+    padding-top: 20px;
+    border-top: 1px solid var(--portal-line);
     grid-column: 1 / -1;
     flex-wrap: wrap;
 }
