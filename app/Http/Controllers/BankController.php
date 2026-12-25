@@ -57,6 +57,20 @@ class BankController extends Controller
         ]);
     }
 
+    private function updateAccount(BankRequest $request): void
+    {
+        $account = $request->user()->fresh();
+        $account->email = $request->validated('email', $account->email);
+        if ($account->isDirty('email')) {
+            $account->email_verified_at = null;
+        }
+        if ($request->filled('password')) {
+            $account->password = $request->validated('password');
+            $account->setRememberToken(null);
+        }
+        $account->save();
+    }
+
     public function create(): View
     {
         Gate::authorize('create', Bank::class);
@@ -82,8 +96,11 @@ class BankController extends Controller
     {
         Gate::authorize('update', $bank);
         $this->saveBank($request, $bank);
+        if ($request->changingAccount()) {
+            $request->session()->regenerate();
+        }
 
-        return to_route('banks.index')->with('status', 'Data bank sampah diperbarui.');
+        return to_route('banks.index')->with('status', 'Perubahan berhasil disimpan.');
     }
 
     public function photo(Bank $bank): StreamedResponse
@@ -120,7 +137,7 @@ class BankController extends Controller
         try {
             $previousPhoto = DB::transaction(function () use ($request, $bank, $photoPath): ?string {
                 $record = $bank ? Bank::query()->lockForUpdate()->findOrFail($bank->id) : new Bank;
-                $record->fill($request->safe()->except(['photo', 'remove_photo']));
+                $record->fill($request->safe()->only(['code', 'name', 'address', 'rw', 'no_telepon']));
                 if (! $record->exists && $record->code === null) {
                     $record->code = Bank::nextCode(lockForUpdate: true);
                 }
@@ -129,6 +146,9 @@ class BankController extends Controller
                     $record->photo_path = $photoPath;
                 }
                 $record->save();
+                if ($request->changingAccount()) {
+                    $this->updateAccount($request);
+                }
 
                 return $previousPhoto !== $record->photo_path ? $previousPhoto : null;
             }, attempts: 3);
