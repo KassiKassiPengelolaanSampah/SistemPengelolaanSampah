@@ -182,7 +182,7 @@ class WasteBankTest extends TestCase
         $this->get(route('banks.edit', $this->bankA))->assertOk()
             ->assertSee('Akun bank')->assertSee($this->manager->email)->assertDontSee('Profil saya');
         $this->put(route('banks.update', $this->bankA), [
-            'code' => $this->bankA->code, 'name' => 'Bank Baru', 'address' => 'Alamat Baru',
+            'name' => 'Bank Baru', 'address' => 'Alamat Baru',
             'id' => $other->id, 'role' => 'kelurahan', 'email' => 'bank@example.test',
             'current_password' => 'password', 'password' => 'password-baru-123',
             'password_confirmation' => 'password-baru-123',
@@ -199,7 +199,7 @@ class WasteBankTest extends TestCase
     public function test_bank_account_requires_assignment_and_current_password(): void
     {
         $url = route('banks.update', $this->bankA);
-        $data = ['code' => $this->bankA->code, 'name' => 'Bank Baru', 'address' => 'Alamat Baru'];
+        $data = ['name' => 'Bank Baru', 'address' => 'Alamat Baru'];
         $this->actingAs($this->manager)->put($url, $data + [
             'email' => $this->kelurahan->email, 'current_password' => 'wrong', 'password' => 'short',
         ])->assertSessionHasErrors(['email', 'current_password', 'password']);
@@ -640,8 +640,8 @@ class WasteBankTest extends TestCase
         $this->get(route('banks.edit', $this->bankA))->assertOk();
         $this->get(route('managers.edit', $this->manager))->assertOk();
         $this->get(route('waste-types.edit', $this->plastic))->assertOk();
-        $this->post(route('banks.store'), ['code' => 'KK-NEW', 'name' => 'Bank Baru', 'address' => 'Alamat baru'])->assertRedirect();
-        $newBank = Bank::where('nomor_induk', 'KK-NEW')->sole();
+        $this->post(route('banks.store'), ['name' => 'Bank Baru', 'address' => 'Alamat baru'])->assertRedirect();
+        $newBank = Bank::where('nama_bank_sampah', 'Bank Baru')->sole();
         $this->post(route('managers.store'), [
             'name' => 'Pengelola Bank Baru', 'email' => 'pengelola-baru@example.test',
             'password' => 'kata-sandi-uji-123', 'password_confirmation' => 'kata-sandi-uji-123',
@@ -652,11 +652,28 @@ class WasteBankTest extends TestCase
         $this->assertTrue($newManager->canAccessBank($newBank->id));
         $this->assertFalse($newManager->canAccessBank($this->bankA->id));
         $this->put(route('banks.update', $newBank), [
-            'code' => 'KK-NEW', 'name' => 'Bank Baru Kelurahan', 'address' => 'Alamat baru',
+            'name' => 'Bank Baru Kelurahan', 'address' => 'Alamat baru',
         ])->assertRedirect(route('banks.index'));
         $this->postJson(route('waste-types.store'), ['name' => 'Organik mahal', 'kategori_id' => $this->organic->kategori_id, 'bernilai_jual' => 1, 'is_active' => 1])->assertUnprocessable();
         $this->actingAs($this->manager)->get(route('customers.create'))->assertOk();
         $this->get(route('customers.edit', $this->customerA))->assertOk();
+    }
+
+    public function test_bank_codes_are_generated_and_cannot_be_changed_by_staff(): void
+    {
+        $data = ['name' => 'Bank Baru', 'address' => 'Alamat baru'];
+        $manual = ['code' => 'BS-88', 'nomor_induk' => 'BS-99'];
+        $this->actingAs($this->kelurahan)->postJson(route('banks.store'), $data + $manual)
+            ->assertJsonValidationErrors(['code', 'nomor_induk']);
+
+        $code = $this->bankA->code;
+        foreach ([$this->manager, $this->kelurahan] as $staff) {
+            $this->actingAs($staff)->get(route('banks.edit', $this->bankA))->assertOk()
+                ->assertSee('value="'.$code.'" readonly', false)->assertDontSee('name="code"', false);
+            $this->putJson(route('banks.update', $this->bankA), $data + $manual)
+                ->assertJsonValidationErrors(['code', 'nomor_induk']);
+            $this->assertSame($code, $this->bankA->refresh()->code);
+        }
     }
 
     public function test_kelurahan_can_create_banks_without_entering_a_code(): void
@@ -681,11 +698,11 @@ class WasteBankTest extends TestCase
     {
         $disk = Storage::fake('local');
         $photo = new UploadedFile(public_path('images/kassi-sorting.webp'), 'lokasi.webp', test: true);
-        $data = ['code' => 'KK-FOTO', 'name' => 'Bank dengan Foto', 'address' => 'Alamat bank'];
+        $data = ['name' => 'Bank dengan Foto', 'address' => 'Alamat bank'];
 
         $this->actingAs($this->kelurahan)->post(route('banks.store'), $data + ['photo' => $photo])
             ->assertRedirect(route('banks.index'))->assertSessionHasNoErrors();
-        $bank = Bank::where('nomor_induk', 'KK-FOTO')->sole();
+        $bank = Bank::where('nama_bank_sampah', 'Bank dengan Foto')->sole();
         $photoUrl = route('banks.photo', $bank);
         $locationPhotoUrl = route('locations.photo', $bank);
         $firstPath = $bank->photo_path;

@@ -34,6 +34,20 @@ class Bank extends Model
         return sprintf('BS-%02d', $highestNumber + 1);
     }
 
+    public function nextCustomerNumber(): string
+    {
+        $prefix = preg_match('/\A([A-Z]{2})-([0-9]{1,4})\z/i', $this->code ?? '', $parts)
+            ? strtoupper($parts[1]).$parts[2]
+            : sprintf('B%02d', $this->id);
+
+        $sequence = $this->customers()->count() + 1;
+        do {
+            $number = sprintf('%s-%03d', $prefix, $sequence++);
+        } while (Customer::where('no_induk', $number)->exists());
+
+        return $number;
+    }
+
     public function registrationRw(): ?string
     {
         return preg_match('/\A[0-9]{1,3}\z/', $this->rw ?? '') === 1 ? $this->rw : null;
