@@ -21,7 +21,7 @@ class ResidentAccountTest extends TestCase
 
     public function test_registration_is_unique_and_resident_login_is_read_only(): void
     {
-        $bank = Bank::factory()->create(['rw' => '007']);
+        $bank = Bank::factory()->create(['code' => 'KK-01', 'rw' => '007']);
         $manager = User::factory()->create();
         $manager->banks()->attach($bank);
         $form = [
@@ -33,11 +33,12 @@ class ResidentAccountTest extends TestCase
             ->assertSee('id="customer-rw" value="007" disabled', false);
         $this->post(route('customers.store'), $form)->assertRedirect(route('customers.index'));
         $customer = Customer::sole();
+        $this->assertSame('KK01-001', $customer->no_induk);
         $this->assertSame($bank->id, $customer->bank_id);
         $this->assertSame('007', $customer->rw);
         $this->put(route('customers.update', $customer), ['rw' => '021', 'rt' => '002'] + $form)
             ->assertRedirect(route('customers.index'));
-        $this->assertDatabaseHas('nasabah', ['id' => $customer->id, 'rw' => '007', 'rt' => '002']);
+        $this->assertDatabaseHas('nasabah', ['id' => $customer->id, 'rw' => '007', 'rt' => '002', 'no_induk' => 'KK01-001']);
         $manager->banks()->attach($other = Bank::factory()->create(['rw' => '009']));
         $this->postJson(route('customers.store'), ['bank_id' => $other->id] + $form)->assertJsonValidationErrors(['no_kk', 'phone']);
         $this->assertDatabaseCount('nasabah', 1);
@@ -51,6 +52,17 @@ class ResidentAccountTest extends TestCase
         $this->postJson(route('deposits.store'), [])->assertForbidden();
         $this->get(route('book-b.index'))->assertForbidden();
         $this->get(route('processing.index'))->assertForbidden();
+    }
+
+    public function test_customer_numbers_follow_the_registration_bank_and_skip_existing_numbers(): void
+    {
+        $bank = Bank::factory()->create(['code' => 'BS-01']);
+        $other = Bank::factory()->create(['code' => 'KK-01']);
+        Customer::factory()->for($bank)->create(['no_induk' => 'NSB-00001']);
+        $this->assertSame('BS01-002', $bank->nextCustomerNumber());
+        $this->assertSame('KK01-001', $other->nextCustomerNumber());
+        Customer::factory()->for($other)->create(['no_induk' => 'BS01-002']);
+        $this->assertSame('BS01-003', $bank->nextCustomerNumber());
     }
 
     public function test_registration_uses_bank_rw_when_a_different_rw_is_submitted(): void

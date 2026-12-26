@@ -137,8 +137,8 @@ class BankController extends Controller
         try {
             $previousPhoto = DB::transaction(function () use ($request, $bank, $photoPath): ?string {
                 $record = $bank ? Bank::query()->lockForUpdate()->findOrFail($bank->id) : new Bank;
-                $record->fill($request->safe()->only(['code', 'name', 'address', 'rw', 'no_telepon']));
-                if (! $record->exists && $record->code === null) {
+                $record->fill($request->safe()->only(['name', 'address', 'rw', 'no_telepon']));
+                if (! $record->exists) {
                     $record->code = Bank::nextCode(lockForUpdate: true);
                 }
                 $previousPhoto = $record->photo_path;
