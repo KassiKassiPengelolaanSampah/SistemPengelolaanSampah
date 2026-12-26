@@ -31,7 +31,8 @@ class BankRequest extends FormRequest
                 'current_password' => ['required', 'string', 'current_password'],
                 'password' => ['nullable', 'required_with:password_confirmation', 'string', 'confirmed', 'different:current_password', Password::min(12)],
             ] : []),
-            'code' => [$this->route('bank') ? 'required' : 'nullable', 'string', 'max:50', Rule::unique('bank_sampah', 'nomor_induk')->ignore($this->route('bank'))],
+            'code' => ['prohibited'],
+            'nomor_induk' => ['prohibited'],
             'name' => ['required', 'string', 'max:255'],
             'rw' => ['nullable', 'string', 'max:10'],
             'no_telepon' => ['nullable', 'string', 'max:25'],
@@ -44,6 +45,8 @@ class BankRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'code.prohibited' => 'Kode bank ditentukan otomatis dan tidak dapat diubah.',
+            'nomor_induk.prohibited' => 'Kode bank ditentukan otomatis dan tidak dapat diubah.',
             'current_password.required' => 'Masukkan kata sandi saat ini untuk mengubah email atau kata sandi.',
             'current_password.current_password' => 'Kata sandi saat ini salah.',
             'email.unique' => 'Email sudah digunakan oleh akun lain.',

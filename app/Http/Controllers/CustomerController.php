@@ -109,7 +109,7 @@ class CustomerController extends Controller
                 $customer = Customer::query()->lockForUpdate()->findOrFail($customer->id);
                 Gate::authorize('update', $customer);
             } else {
-                $bank = Bank::query()->accessibleTo($request->user())->find($data['bank_id']);
+                $bank = Bank::query()->accessibleTo($request->user())->lockForUpdate()->find($data['bank_id']);
                 abort_unless($bank, 403);
                 $data['rw'] = $bank->registrationRw();
                 if ($data['rw'] === null) {
@@ -117,8 +117,9 @@ class CustomerController extends Controller
                         'rw' => 'Isi RW dengan 1 sampai 3 angka di profil bank sampah sebelum mendaftarkan nasabah.',
                     ]);
                 }
+                $data['no_induk'] ??= $bank->nextCustomerNumber();
             }
-            $data['no_induk'] ??= $customer->no_induk ?? 'NSB-'.Str::upper(Str::random(12));
+            $data['no_induk'] ??= $customer->no_induk;
             $customer->fill($data);
             if ($customer->user_id) {
                 $account = User::where('role', 'masyarakat')->findOrFail($customer->user_id);
