@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Bank Sampah') · Kassi-Kassi</title>
-    <link rel="icon" type="image/svg+xml" sizes="any" href="{{ asset('images/recycle.svg') }}">
+    <link rel="icon" type="image/png" sizes="64x64" href="{{ asset('images/kassi-icon.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
@@ -65,7 +65,7 @@
         <aside class="sidebar portal-sidebar">
             <div class="portal-sidebar-header">
                 <a class="brand portal-brand" href="{{ route('dashboard') }}" aria-label="Bank Sampah Kassi-Kassi">
-                    <span class="brand-icon" aria-hidden="true">♻</span>
+                    <span class="brand-icon" aria-hidden="true"><img class="kk-logo-image" src="{{ asset('images/kassi-logo.png') }}" width="44" height="44" alt=""></span>
                     <span>KASSI-KASSI<small>BANK SAMPAH</small></span>
                 </a>
                 <button class="portal-sidebar-toggle" type="button" data-sidebar-toggle aria-controls="portal-nav"
@@ -117,7 +117,7 @@
                 </div>
             @else
                 <span>Kelurahan Kassi-Kassi <span class="muted">/ Pengelolaan Sampah</span></span>
-                <a class="brand-text" href="{{ route('home') }}">♻ Kassi-Kassi</a>
+                <a class="brand-text" href="{{ route('home') }}"><img class="kk-logo-image" src="{{ asset('images/kassi-logo.png') }}" width="36" height="36" alt=""> Kassi-Kassi</a>
             @endauth
         </header>
 
