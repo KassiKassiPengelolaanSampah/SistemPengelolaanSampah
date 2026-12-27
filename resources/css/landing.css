@@ -107,8 +107,7 @@
     font-size: 12px;
     font-weight: 550;
 }
-.kk-nav a:hover,
-.kk-footer-link:hover {
+.kk-nav a:hover {
     text-decoration: underline;
     text-underline-offset: 4px;
 }
@@ -603,43 +602,12 @@
     margin-top: 4px;
     font-size: 12px;
 }
-.kk-full-guide summary {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-wrap: wrap;
-    cursor: pointer;
-}
-.kk-full-guide .kk-pill {
-    border-radius: 10px;
-    min-height: 42px;
-}
-.kk-plastic-tip {
-    display: none;
-    padding: 11px 8px;
-    font-size: 10px;
-    font-weight: 600;
-    border-radius: 10px;
-    background: var(--eco-cream);
-}
-.kk-guide-layout:has(#tab-plastik[aria-selected='true']) .kk-plastic-tip {
-    display: inline-block;
-}
-.kk-full-guide h3 {
-    margin: 20px 0 6px;
-    color: var(--kk-deep);
-}
 .kk-guide-detail p,
-.kk-full-guide p,
 .kk-guide-note p {
     text-align: justify;
 }
-.kk-guide-detail p + p,
-.kk-full-guide p + p {
+.kk-guide-detail p + p {
     margin-top: 6px;
-}
-.kk-full-guide p {
-    color: var(--kk-muted);
 }
 .kk-tabs {
     display: none;
@@ -778,10 +746,6 @@
     padding: 30px 4%;
     background: transparent;
     color: var(--kk-ink);
-}
-.kk-footer-link {
-    font-size: 13px;
-    font-weight: 700;
 }
 .kk-dialog {
     width: min(94vw, 630px);
@@ -1000,9 +964,6 @@
     }
     .kk-footer {
         padding: 15px 7px 6px;
-    }
-    .kk-footer-link {
-        font-size: 11px;
     }
 }
 

@@ -33,12 +33,12 @@ class ResidentAccountTest extends TestCase
             ->assertSee('id="customer-rw" value="007" disabled', false);
         $this->post(route('customers.store'), $form)->assertRedirect(route('customers.index'));
         $customer = Customer::sole();
-        $this->assertSame('KK01-001', $customer->no_induk);
+        $this->assertSame('NSB-07-01', $customer->no_induk);
         $this->assertSame($bank->id, $customer->bank_id);
         $this->assertSame('007', $customer->rw);
         $this->put(route('customers.update', $customer), ['rw' => '021', 'rt' => '002'] + $form)
             ->assertRedirect(route('customers.index'));
-        $this->assertDatabaseHas('nasabah', ['id' => $customer->id, 'rw' => '007', 'rt' => '002', 'no_induk' => 'KK01-001']);
+        $this->assertDatabaseHas('nasabah', ['id' => $customer->id, 'rw' => '007', 'rt' => '002', 'no_induk' => 'NSB-07-01']);
         $manager->banks()->attach($other = Bank::factory()->create(['rw' => '009']));
         $this->postJson(route('customers.store'), ['bank_id' => $other->id] + $form)->assertJsonValidationErrors(['no_kk', 'phone']);
         $this->assertDatabaseCount('nasabah', 1);
@@ -54,15 +54,45 @@ class ResidentAccountTest extends TestCase
         $this->get(route('processing.index'))->assertForbidden();
     }
 
-    public function test_customer_numbers_follow_the_registration_bank_and_skip_existing_numbers(): void
+    public function test_only_own_manager_can_suspend_and_restore_resident_login(): void
     {
-        $bank = Bank::factory()->create(['code' => 'BS-01']);
-        $other = Bank::factory()->create(['code' => 'KK-01']);
-        Customer::factory()->for($bank)->create(['no_induk' => 'NSB-00001']);
-        $this->assertSame('BS01-002', $bank->nextCustomerNumber());
-        $this->assertSame('KK01-001', $other->nextCustomerNumber());
-        Customer::factory()->for($other)->create(['no_induk' => 'BS01-002']);
-        $this->assertSame('BS01-003', $bank->nextCustomerNumber());
+        $bank = Bank::factory()->create();
+        $manager = User::factory()->create();
+        $manager->banks()->attach($bank);
+        $resident = User::factory()->create(['role' => 'masyarakat', 'no_hp' => '081234567890', 'password' => 'password-test']);
+        $customer = Customer::factory()->for($bank)->create(['user_id' => $resident->id]);
+        $url = route('customers.access', $customer);
+        $login = ['email' => $resident->no_hp, 'password' => 'password-test'];
+        $this->actingAs(User::factory()->create())->patch($url, ['active' => 0])->assertForbidden();
+        $this->actingAs($manager)->get(route('customers.index'))->assertSee(route('customers.edit', $customer))->assertDontSee('Nonaktifkan akun');
+        $this->get(route('customers.edit', $customer))->assertSee('Nonaktifkan akun');
+        $this->patch($url, ['active' => 0])->assertRedirect();
+        $this->get(route('customers.index'))->assertSee('Akun nonaktif')->assertDontSee('Aktifkan kembali');
+        $this->get(route('customers.edit', $customer))->assertSee('Aktifkan kembali');
+        $this->actingAs($resident->fresh())->get(route('dashboard'))->assertForbidden();
+        auth()->logout();
+        $this->post(route('login.store'), ['password' => 'salah-12345'] + $login)
+            ->assertSessionHasErrors(['email' => 'Identitas atau kata sandi tidak sesuai.']);
+        $this->from(route('login'))->followingRedirects()->post(route('login.store'), $login)->assertSee('Akun Anda sudah tidak aktif.')
+            ->assertSee('Silakan kunjungi bank sampah tempat Anda mendaftar')->assertDontSee('Periksa kembali isian berikut.');
+        $this->assertGuest();
+        $this->actingAs($manager)->patch($url, ['active' => 1])->assertRedirect();
+        auth()->logout();
+        $this->post(route('login.store'), $login)->assertRedirect(route('dashboard'));
+        $this->assertAuthenticatedAs($resident);
+        $this->assertSame($customer->no_induk, $customer->fresh()->no_induk);
+    }
+
+    public function test_customer_numbers_follow_rw_and_skip_existing_numbers(): void
+    {
+        $bank = Bank::factory()->create(['rw' => '1']);
+        $other = Bank::factory()->create(['rw' => '001']);
+        Customer::factory()->for($bank)->create(['no_induk' => 'B09-002']);
+        $this->assertSame('NSB-01-01', $bank->nextCustomerNumber());
+        Customer::factory()->for($other)->create(['no_induk' => 'NSB-01-01']);
+        $this->assertSame('NSB-01-02', $bank->nextCustomerNumber());
+        $other->update(['rw' => '12']);
+        $this->assertSame('NSB-12-01', $other->nextCustomerNumber());
     }
 
     public function test_registration_uses_bank_rw_when_a_different_rw_is_submitted(): void

@@ -36,16 +36,23 @@ class Bank extends Model
 
     public function nextCustomerNumber(): string
     {
-        $prefix = preg_match('/\A([A-Z]{2})-([0-9]{1,4})\z/i', $this->code ?? '', $parts)
-            ? strtoupper($parts[1]).$parts[2]
-            : sprintf('B%02d', $this->id);
+        $rw = $this->registrationRw();
+        if ($rw === null || (int) $rw > 99) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'rw' => 'Isi RW bank sampah dengan angka 00 sampai 99 sebelum mendaftarkan nasabah.',
+            ]);
+        }
 
-        $sequence = $this->customers()->count() + 1;
-        do {
-            $number = sprintf('%s-%03d', $prefix, $sequence++);
-        } while (Customer::where('no_induk', $number)->exists());
+        $prefix = sprintf('NSB-%02d-', (int) $rw);
+        $highest = 0;
+        foreach (Customer::where('no_induk', 'like', $prefix.'%')->pluck('no_induk') as $number) {
+            $suffix = substr($number, strlen($prefix));
+            if (ctype_digit($suffix)) {
+                $highest = max($highest, (int) $suffix);
+            }
+        }
 
-        return $number;
+        return $prefix.sprintf('%02d', $highest + 1);
     }
 
     public function registrationRw(): ?string

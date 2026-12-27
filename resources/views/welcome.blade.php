@@ -64,12 +64,12 @@
                     <form class="kk-header-entry" method="post" action="{{ route('logout') }}">
                         @csrf
                         <button class="kk-pill kk-pill-dark" type="submit">
-                            Login <span aria-hidden="true"></span>
+                            Login
                         </button>
                     </form>
                 @else
                     <a class="kk-pill kk-pill-dark kk-header-entry" href="{{ route('login') }}">
-                        Login <span aria-hidden="true"></span>
+                        Login
                     </a>
                 @endauth
             </header>
@@ -78,8 +78,12 @@
                 <span class="kk-kicker"><i></i> BANK SAMPAH KELURAHAN KASSI-KASSI</span>
                 <h1 id="judul-utama">PILAH DARI RUMAH.<br><span>UBAH KASSI-KASSI.</span></h1>
                 <div class="kk-hero-actions">
-                    <a class="kk-pill kk-pill-dark" href="#lokasi">Temukan bank <span
-                            aria-hidden="true"></span></a>
+                    <a class="kk-pill kk-pill-dark" href="#lokasi">Temukan bank
+                        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                            <circle cx="10.5" cy="10.5" r="7" />
+                            <path d="m16 16 5 5" />
+                        </svg>
+                    </a>
                     <a class="kk-pill kk-pill-light" href="#panduan">Panduan pilah <span
                             aria-hidden="true">↓</span></a>
                 </div>
@@ -202,19 +206,6 @@
                     <strong>🌱 14 RW Terintegrasi di Kassi-Kassi</strong>
                     <p>Bawa sampah terpilah ke bank sampah terdekat dan tukarkan dengan saldo.</p>
                 </div>
-                <details class="kk-full-guide">
-                    <summary>
-                        <span class="kk-pill kk-pill-dark">Lihat Panduan Lengkap <span aria-hidden="true">→</span></span>
-                        <span class="kk-plastic-tip">Botol bersih</span>
-                        <span class="kk-plastic-tip">Tutup terpisah</span>
-                    </summary>
-                    @foreach ($kategori as [$label, $description, $examples, $tip])
-                        <h3>{{ $label }}</h3>
-                        <p>{{ $description }}</p>
-                        <p><strong>Contoh:</strong> {{ $examples }}</p>
-                        <p><strong>Sebelum menyetor:</strong> {{ $tip }}</p>
-                    @endforeach
-                </details>
             </aside>
         </section>
 
@@ -223,8 +214,12 @@
                 <div><span class="kk-kicker"><i></i> PENDAFTARAN</span>
                     <h2 id="judul-nasabah">Cara jadi nasabah.</h2>
                 </div>
-                <a class="kk-pill kk-pill-dark" href="#lokasi">Pilih lokasi <span
-                        aria-hidden="true">↗</span></a>
+                <a class="kk-pill kk-pill-dark" href="#lokasi">Pilih lokasi
+                    <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round">
+                        <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
+                        <circle cx="12" cy="10" r="2.75" />
+                    </svg>
+                </a>
             </div>
             <ol class="kk-steps">
                 @foreach ($langkah as $i => [$title, $copy])
@@ -239,14 +234,6 @@
         <footer class="kk-footer">
             <a class="kk-brand" href="#beranda"><span class="kk-brand-mark"
                     aria-hidden="true">♻</span><span>KASSI-KASSI<small>BANK SAMPAH</small></span></a>
-            @auth
-                <form method="post" action="{{ route('logout') }}">
-                    @csrf
-                    <button type="submit" class="kk-footer-link">Login ↗</button>
-                </form>
-            @else
-                <a class="kk-footer-link" href="{{ route('login') }}">Login ↗</a>
-            @endauth
         </footer>
 
         <dialog class="kk-dialog" data-kk-steps aria-labelledby="judul-panduan-daftar">

@@ -54,7 +54,7 @@ class User extends Authenticatable
 
     public function canAccessPortal(): bool
     {
-        return in_array($this->role, self::PORTAL_ROLES, true);
+        return $this->login_disabled_at === null && in_array($this->role, self::PORTAL_ROLES, true);
     }
 
     public function canViewAllBanks(): bool

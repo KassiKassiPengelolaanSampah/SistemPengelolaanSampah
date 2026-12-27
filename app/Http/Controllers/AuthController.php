@@ -27,7 +27,17 @@ class AuthController extends Controller
             preg_match('/^[a-z]/i', $login) === 1 => ['username' => strtolower($login), 'role' => 'kelurahan'],
             default => ['no_hp' => User::normalizePhone($login), 'role' => 'masyarakat'],
         };
-        if (! Auth::attempt($credentials + ['password' => $request->validated('password')])) {
+        $canLogin = static function (User $user): bool {
+            if ($user->isResident() && $user->login_disabled_at !== null) {
+                throw ValidationException::withMessages([
+                    'inactive_resident' => 'Silakan kunjungi bank sampah tempat Anda mendaftar untuk mengaktifkan kembali akun Anda.',
+                ]);
+            }
+
+            return $user->login_disabled_at === null;
+        };
+
+        if (! Auth::attemptWhen($credentials + ['password' => $request->validated('password')], $canLogin)) {
             throw ValidationException::withMessages(['email' => 'Identitas atau kata sandi tidak sesuai.']);
         }
         $request->session()->regenerate();

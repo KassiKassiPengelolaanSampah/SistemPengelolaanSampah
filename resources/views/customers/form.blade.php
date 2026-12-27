@@ -54,4 +54,30 @@
         <div class="actions"><button class="button" @disabled(!$bank || $requiresBankRw)>Simpan nasabah</button><a
                 class="button button-secondary" href="{{ route('customers.index') }}">Kembali</a></div>
     </form>
+    @if ($customer->exists && $customer->account?->isResident())
+        @php($disabled = $customer->account->login_disabled_at !== null)
+        <form class="panel customer-access {{ $disabled ? 'is-disabled' : '' }}" method="post" action="{{ route('customers.access', $customer) }}"
+            onsubmit="return confirm(this.dataset.message)"
+            data-message="{{ $disabled ? 'Aktifkan kembali akses masuk' : 'Nonaktifkan akses masuk' }} untuk {{ $customer->name }}?">
+            @csrf
+            @method('PATCH')
+            <span class="access-symbol" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 2 3.5 5v6c0 5 3.5 9 8.5 11 5-2 8.5-6 8.5-11V5Z"/>
+                    @if ($disabled)
+                        <path d="M9 9l6 6m0-6-6 6"/>
+                    @else
+                        <path d="m8 12 2.5 2.5L16 9"/>
+                    @endif
+                </svg>
+            </span>
+            <div class="access-copy">
+                <h2>Akses akun <span>{{ $disabled ? 'Nonaktif' : 'Aktif' }}</span></h2>
+                <p>{{ $disabled ? 'Nasabah belum bisa masuk. Aktifkan kembali untuk membuka akses.' : 'Nasabah bisa masuk ke aplikasi. Jika akses dinonaktifkan, saldo dan riwayat transaksi tetap tersimpan.' }}</p>
+            </div>
+            <button type="submit" class="button button-secondary {{ $disabled ? '' : 'customer-disable' }}" name="active" value="{{ $disabled ? 1 : 0 }}">
+                {{ $disabled ? 'Aktifkan kembali' : 'Nonaktifkan akun' }}
+            </button>
+        </form>
+    @endif
 @endsection

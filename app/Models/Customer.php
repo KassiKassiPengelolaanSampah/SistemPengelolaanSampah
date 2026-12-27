@@ -18,6 +18,11 @@ class Customer extends Model
 
     private const COLUMN_NAMES = ['bank_id' => 'bank_sampah_id', 'name' => 'nama', 'address' => 'alamat', 'phone' => 'no_telepon'];
 
+    public function account(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
     public function bank(): BelongsTo
     {
         return $this->belongsTo(Bank::class, 'bank_sampah_id');
