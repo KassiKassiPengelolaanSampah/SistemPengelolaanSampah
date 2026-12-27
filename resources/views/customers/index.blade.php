@@ -63,7 +63,7 @@
                             @if ($canManageCustomers)
                                 <td>
                                     @can('update', $customer)
-                                        <a class="button button-secondary customer-edit" href="{{ route('customers.edit', $customer) }}"
+                                        <a class="button button-secondary edit-button" href="{{ route('customers.edit', $customer) }}"
                                             title="Ubah nasabah" aria-label="Ubah {{ $customer->name }}">
                                             <x-workspace-icon name="edit" />
                                         </a>

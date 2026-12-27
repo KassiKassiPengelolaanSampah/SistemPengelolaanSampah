@@ -131,17 +131,8 @@
                 </figure>
                 <div class="kk-carousel" data-kk-carousel aria-labelledby="judul-daftar-lokasi">
                     <div class="kk-carousel-head">
-                        <div>
-                            <h3 id="judul-daftar-lokasi">Daftar lokasi</h3>
-                            <p>{{ $bankSampah->isEmpty() ? 'Lokasi belum tersedia.' : 'Bawa nomor induk saat menyetor di titik lain.' }}</p>
-                        </div>
-                        <div class="kk-carousel-controls" @if ($bankSampah->count() < 2) hidden @endif>
-                            <button type="button" data-kk-toggle aria-controls="daftar-lokasi" hidden>Jeda</button>
-                            <button type="button" data-kk-prev aria-label="Lokasi sebelumnya"
-                                aria-controls="daftar-lokasi">Sebelumnya</button>
-                            <button type="button" data-kk-next aria-label="Lokasi berikutnya"
-                                aria-controls="daftar-lokasi">Berikutnya</button>
-                        </div>
+                        <h3 id="judul-daftar-lokasi">Daftar lokasi</h3>
+                        <p>{{ $bankSampah->isEmpty() ? 'Lokasi belum tersedia.' : 'Bawa nomor induk saat menyetor di titik lain.' }}</p>
                     </div>
                     <div class="kk-location-track" id="daftar-lokasi" tabindex="0"
                         aria-label="Daftar titik bank sampah">
@@ -156,11 +147,15 @@
                             </article>
                         @endforeach
                     </div>
-                    <div class="kk-carousel-footer" @if ($bankSampah->count() < 2) hidden @endif>
-                        <div class="kk-progress" aria-hidden="true"><span data-kk-progress></span></div>
-                        <span data-kk-count>01 /
-                            {{ str_pad(count($bankSampah), 2, '0', STR_PAD_LEFT) }}</span>
-                    </div>
+                    @if ($bankSampah->isNotEmpty())
+                        <ol class="kk-carousel-dots" aria-label="Posisi lokasi">
+                            @foreach ($bankSampah as $bank)
+                                <li @if ($loop->first) aria-current="true" @endif>
+                                    <span class="sr-only">Lokasi {{ $loop->iteration }} dari {{ $loop->count }}</span>
+                                </li>
+                            @endforeach
+                        </ol>
+                    @endif
                 </div>
             </div>
         </section>
@@ -231,7 +226,7 @@
             <nav aria-label="Navigasi footer">
                 <h2>Jelajahi</h2>
                 <a href="#lokasi">Lokasi bank sampah</a>
-                <a href="#panduan">Panduan pilah</a>
+                <a href="#panduan">Panduan memilah sampah</a>
                 <a href="#nasabah">Cara jadi nasabah</a>
             </nav>
             <div class="kk-social" role="group" aria-label="Media sosial">
@@ -253,7 +248,6 @@
             </div>
             <div class="kk-footer-base">
                 <small>© {{ now()->year }} Bank Sampah Kassi-Kassi</small>
-                <a href="#beranda">Kembali ke atas <span aria-hidden="true">↑</span></a>
             </div>
         </footer>
 

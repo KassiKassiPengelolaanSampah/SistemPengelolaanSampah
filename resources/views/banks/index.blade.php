@@ -39,9 +39,9 @@
                             Lihat Detail <span class="sr-only">{{ $bank->name }}</span><x-workspace-icon name="arrow" />
                         </a>
                         @can('update', $bank)
-                            <a class="button button-secondary bank-edit-button" href="{{ route('banks.edit', $bank) }}">
-                                <x-workspace-icon name="edit" /> Ubah data bank
-                                <span class="sr-only">{{ $bank->name }}</span>
+                            <a class="button button-secondary edit-button" href="{{ route('banks.edit', $bank) }}"
+                                title="Ubah data bank" aria-label="Ubah data bank {{ $bank->name }}">
+                                <x-workspace-icon name="edit" />
                             </a>
                         @endcan
                     </div>
