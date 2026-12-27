@@ -38,7 +38,7 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
         $this->get(route('login'))->assertOk()->assertSee('Nomor HP, email, atau username')->assertSee('Kata sandi');
         $this->get(route('home'))->assertOk()
-            ->assertSee(asset('images/recycle.svg'))
+            ->assertSee(asset('images/kassi-icon.png'))
             ->assertSeeInOrder(['<header', route('login'), 'Login', '</header>'], false)
             ->assertDontSee(route('dashboard'))->assertDontSee(route('logout'));
         $this->get(route('dashboard'))->assertRedirect(route('login'));
