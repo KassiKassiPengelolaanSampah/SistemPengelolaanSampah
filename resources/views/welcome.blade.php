@@ -76,16 +76,10 @@
 
             <div class="kk-hero-copy">
                 <span class="kk-kicker"><i></i> BANK SAMPAH KELURAHAN KASSI-KASSI</span>
-                <h1 id="judul-utama">PILAH DARI RUMAH.<br><span>UBAH KASSI-KASSI.</span></h1>
+                <h1 id="judul-utama">PILAH DARI RUMAH<br><span>UBAH KASSI-KASSI</span></h1>
                 <div class="kk-hero-actions">
-                    <a class="kk-pill kk-pill-dark" href="#lokasi">Temukan bank
-                        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                            <circle cx="10.5" cy="10.5" r="7" />
-                            <path d="m16 16 5 5" />
-                        </svg>
-                    </a>
-                    <a class="kk-pill kk-pill-light" href="#panduan">Panduan pilah <span
-                            aria-hidden="true">↓</span></a>
+                    <a class="kk-pill kk-pill-dark" href="#lokasi">Temukan bank</a>
+                    <a class="kk-pill kk-pill-light" href="#panduan">Panduan pilah</a>
                 </div>
             </div>
 
@@ -104,20 +98,29 @@
                 <p>Pisahkan sampah dari rumah, temukan titik layanan, dan mulai menyetor di lingkunganmu.</p>
             </div>
 
-            <a class="kk-quick" href="#nasabah" data-kk-open-steps>
-                <img class="kk-quick-recycle" src="{{ asset('images/recycle.svg') }}" alt="" width="36" height="36">
-                <span class="kk-quick-title">Cara jadi nasabah</span>
-                <span class="kk-quick-icon" aria-hidden="true">↗</span>
-            </a>
+            <a class="kk-pill kk-pill-light kk-quick" href="#nasabah" data-kk-open-steps>Cara jadi nasabah</a>
         </section>
 
         <section class="kk-locations kk-panel" id="lokasi" aria-labelledby="judul-lokasi">
             <div class="kk-section-heading">
                 <div>
                     <span class="kk-kicker"><i></i> INFORMASI LAYANAN</span>
-                    <h2 id="judul-lokasi">Temukan bank<br>sampah terdekat.</h2>
+                    <h2 id="judul-lokasi">Temukan bank<br>sampah terdekat!</h2>
                 </div>
-                <p>Daftar langsung di satu bank sampah. Setelah terdaftar, kamu bisa menyetor sampah terpilah di semua titik Kassi-Kassi.</p>
+                <dl class="kk-scorecard" aria-label="Capaian Bank Sampah Kassi-Kassi">
+                    <div>
+                        <dt>RW terlayani</dt>
+                        <dd>14</dd>
+                    </div>
+                    <div>
+                        <dt>Sampah dikelola</dt>
+                        <dd>{{ rtrim(rtrim(number_format($totalWasteKg, 3, ',', '.'), '0'), ',') }} <small>kg</small></dd>
+                    </div>
+                    <div>
+                        <dt>KK tergabung</dt>
+                        <dd>{{ number_format($householdCount, 0, ',', '.') }}</dd>
+                    </div>
+                </dl>
             </div>
             <div class="kk-locations-layout">
                 <figure class="kk-location-photo">
@@ -126,40 +129,34 @@
                         width="900" height="600">
                     <figcaption>KASSI-KASSI, MAKASSAR</figcaption>
                 </figure>
-                <div class="kk-carousel" data-kk-carousel>
+                <div class="kk-carousel" data-kk-carousel aria-labelledby="judul-daftar-lokasi">
                     <div class="kk-carousel-head">
                         <div>
-                            <h3>Daftar lokasi</h3>
+                            <h3 id="judul-daftar-lokasi">Daftar lokasi</h3>
                             <p>{{ $bankSampah->isEmpty() ? 'Lokasi belum tersedia.' : 'Bawa nomor induk saat menyetor di titik lain.' }}</p>
                         </div>
-                        <div class="kk-carousel-controls">
+                        <div class="kk-carousel-controls" @if ($bankSampah->count() < 2) hidden @endif>
+                            <button type="button" data-kk-toggle aria-controls="daftar-lokasi" hidden>Jeda</button>
                             <button type="button" data-kk-prev aria-label="Lokasi sebelumnya"
-                                aria-controls="daftar-lokasi">←</button>
+                                aria-controls="daftar-lokasi">Sebelumnya</button>
                             <button type="button" data-kk-next aria-label="Lokasi berikutnya"
-                                aria-controls="daftar-lokasi">→</button>
+                                aria-controls="daftar-lokasi">Berikutnya</button>
                         </div>
                     </div>
                     <div class="kk-location-track" id="daftar-lokasi" tabindex="0"
                         aria-label="Daftar titik bank sampah">
-                        @foreach ($bankSampah as $index => $bank)
+                        @foreach ($bankSampah as $bank)
                             <article class="kk-location-card">
                                 @include('partials.bank-photo', ['photoUrl' => $locationPhotos->get($bank->id, '')])
-                                <span>TITIK {{ str_pad($index + 1, 2, '0', STR_PAD_LEFT) }}</span>
-                                <h4>{{ $bank->name }}</h4>
-                                <dl>
-                                    <div>
-                                        <dt>Alamat</dt>
-                                        <dd>{{ $bank->address ?: 'Belum tersedia' }}</dd>
-                                    </div>
-                                    <div>
-                                        <dt>RW</dt>
-                                        <dd>{{ $bank->rw ?: '—' }}</dd>
-                                    </div>
-                                </dl>
+                                <div class="kk-location-info">
+                                    <span>{{ $bank->rw ? 'RW '.$bank->rw : 'RW belum tersedia' }}</span>
+                                    <h4>{{ $bank->name }}</h4>
+                                    <p>{{ $bank->address ?: 'Alamat belum tersedia' }}</p>
+                                </div>
                             </article>
                         @endforeach
                     </div>
-                    <div class="kk-carousel-footer">
+                    <div class="kk-carousel-footer" @if ($bankSampah->count() < 2) hidden @endif>
                         <div class="kk-progress" aria-hidden="true"><span data-kk-progress></span></div>
                         <span data-kk-count>01 /
                             {{ str_pad(count($bankSampah), 2, '0', STR_PAD_LEFT) }}</span>
@@ -172,7 +169,7 @@
             <div class="kk-guide">
                 <div class="kk-guide-copy">
                     <span class="kk-kicker"><i></i> PANDUAN PEMILAHAN</span>
-                    <h2 id="judul-panduan">Kenali jenis<br>sampahmu.</h2>
+                    <h2 id="judul-panduan">Kenali Jenis<br>Sampahmu</h2>
                     <div class="kk-tabs" data-kk-tabs aria-label="Kategori sampah">
                         @foreach ($kategori as $slug => [$label])
                             <button type="button" id="tab-{{ $slug }}"
@@ -212,14 +209,9 @@
         <section class="kk-join kk-panel" id="nasabah" aria-labelledby="judul-nasabah">
             <div class="kk-section-heading">
                 <div><span class="kk-kicker"><i></i> PENDAFTARAN</span>
-                    <h2 id="judul-nasabah">Cara jadi nasabah.</h2>
+                    <h2 id="judul-nasabah">Gimana Cara Jadi Nasabah?</h2>
                 </div>
-                <a class="kk-pill kk-pill-dark" href="#lokasi">Pilih lokasi
-                    <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round">
-                        <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z" />
-                        <circle cx="12" cy="10" r="2.75" />
-                    </svg>
-                </a>
+                <a class="kk-pill kk-pill-dark" href="#lokasi">Pilih lokasi</a>
             </div>
             <ol class="kk-steps">
                 @foreach ($langkah as $i => [$title, $copy])
@@ -277,8 +269,7 @@
                     </li>
                 @endforeach
             </ol>
-            <a class="kk-pill kk-pill-dark" href="#lokasi" data-kk-dialog-location>Lihat lokasi <span
-                    aria-hidden="true">↗</span></a>
+            <a class="kk-pill kk-pill-dark" href="#lokasi" data-kk-dialog-location>Lihat lokasi</a>
         </dialog>
     </main>
 </body>

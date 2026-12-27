@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Http\Requests\BankDetailRequest;
 use App\Http\Requests\BankRequest;
 use App\Models\Bank;
+use App\Models\Customer;
+use App\Models\Deposit;
 use App\Services\BankDetail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,13 +22,16 @@ class BankController extends Controller
 {
     public function locations(): View
     {
-        $banks = Bank::orderBy('nomor_induk')->get(['id', 'nama_bank_sampah', 'alamat', 'rw', 'photo_path']);
+        $banks = Bank::orderBy('nomor_induk')->get(['id', 'nama_bank_sampah', 'alamat', 'rw', 'photo_path'])
+            ->sortBy(fn (Bank $bank): string => $bank->rw ?: '—', SORT_NATURAL)->values();
         $locationPhotos = $banks->filter(fn (Bank $bank): bool => $this->hasBankPhoto($bank))
             ->mapWithKeys(fn (Bank $bank): array => [$bank->id => route('locations.photo', $bank)]);
 
         return view('welcome', [
             'bankSampah' => $banks,
             'locationPhotos' => $locationPhotos,
+            'totalWasteKg' => Deposit::where('status', 'selesai')->sum('total_berat'),
+            'householdCount' => Customer::whereNotNull('no_kk')->where('no_kk', '<>', '')->distinct()->count('no_kk'),
         ]);
     }
 
