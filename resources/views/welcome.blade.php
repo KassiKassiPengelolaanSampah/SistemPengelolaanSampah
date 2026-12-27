@@ -140,7 +140,6 @@
                             <article class="kk-location-card">
                                 @include('partials.bank-photo', ['photoUrl' => $locationPhotos->get($bank->id, '')])
                                 <div class="kk-location-info">
-                                    <span>{{ $bank->rw ? 'RW '.$bank->rw : 'RW belum tersedia' }}</span>
                                     <h4>{{ $bank->name }}</h4>
                                     <p>{{ $bank->address ?: 'Alamat belum tersedia' }}</p>
                                 </div>
