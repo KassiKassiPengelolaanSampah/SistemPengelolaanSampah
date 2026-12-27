@@ -10,13 +10,6 @@
             <h1>@yield('title')</h1>
             <p class="muted">{{ $resident ? 'Saldo tiap bank hanya bisa dicairkan di bank penerima setoran.' : 'Ringkasan tabungan seluruh nasabah di bank yang Anda kelola.' }}</p>
         </div>
-        @if ($resident)
-            <div class="passbook-total">
-                <p><x-workspace-icon name="wallet" /> Total saldo keseluruhan</p>
-                <strong>Rp {{ number_format((float) $totalBalance, 2, ',', '.') }}</strong>
-                <small>Gabungan saldo semua bank</small>
-            </div>
-        @endif
     </div>
 
     @unless ($resident)
