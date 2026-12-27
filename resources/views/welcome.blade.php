@@ -224,8 +224,37 @@
         </section>
 
         <footer class="kk-footer">
-            <a class="kk-brand" href="#beranda"><span class="kk-brand-mark"
-                    aria-hidden="true">♻</span><span>KASSI-KASSI<small>BANK SAMPAH</small></span></a>
+            <div class="kk-footer-info">
+                <a class="kk-brand" href="#beranda"><span class="kk-brand-mark" aria-hidden="true">♻</span><span>KASSI-KASSI<small>BANK SAMPAH</small></span></a>
+                <p>Kelurahan Kassi-Kassi<br>Makassar, Sulawesi Selatan</p>
+            </div>
+            <nav aria-label="Navigasi footer">
+                <h2>Jelajahi</h2>
+                <a href="#lokasi">Lokasi bank sampah</a>
+                <a href="#panduan">Panduan pilah</a>
+                <a href="#nasabah">Cara jadi nasabah</a>
+            </nav>
+            <div class="kk-social" role="group" aria-label="Media sosial">
+                <svg role="img" aria-label="WhatsApp" viewBox="0 0 24 24" fill="currentColor">
+                    <path fill="none" stroke="currentColor" stroke-width="1.7" d="M4 17a10 10 0 1 1 3 3l-5 1.5Z"/>
+                    <path d="M8 6.6c.5-.1 1 0 1.2.5l1 2.3c.2.5-.4 1-1 1.7.9 1.7 2 2.6 3.8 3.4l1.2-1.4c.3-.3.6-.3 1-.1l2.4 1.2c.5.3.3 1.7-.4 2.4-1.3 1.3-3.6 1-6.7-.9S5.1 10 6.6 7.6c.4-.6.8-1 1.4-1Z"/>
+                </svg>
+                <svg role="img" aria-label="Instagram" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <rect x="2.5" y="2.5" width="19" height="19" rx="5.5"/>
+                    <circle cx="12" cy="12" r="4.5"/>
+                    <circle cx="17.7" cy="6.3" r="1.2" fill="currentColor" stroke="none"/>
+                </svg>
+                <svg role="img" aria-label="TikTok" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M13 2h3.6A5.6 5.6 0 0 0 22 7.4V11a9 9 0 0 1-5.4-1.8v6.3a6.7 6.7 0 1 1-7.8-6.6v3.7a3.1 3.1 0 1 0 4.2 2.9Z"/>
+                </svg>
+                <svg role="img" aria-label="Facebook" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M22 12a10 10 0 1 0-11.56 9.88v-7H7.9V12h2.54V9.8c0-2.51 1.5-3.9 3.78-3.9 1.1 0 2.24.2 2.24.2v2.46H15.2c-1.24 0-1.64.77-1.64 1.56V12h2.79l-.45 2.88h-2.34v7A10 10 0 0 0 22 12Z"/>
+                </svg>
+            </div>
+            <div class="kk-footer-base">
+                <small>© {{ now()->year }} Bank Sampah Kassi-Kassi</small>
+                <a href="#beranda">Kembali ke atas <span aria-hidden="true">↑</span></a>
+            </div>
         </footer>
 
         <dialog class="kk-dialog" data-kk-steps aria-labelledby="judul-panduan-daftar">
