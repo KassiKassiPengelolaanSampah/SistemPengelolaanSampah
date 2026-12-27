@@ -5,15 +5,9 @@ if (landing) {
     const carousel = landing.querySelector('[data-kk-carousel]');
     const track = carousel.querySelector('.kk-location-track');
     const cards = [...track.children];
-    const previous = carousel.querySelector('[data-kk-prev]');
-    const next = carousel.querySelector('[data-kk-next]');
-    const toggle = carousel.querySelector('[data-kk-toggle]');
-    const count = carousel.querySelector('[data-kk-count]');
-    const progress = carousel.querySelector('[data-kk-progress]');
-    const formatNumber = (number) => String(number).padStart(2, '0');
+    const dots = carousel.querySelectorAll('.kk-carousel-dots li');
     let timer;
-    let visible = false;
-    let paused = false;
+    let visible = !('IntersectionObserver' in window);
 
     function cardOffset(card) {
         return card.getBoundingClientRect().left - track.getBoundingClientRect().left + track.scrollLeft;
@@ -26,51 +20,40 @@ if (landing) {
 
     function updateCarousel() {
         const index = activeCard();
-        count.textContent = formatNumber(index + 1) + ' / ' + formatNumber(cards.length);
-        progress.style.width = ((index + 1) / cards.length) * 100 + '%';
+        dots.forEach((dot, position) => {
+            dot.setAttribute('aria-current', position === index ? 'true' : 'false');
+        });
     }
 
-    function advance(direction) {
-        const index = activeCard() + direction;
-        const target = (index + cards.length) % cards.length;
+    function advance() {
+        const target = (activeCard() + 1) % cards.length;
         track.scrollTo({
             left: cardOffset(cards[target]),
-            behavior: reducedMotion.matches || target !== index ? 'instant' : 'smooth',
+            behavior: target === 0 && cards.length > 2 ? 'instant' : 'smooth',
         });
         scheduleSlide();
     }
 
     function scheduleSlide() {
         clearTimeout(timer);
-        if (paused || !visible || document.hidden || reducedMotion.matches || track.matches(':hover, :focus')) {
+        if (!visible || document.hidden || reducedMotion.matches) {
             return;
         }
-        timer = setTimeout(() => advance(1), 5000);
+        timer = setTimeout(advance, 5000);
     }
 
     if (cards.length > 1) {
-        previous.addEventListener('click', () => advance(-1));
-        next.addEventListener('click', () => advance(1));
-        toggle.addEventListener('click', () => {
-            paused = !paused;
-            toggle.textContent = paused ? 'Lanjutkan' : 'Jeda';
-            scheduleSlide();
-        });
         track.addEventListener('scroll', updateCarousel, { passive: true });
-        for (const event of ['mouseenter', 'mouseleave', 'focus', 'blur', 'scrollend']) {
-            track.addEventListener(event, scheduleSlide);
-        }
+        track.addEventListener('scrollend', scheduleSlide);
         document.addEventListener('visibilitychange', scheduleSlide);
-        reducedMotion.addEventListener('change', () => {
-            toggle.hidden = reducedMotion.matches;
-            scheduleSlide();
-        });
+        reducedMotion.addEventListener('change', scheduleSlide);
         if ('IntersectionObserver' in window) {
-            toggle.hidden = reducedMotion.matches;
             new IntersectionObserver(([entry]) => {
                 visible = entry.isIntersecting;
                 scheduleSlide();
             }).observe(track);
+        } else {
+            scheduleSlide();
         }
         updateCarousel();
     }

@@ -27,7 +27,10 @@
                             <td>{{ $type->is_active ? 'Aktif' : 'Nonaktif' }}</td>
                             <td>
                                 @can('edit-type', $type)
-                                    <a href="{{ route('waste-types.edit', $type) }}" class="text-link">Ubah</a>
+                                    <a class="button button-secondary edit-button" href="{{ route('waste-types.edit', $type) }}"
+                                        title="Ubah jenis sampah" aria-label="Ubah jenis sampah {{ $type->name }}">
+                                        <x-workspace-icon name="edit" />
+                                    </a>
                                 @else
                                     <small>Jenis bersama</small>
                                 @endcan

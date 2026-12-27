@@ -35,13 +35,15 @@ class ExampleTest extends TestCase
             ->assertDontSee($first->no_kk);
     }
 
-    public function test_landing_page_lists_locations_in_rw_order_with_slide_controls(): void
+    public function test_landing_page_lists_locations_in_rw_order_with_position_indicators(): void
     {
         Bank::factory()->create(['name' => 'Bank Melati', 'rw' => '14']);
         Bank::factory()->create(['name' => 'Bank Mawar', 'rw' => '02']);
 
         $this->get('/')->assertOk()
             ->assertSeeTextInOrder(['RW 02', 'Bank Mawar', 'RW 14', 'Bank Melati'])
-            ->assertSeeText('Jeda');
+            ->assertSeeTextInOrder(['Lokasi 1 dari 2', 'Lokasi 2 dari 2'])
+            ->assertDontSeeText('Jeda')
+            ->assertDontSeeText('Berikutnya');
     }
 }

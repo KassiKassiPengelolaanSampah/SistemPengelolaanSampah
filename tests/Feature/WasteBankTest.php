@@ -707,7 +707,7 @@ class WasteBankTest extends TestCase
         $locationPhotoUrl = route('locations.photo', $bank);
         $firstPath = $bank->photo_path;
         $disk->assertExists($firstPath);
-        $this->get(route('banks.index'))->assertOk()->assertSee($photoUrl)->assertSeeText('Ubah data bank');
+        $this->get(route('banks.index'))->assertOk()->assertSee($photoUrl)->assertSee('aria-label="Ubah data bank '.$bank->name.'"', false);
         $this->get(route('banks.show', $bank))->assertOk()->assertSee($photoUrl);
         $this->get($photoUrl)->assertOk()->assertHeader('Content-Type', 'image/webp');
         $this->post(route('logout'))->assertRedirect();
