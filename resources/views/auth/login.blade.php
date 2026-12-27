@@ -1,4 +1,4 @@
-﻿@extends('layouts.app')
+@extends('layouts.app')
 @section('title', 'Masuk')
 @section('content')
     <style>
@@ -29,12 +29,6 @@
             line-height: 1.2;
         }
 
-        .guest-workspace:has(.login-page) .brand-text::first-letter {
-            padding-right: 6px;
-            color: var(--login-green);
-            font-size: 32px;
-            line-height: 1;
-        }
 
         .guest-workspace:has(.login-page) main {
             width: min(84.3%, 1132px);

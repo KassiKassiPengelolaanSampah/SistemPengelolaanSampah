@@ -5,7 +5,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Bank Sampah Kassi-Kassi</title>
-    <link rel="icon" type="image/svg+xml" sizes="any" href="{{ asset('images/recycle.svg') }}">
+    <link rel="icon" type="image/png" sizes="64x64" href="{{ asset('images/kassi-icon.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
@@ -52,7 +52,7 @@
         <section class="kk-hero" id="beranda" aria-labelledby="judul-utama">
             <header class="kk-header">
                 <a class="kk-brand" href="#beranda" aria-label="Bank Sampah Kassi-Kassi, beranda">
-                    <span class="kk-brand-mark" aria-hidden="true">♻</span>
+                    <span class="kk-brand-mark" aria-hidden="true"><img class="kk-logo-image" src="{{ asset('images/kassi-logo.png') }}" width="44" height="44" alt=""></span>
                     <span>KASSI-KASSI<small>BANK SAMPAH</small></span>
                 </a>
                 <nav class="kk-nav" aria-label="Navigasi halaman">
@@ -225,7 +225,7 @@
 
         <footer class="kk-footer">
             <div class="kk-footer-info">
-                <a class="kk-brand" href="#beranda"><span class="kk-brand-mark" aria-hidden="true">♻</span><span>KASSI-KASSI<small>BANK SAMPAH</small></span></a>
+                <a class="kk-brand" href="#beranda"><span class="kk-brand-mark" aria-hidden="true"><img class="kk-logo-image" src="{{ asset('images/kassi-logo.png') }}" width="44" height="44" alt=""></span><span>KASSI-KASSI<small>BANK SAMPAH</small></span></a>
                 <p>Kelurahan Kassi-Kassi<br>Makassar, Sulawesi Selatan</p>
             </div>
             <nav aria-label="Navigasi footer">
