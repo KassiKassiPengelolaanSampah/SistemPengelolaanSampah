@@ -1039,8 +1039,6 @@ dd {
     }
 }
 
-.customer-list .customer-edit { width: 42px; min-height: 42px; padding: 0; }
-.customer-edit svg { width: 19px; height: 19px; }
 form.customer-access {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr) auto;

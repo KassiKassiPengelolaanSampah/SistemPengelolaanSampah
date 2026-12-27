@@ -24,8 +24,15 @@
                             <td><strong>{{ $manager->name }}</strong></td>
                             <td>{{ $manager->email }}</td>
                             <td>{{ $manager->banks->pluck('name')->join(', ') ?: 'Belum ditugaskan' }}</td>
-                            <td><a class="text-link" href="{{ route('managers.edit', $manager) }}">Ubah →</a></td>
-                    </tr>@empty<tr>
+                            <td>
+                                <a class="button button-secondary edit-button" href="{{ route('managers.edit', $manager) }}"
+                                    title="Ubah pengelola" aria-label="Ubah pengelola {{ $manager->name }}">
+                                    <x-workspace-icon name="edit" />
+                                </a>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
                             <td colspan="4" class="empty">Belum ada pengelola.</td>
                         </tr>
                     @endforelse

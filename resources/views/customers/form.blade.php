@@ -23,7 +23,10 @@
         @elseif ($requiresBankRw)
             <p class="notice">
                 Isi RW dengan 1 sampai 3 angka di profil bank sampah sebelum mendaftarkan nasabah.
-                <a class="text-link" href="{{ route('banks.edit', $bank) }}">Ubah profil bank</a>
+                <a class="button button-secondary edit-button" href="{{ route('banks.edit', $bank) }}"
+                    title="Ubah profil bank" aria-label="Ubah profil bank {{ $bank->name }}">
+                    <x-workspace-icon name="edit" />
+                </a>
             </p>
         @endif
         <div class="form-grid">
