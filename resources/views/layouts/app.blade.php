@@ -125,7 +125,18 @@
             @if (session('status'))
                 <div class="alert alert-success" role="status">{{ session('status') }}</div>
             @endif
-            @if ($errors->any())
+            @if (request()->routeIs('login') && $errors->any())
+                <dialog id="login-alert" aria-labelledby="login-alert-title" aria-describedby="login-alert-message">
+                    <h2 id="login-alert-title">{{ $errors->has('inactive_resident') ? 'Akun Anda sudah tidak aktif.' : 'Periksa kembali isian berikut.' }}</h2>
+                    <div id="login-alert-message">
+                        @foreach ($errors->all() as $error)
+                            <p>{{ $error }}</p>
+                        @endforeach
+                    </div>
+                    <form method="dialog"><button class="button" autofocus>Mengerti</button></form>
+                </dialog>
+                <script>document.getElementById('login-alert').showModal()</script>
+            @elseif ($errors->any())
                 <div class="alert alert-error" role="alert">
                     <strong>Periksa kembali isian berikut.</strong>
                     <ul>

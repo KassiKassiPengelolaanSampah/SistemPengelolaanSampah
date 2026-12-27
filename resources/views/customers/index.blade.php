@@ -52,6 +52,9 @@
                     @forelse($customers as $customer)
                         <tr>
                             <td><strong>{{ $customer->name }}</strong><small>{{ $customer->no_induk }}</small>
+                                @if ($customer->account?->login_disabled_at)
+                                    <small>Akun nonaktif</small>
+                                @endif
                             </td>
                             <td data-label="Bank terdaftar">{{ $customer->bank->name }}</td>
                             <td data-label="Alamat">{{ $customer->address }}<small>RT {{ $customer->rt ?: '—' }} / RW
@@ -60,7 +63,10 @@
                             @if ($canManageCustomers)
                                 <td>
                                     @can('update', $customer)
-                                        <a class="text-link" href="{{ route('customers.edit', $customer) }}">{{ $customer->user_id ? 'Ubah' : 'Aktifkan akun' }} →</a>
+                                        <a class="button button-secondary customer-edit" href="{{ route('customers.edit', $customer) }}"
+                                            title="Ubah nasabah" aria-label="Ubah {{ $customer->name }}">
+                                            <x-workspace-icon name="edit" />
+                                        </a>
                                     @endcan
                                 </td>
                             @endif

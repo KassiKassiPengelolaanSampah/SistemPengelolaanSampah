@@ -31,7 +31,7 @@ class CustomerController extends Controller
         abort_if($bankId !== null && ! $user->canAccessBank((int) $bankId), 403);
 
         $accessibleCustomers = Customer::query()->accessibleTo($user);
-        $query = (clone $accessibleCustomers)->with('bank')
+        $query = (clone $accessibleCustomers)->with(['bank', 'account:id,role,login_disabled_at'])
             ->when($filters['search'] ?? null, fn ($query, $search) => $query->where('nama', 'like', '%'.$search.'%'))
             ->when($bankId !== null, fn ($query) => $query->where('bank_sampah_id', $bankId));
         $areaFields = ['rw' => 'RW', 'rt' => 'RT'];
@@ -99,6 +99,27 @@ class CustomerController extends Controller
         }
 
         return to_route('customers.index')->with('status', 'Data nasabah diperbarui.');
+    }
+
+    public function access(Request $request, Customer $customer): RedirectResponse
+    {
+        Gate::authorize('update', $customer);
+        $active = $request->validate(['active' => ['required', 'boolean']])['active'];
+        DB::transaction(function () use ($customer, $active) {
+            $target = Customer::lockForUpdate()->findOrFail($customer->id);
+            Gate::authorize('update', $target);
+            $account = $target->account()->where('role', 'masyarakat')->lockForUpdate()->firstOrFail();
+            if (($account->login_disabled_at === null) !== (bool) $active) {
+                $account->login_disabled_at = $active ? null : now();
+                $account->save();
+                if (! $active && config('session.driver') === 'database') {
+                    DB::connection(config('session.connection'))->table(config('session.table'))
+                        ->where('user_id', $account->id)->delete();
+                }
+            }
+        });
+
+        return back()->with('status', $active ? 'Akun nasabah diaktifkan kembali.' : 'Akun nasabah dinonaktifkan.');
     }
 
     private function saveAccount(CustomerRequest $request, Customer $customer): Customer
