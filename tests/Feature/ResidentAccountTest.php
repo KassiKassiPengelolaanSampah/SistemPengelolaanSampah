@@ -214,10 +214,10 @@ class ResidentAccountTest extends TestCase
             'amount' => '5000', 'request_key' => (string) Str::uuid(),
         ] + $account)->assertJsonValidationErrors('amount');
         $this->actingAs($resident)->get(route('savings.index'))->assertOk()
-            ->assertSeeTextInOrder(['Total saldo keseluruhan', '6.999,75', 'Rincian saldo per bank'])
+            ->assertSeeText('Rincian saldo per bank')->assertDontSeeText('Total saldo keseluruhan')->assertDontSee('6.999,75')
             ->assertSee('4.499,75')->assertSee('2.500,00')->assertDontSee('9.999,00');
         $this->get(route('savings.index', ['bank_id' => $other->id]))->assertOk()
-            ->assertSee('6.999,75')->assertSee('4.499,75')->assertDontSee('2.500,00');
+            ->assertDontSee('6.999,75')->assertSee('4.499,75')->assertDontSee('2.500,00');
 
         $report = $this->get(route('reports.index'))->assertOk()->assertSee('Laporan Saya')
             ->assertSee('Semua Bank Penerima')->assertSee('Jumlah Transaksi')->assertSee('Total Berat (kg)')
@@ -240,7 +240,7 @@ class ResidentAccountTest extends TestCase
         SavingsEntry::factory()->create(['nasabah_id' => $customer->id, 'bank_sampah_id' => $otherBank->id, 'saldo' => 1250]);
 
         $this->actingAs($resident)->get(route('savings.index'))->assertOk()
-            ->assertSeeTextInOrder(['Total saldo keseluruhan', 'Rp 3.750,00', 'Rincian saldo per bank'])
+            ->assertSeeText('Rincian saldo per bank')->assertDontSeeText('Total saldo keseluruhan')->assertDontSeeText('Rp 3.750,00')
             ->assertSeeText('Bank Pendaftaran')->assertSeeText('Bank Penerima Lain')
             ->assertSeeText('Unduh buku PDF')->assertSeeText('Cara mencairkan saldo')
             ->assertSeeText('Riwayat mutasi')->assertDontSeeText('Catat pencairan');

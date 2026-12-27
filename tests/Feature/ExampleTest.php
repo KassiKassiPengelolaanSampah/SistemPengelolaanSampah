@@ -41,7 +41,8 @@ class ExampleTest extends TestCase
         Bank::factory()->create(['name' => 'Bank Mawar', 'rw' => '02']);
 
         $this->get('/')->assertOk()
-            ->assertSeeTextInOrder(['RW 02', 'Bank Mawar', 'RW 14', 'Bank Melati'])
+            ->assertSeeTextInOrder(['Bank Mawar', 'Bank Melati'])
+            ->assertDontSeeText('RW 02')->assertDontSeeText('RW 14')
             ->assertSeeTextInOrder(['Lokasi 1 dari 2', 'Lokasi 2 dari 2'])
             ->assertDontSeeText('Jeda')
             ->assertDontSeeText('Berikutnya');
