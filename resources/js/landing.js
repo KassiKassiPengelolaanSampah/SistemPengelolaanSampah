@@ -7,67 +7,73 @@ if (landing) {
     const cards = [...track.children];
     const previous = carousel.querySelector('[data-kk-prev]');
     const next = carousel.querySelector('[data-kk-next]');
+    const toggle = carousel.querySelector('[data-kk-toggle]');
     const count = carousel.querySelector('[data-kk-count]');
     const progress = carousel.querySelector('[data-kk-progress]');
     const formatNumber = (number) => String(number).padStart(2, '0');
-    let requestedCard = null;
+    let timer;
+    let visible = false;
+    let paused = false;
 
     function cardOffset(card) {
         return card.getBoundingClientRect().left - track.getBoundingClientRect().left + track.scrollLeft;
     }
 
     function activeCard() {
-        const left = track.getBoundingClientRect().left;
-        return cards.findIndex((card) => card.getBoundingClientRect().right > left + 1);
+        const center = track.getBoundingClientRect().left + track.clientWidth / 2;
+        return cards.findIndex((card) => card.getBoundingClientRect().right > center);
     }
 
     function updateCarousel() {
-        if (!cards.length) {
-            previous.disabled = next.disabled = true;
-            count.textContent = '00 / 00';
-            progress.style.width = '0%';
-            return;
-        }
-        const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 2;
-        const index =
-            atEnd && track.scrollWidth > track.clientWidth ? cards.length - 1 : Math.max(0, activeCard());
+        const index = activeCard();
         count.textContent = formatNumber(index + 1) + ' / ' + formatNumber(cards.length);
         progress.style.width = ((index + 1) / cards.length) * 100 + '%';
-        previous.disabled = track.scrollLeft < 2;
-        next.disabled = atEnd;
     }
 
     function advance(direction) {
-        const index = requestedCard ?? Math.max(0, activeCard());
-        const target = Math.min(cards.length - 1, Math.max(0, index + direction));
-        if (!cards[target]) return;
-        requestedCard = target;
+        const index = activeCard() + direction;
+        const target = (index + cards.length) % cards.length;
         track.scrollTo({
             left: cardOffset(cards[target]),
-            behavior: reducedMotion.matches ? 'instant' : 'smooth',
+            behavior: reducedMotion.matches || target !== index ? 'instant' : 'smooth',
         });
+        scheduleSlide();
     }
 
-    previous.addEventListener('click', () => advance(-1));
-    next.addEventListener('click', () => advance(1));
-    track.addEventListener('scroll', updateCarousel, { passive: true });
-    track.addEventListener('scrollend', () => {
-        requestedCard = null;
-    });
-    for (const event of ['pointerdown', 'wheel', 'keydown']) {
-        track.addEventListener(
-            event,
-            () => {
-                requestedCard = null;
-            },
-            { passive: true },
-        );
+    function scheduleSlide() {
+        clearTimeout(timer);
+        if (paused || !visible || document.hidden || reducedMotion.matches || track.matches(':hover, :focus')) {
+            return;
+        }
+        timer = setTimeout(() => advance(1), 5000);
     }
-    new ResizeObserver(() => {
-        requestedCard = null;
+
+    if (cards.length > 1) {
+        previous.addEventListener('click', () => advance(-1));
+        next.addEventListener('click', () => advance(1));
+        toggle.addEventListener('click', () => {
+            paused = !paused;
+            toggle.textContent = paused ? 'Lanjutkan' : 'Jeda';
+            scheduleSlide();
+        });
+        track.addEventListener('scroll', updateCarousel, { passive: true });
+        for (const event of ['mouseenter', 'mouseleave', 'focus', 'blur', 'scrollend']) {
+            track.addEventListener(event, scheduleSlide);
+        }
+        document.addEventListener('visibilitychange', scheduleSlide);
+        reducedMotion.addEventListener('change', () => {
+            toggle.hidden = reducedMotion.matches;
+            scheduleSlide();
+        });
+        if ('IntersectionObserver' in window) {
+            toggle.hidden = reducedMotion.matches;
+            new IntersectionObserver(([entry]) => {
+                visible = entry.isIntersecting;
+                scheduleSlide();
+            }).observe(track);
+        }
         updateCarousel();
-    }).observe(track);
-    updateCarousel();
+    }
 
     const tabList = landing.querySelector('[data-kk-tabs]');
     const tabs = [...tabList.querySelectorAll('[data-kk-tab]')];
