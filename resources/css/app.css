@@ -1109,3 +1109,9 @@ form.customer-access {
 #login-alert p { margin: .8rem 0 0; color: #605549; line-height: 1.6; }
 #login-alert form { margin-top: 1.35rem; }
 #login-alert .button { min-width: 140px; }
+
+.kk-landing .kk-brand .kk-brand-mark,
+.kk-workspace .portal-brand .brand-icon,
+.portal-brand .brand-icon { background: transparent; padding: 0; }
+.kk-logo-image { display: block; width: 100%; height: 100%; object-fit: contain; }
+.brand-text .kk-logo-image { display: inline-block; width: 1.45em; height: 1.45em; vertical-align: middle; margin-right: .25em; }

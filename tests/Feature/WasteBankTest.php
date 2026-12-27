@@ -549,7 +549,7 @@ class WasteBankTest extends TestCase
         $this->depositForBankB();
         $filters = ['month' => '2026-12'];
         $this->actingAs($this->manager)->get(route('reports.index', $filters))->assertOk()
-            ->assertSee(asset('images/recycle.svg'))
+            ->assertSee(asset('images/kassi-icon.png'))
             ->assertDontSee('Halaman publik')
             ->assertSee(route('reports.excel', $filters))
             ->assertDontSee('Unduh CSV');
